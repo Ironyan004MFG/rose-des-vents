@@ -312,6 +312,16 @@ service cloud.firestore {
     }
     // Dons entre joueurs : le donneur (propriétaire du personnage « de ») dépose l'objet pour le personnage « a » ;
     // seuls le donneur, le receveur et le DM le lisent ; le receveur (ou le DM) le retire une fois l'objet rangé.
+    // Mouchard de consommation : chaque appareil écrit seulement sa propre ligne ; le DM lit tout
+    match /conso/{id} {
+      allow read: if isAdmin();
+      allow create, update: if request.auth != null
+        && id.matches(request.auth.uid + '_[a-z0-9]{6}')
+        && request.resource.data.keys().hasOnly(['d', 'tot', 'c', 'lat', 'nom', 'role', 'page', 'ua', 'ms'])
+        && request.resource.data.tot is int
+        && request.resource.data.c is map && request.resource.data.c.size() <= 40
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60;
+    }
     match /statsQuetes/{id} {
       allow read: if true;
       allow write: if isAdmin();
