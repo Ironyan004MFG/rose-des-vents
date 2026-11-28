@@ -1395,7 +1395,10 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 let db;
-try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+// Pages de jeu (Mode partie, carte des joueurs, télé) : cache en mémoire seulement. Avec le cache partagé entre onglets, un seul onglet parle
+// à Firestore pour tous les autres ; s'il est en arrière-plan, Chrome le ralentit et les mouvements s'empilent (jusqu'à 17 s de retard).
+const RDV_GAME = /^#(partie-|table-|ecran|tele-)/.test(location.hash || "");
+try { db = RDV_GAME ? initializeFirestore(app, {}) : initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
 catch (e) { db = initializeFirestore(app, {}); }
 // Mode test local : ?emu=1 branche le site sur les émulateurs Firebase (jamais utilisé en production).
 if (new URLSearchParams(location.search).has("emu")) {
@@ -3202,7 +3205,7 @@ function onSnapW(ref,opt,cb,er){const l=rdLbl(ref);let first=true;const f=snap=>
 // Journal de diagnostic : changements de page et erreurs (les 30 derniers), envoyé avec la consommation ; une boucle de pages déclenche un envoi immédiat
 let RDLOG=[];try{const o=JSON.parse(localStorage.getItem("rdv-log")||"[]");if(Array.isArray(o))RDLOG=o.slice(-30);}catch(e){}let rdHop=[],rdLoopT=0;
 function rdLog(t){const d=new Date(),h=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0")+"."+String(d.getMilliseconds()).padStart(3,"0");RDLOG.push((h+" "+String(t)).slice(0,160));if(RDLOG.length>30)RDLOG.shift();rdDirty=true;try{localStorage.setItem("rdv-log",JSON.stringify(RDLOG));}catch(e){}}
-rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory||"?")+" Go"+((()=>{try{return ecLowMem()?" (carte basse définition)":"";}catch(e){return "";}})())+" · écran "+innerWidth+"x"+innerHeight+" ×"+(window.devicePixelRatio||1));
+rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory||"?")+" Go"+((()=>{try{return ecLowMem()?" (carte basse définition)":"";}catch(e){return "";}})())+" · écran "+innerWidth+"x"+innerHeight+" ×"+(window.devicePixelRatio||1)+" · cache "+(RDV_GAME?"mémoire":"partagé"));
 document.addEventListener("contextlost",e=>{rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));try{localStorage.setItem("rdv-lowmem","1");}catch(x){}},true);
 function rdRoute(a,b){rdLog("page "+(a||"accueil")+" → "+(b||"accueil")+" ("+(location.hash||"#")+")");const n=Date.now();rdHop=rdHop.filter(x=>n-x<4000);rdHop.push(n);if(rdHop.length>=5&&n-rdLoopT>20000){rdLoopT=n;rdLog("⚠ boucle de pages détectée");setTimeout(rdPush,500);}}
 window.addEventListener("error",e=>{rdLog("erreur "+(e.message||"")+" @"+(e.lineno||"?"));});
