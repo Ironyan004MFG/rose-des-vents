@@ -444,7 +444,7 @@ a.ccat{text-decoration:none}
 .pthist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
 .pthist li{background:#f6efdb;border:1px solid var(--parch-3);border-radius:6px;padding:8px 10px}
 .pthist summary{cursor:pointer}
-.ptsearch{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.ptcats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ptcat{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid #c9b98f;background:transparent;color:inherit;cursor:pointer}.ptcat.on{background:#d8b45e;color:#2b1d0e;border-color:#d8b45e}.ptsearch{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .ptsearch li{background:#fff;border:1px solid var(--parch-3);border-radius:6px;padding:8px 10px;font-size:14px}
 .ptsearch summary{cursor:pointer}
 .ptsearch p{margin:4px 0 0}
@@ -1484,7 +1484,7 @@ let qlData={},qlSubs={};
 function qlSync(){if(isAdmin||!user||user.isAnonymous){Object.keys(qlSubs).forEach(k=>{try{qlSubs[k]();}catch(e){}});qlSubs={};return;}
   const want=quetes.filter(q=>(q.statut==="encours"||q.statut==="terminee")&&myConfirmed(q)).map(q=>q.id);
   Object.keys(qlSubs).forEach(k=>{if(want.indexOf(k)<0){try{qlSubs[k]();}catch(e){}delete qlSubs[k];delete qlData[k];}});
-  want.forEach(id=>{if(qlSubs[id])return;qlSubs[id]=()=>{};const un=onSnapshot(query(collection(db,"butins"),where("quete","==",id)),snap=>{qlData[id]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},e=>{console.error(e);qlData[id]=[];});if(qlSubs[id])qlSubs[id]=un;else un();});}
+  want.forEach(id=>{if(qlSubs[id])return;qlSubs[id]=()=>{};const un=onSnap(query(collection(db,"butins"),where("quete","==",id)),snap=>{qlData[id]=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},e=>{console.error(e);qlData[id]=[];});if(qlSubs[id])qlSubs[id]=un;else un();});}
 function qlList(q){return (isAdmin?butins.filter(x=>x.quete===q.id):(qlData[q.id]||[])).slice().sort((a,b)=>(a.creeMs||0)-(b.creeMs||0));}
 function qlCanEdit(q){return (ui.dm&&isAdmin)||(!!user&&!user.isAnonymous&&q.respButin===user.uid);}
 // Butin de la quête : un résumé sur la carte de la quête, la gestion sur une page à part (#butin-<quête>), en tableau
@@ -1637,32 +1637,32 @@ async function run(label, fn){
 /* ---------- data listeners ---------- */
 function listen(){
   const onErr=e=>{console.error(e);net={state:"erreur",msg:errText(e)};render();};
-  onSnapshot(collection(db,"bureaux"),{includeMetadataChanges:true},snap=>{
+  onSnap(collection(db,"bureaux"),{includeMetadataChanges:true},snap=>{
     fsBureaux=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(a.ordre||0)-(b.ordre||0));
     bureaux=fsBureaux.length?fsBureaux:SEED.bureaux.slice();
     loaded.b=true;net={state:snap.metadata.fromCache&&!navigator.onLine?"hors-ligne":"ok",msg:""};render();
   },onErr);
-  onSnapshot(collection(db,"quetes"),snap=>{
+  onSnap(collection(db,"quetes"),snap=>{
     quetes=snap.docs.map(d=>{const x=d.data();return Object.assign({id:d.id},normQuest(x),{creeLe:x.creeLe||null,rapport:x.rapport||null,redacteur:x.redacteur||null,respButin:x.respButin||null,rapportBrouillon:x.rapportBrouillon||null});});loaded.q=true;render();
   },onErr);
-  onSnapshot(collection(db,"inscriptions"),snap=>{
+  onSnap(collection(db,"inscriptions"),snap=>{
     inscriptions=snap.docs.map(d=>{const x=d.data();return Object.assign({id:d.id},x,{creeMs:x.creeLe&&x.creeLe.toMillis?x.creeLe.toMillis():Date.now()});});loaded.i=true;render();
   },onErr);
-  onSnapshot(collection(db,"aventuriers"),snap=>{
+  onSnap(collection(db,"aventuriers"),snap=>{
     aventuriers=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr"));loaded.a=true;render();
   },onErr);
-  onSnapshot(doc(db,"config","calendrier"),snap=>{calDoc=snap.exists()?snap.data():null;render();},onErr);
-  onSnapshot(doc(db,"config","renommee"),snap=>{scaleDoc=snap.exists()?snap.data():null;render();},onErr);
-  onSnapshot(query(collection(db,"rangs"),orderBy("date","desc"),limit(60)),snap=>{
+  onSnap(doc(db,"config","calendrier"),snap=>{calDoc=snap.exists()?snap.data():null;render();},onErr);
+  onSnap(doc(db,"config","renommee"),snap=>{scaleDoc=snap.exists()?snap.data():null;render();},onErr);
+  onSnap(query(collection(db,"rangs"),orderBy("date","desc"),limit(60)),snap=>{
     rangs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();
   },onErr);
-  onSnapshot(query(collection(db,"compendium"),where("masque","==",false)),snap=>{compPublic=snap.docs.map(d=>Object.assign({id:d.id},d.data()));loaded.c=true;render();},onErr);
-  onSnapshot(collection(db,"boutique"),snap=>{gsAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
-  onSnapshot(collection(db,"statsQuetes"),snap=>{qsAll={};snap.docs.forEach(d=>{qsAll[d.id]=d.data();});render();},()=>{});
-  onSnapshot(collection(db,"nouvelles"),snap=>{nouvelles=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
-  onSnapshot(collection(db,"planif"),snap=>{planifs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
-  onSnapshot(doc(db,"calendrier","dm"),sn=>{const d=sn.exists()?sn.data():{};calDM=d.jours||{};calRec=d.rec||{};render();},()=>{});
-  onSnapshot(collection(db,"wiki"),snap=>{
+  onSnap(query(collection(db,"compendium"),where("masque","==",false)),snap=>{compPublic=snap.docs.map(d=>Object.assign({id:d.id},d.data()));loaded.c=true;render();},onErr);
+  onSnap(collection(db,"boutique"),snap=>{gsAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
+  onSnap(collection(db,"statsQuetes"),snap=>{qsAll={};snap.docs.forEach(d=>{qsAll[d.id]=d.data();});render();},()=>{});
+  onSnap(collection(db,"nouvelles"),snap=>{nouvelles=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
+  onSnap(collection(db,"planif"),snap=>{planifs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
+  onSnap(doc(db,"calendrier","dm"),sn=>{const d=sn.exists()?sn.data():{};calDM=d.jours||{};calRec=d.rec||{};render();},()=>{});
+  onSnap(collection(db,"wiki"),snap=>{
     wikiPages=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((a.ordre==null?999:a.ordre)-(b.ordre==null?999:b.ordre))||String(a.titre).localeCompare(String(b.titre),"fr"));loaded.w=true;render();
   },onErr);
 }
@@ -1671,24 +1671,24 @@ function listenPrivate(on){
   privUnsubs.forEach(f=>{try{f();}catch(e){}});privUnsubs=[];pointsMap={};notoMap={};meritMap={};remisesMap={};niveauVuMap={};relations=[];faveurs=[];journal=[];priv=null;compAll=[];notesDm=[];evols=[];monde=null;evoPriv=null;dossiers={};factions=[];parties=[];modules=[];butins=[];crieur=null;pnjs=[];objets=[];monstres=[];rencontres=[];scenarios={};vitrine=null;vitUi();
   if(!on)return;
   const err=e=>console.error(e);
-  privUnsubs.push(onSnapshot(collection(db,"points"),snap=>{const m={};const nm={};const mm={},rm={},nv={};snap.docs.forEach(d=>{m[d.id]=(d.data().parRegion)||{};nm[d.id]=(d.data().notoriete)||{};if(typeof d.data().merite==="number")mm[d.id]=d.data().merite;if(typeof d.data().remises==="number")rm[d.id]=d.data().remises;if(typeof d.data().niveauVu==="number")nv[d.id]=d.data().niveauVu;});pointsMap=m;notoMap=nm;meritMap=mm;remisesMap=rm;niveauVuMap=nv;render();},err));
-  privUnsubs.push(onSnapshot(query(collection(db,"journal"),orderBy("date","desc"),limit(60)),snap=>{journal=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
-  privUnsubs.push(onSnapshot(doc(db,"prive","renommee"),snap=>{priv=snap.exists()?snap.data():null;render();},err));
-  const arr=(c,set)=>privUnsubs.push(onSnapshot(collection(db,c),snap=>{if(set(snap.docs.map(d=>Object.assign({id:d.id},d.data())))===false)return;render();},err));
+  privUnsubs.push(onSnap(collection(db,"points"),snap=>{const m={};const nm={};const mm={},rm={},nv={};snap.docs.forEach(d=>{m[d.id]=(d.data().parRegion)||{};nm[d.id]=(d.data().notoriete)||{};if(typeof d.data().merite==="number")mm[d.id]=d.data().merite;if(typeof d.data().remises==="number")rm[d.id]=d.data().remises;if(typeof d.data().niveauVu==="number")nv[d.id]=d.data().niveauVu;});pointsMap=m;notoMap=nm;meritMap=mm;remisesMap=rm;niveauVuMap=nv;render();},err));
+  privUnsubs.push(onSnap(query(collection(db,"journal"),orderBy("date","desc"),limit(60)),snap=>{journal=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
+  privUnsubs.push(onSnap(doc(db,"prive","renommee"),snap=>{priv=snap.exists()?snap.data():null;render();},err));
+  const arr=(c,set)=>privUnsubs.push(onSnap(collection(db,c),snap=>{if(set(snap.docs.map(d=>Object.assign({id:d.id},d.data())))===false)return;render();},err));
   arr("dossiers",l=>{dossiers={};l.forEach(x=>{dossiers[x.id]=x;});syncDons();});arr("dons",l=>{donsAll={};l.forEach(x=>{donsAll[x.id]=x;});syncDons();});arr("transferts",l=>{trAll=l;trDeliverDm();return false;});arr("scenarios",l=>{scenarios={};l.forEach(x=>{scenarios[x.id]=x;});});
   arr("mini",l=>{miniDocs=l;});arr("pnj",l=>{pnjs=l;});arr("objets",l=>{objets=l;});arr("factions",l=>{factions=l;});arr("parties",l=>{parties=l;loaded.pa=true;fsThr("qs",()=>{try{qsSync();}catch(e){console.error(e);}},20000);
     // fenêtre des infos : la carte bouge sans cesse, inutile de tout redessiner ; seulement si objectifs ou notes changent
     if(ui.ptInfoOnly&&ui.pt){const d=l.find(x=>x.id===ui.pt.id)||{},k=JSON.stringify([d.objectifs||[],d.objSub||{},d.notesDM||""]);if(k===ui.ptInfoK)return false;ui.ptInfoK=k;}});arr("modules",l=>{modules=l;});arr("butins",l=>{butins=l;setTimeout(lootDeliver,0);});arr("relations",l=>{relations=l;});arr("faveurs",l=>{faveurs=l;});arr("monstres",l=>{monstres=l;});arr("rencontres",l=>{rencontres=l;});
-  privUnsubs.push(onSnapshot(collection(db,"notesdm"),snap=>{notesDm=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
-  privUnsubs.push(onSnapshot(collection(db,"evolutions"),snap=>{evols=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
-  privUnsubs.push(onSnapshot(doc(db,"prive","monde"),snap=>{monde=snap.exists()?snap.data():null;teleTvSub();render();},err));
-  privUnsubs.push(onSnapshot(doc(db,"prive","ecran"),snap=>{const d=snap.exists()?snap.data():null;hbSaw("ec",d);if(!d){ecDoc=null;}else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;else ecDoc=Object.assign({},ecDoc,{tv:d.tv,calib:d.calib});
+  privUnsubs.push(onSnap(collection(db,"notesdm"),snap=>{notesDm=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
+  privUnsubs.push(onSnap(collection(db,"evolutions"),snap=>{evols=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
+  privUnsubs.push(onSnap(doc(db,"prive","monde"),snap=>{monde=snap.exists()?snap.data():null;teleTvSub();render();},err));
+  privUnsubs.push(onSnap(doc(db,"prive","ecran"),snap=>{const d=snap.exists()?snap.data():null;if(d&&ui.office==="ecran"&&!(snap.metadata&&snap.metadata.hasPendingWrites)&&(!ecDoc||d.ms!==ecDoc.ms))rdLat(Date.now()-(+d.ms||0));hbSaw("ec",d);if(!d){ecDoc=null;}else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;else ecDoc=Object.assign({},ecDoc,{tv:d.tv,calib:d.calib});
     if(ui.office==="ecran")ecTvUpdate();else if(ecRenderers["ec-dm"]&&ecRenderers["ec-dm"].st)ecRenderers["ec-dm"].st.tvv=ecDoc&&ecDoc.tv;},err));
-  privUnsubs.push(onSnapshot(doc(db,"prive","vitrine"),snap=>{const d=snap.exists()?snap.data():null;if(!d||!vitrine||(+d.ms||0)>=(+vitrine.ms||0))vitrine=d;vitUi();},err));
-  privUnsubs.push(onSnapshot(doc(db,"prive","boutiques"),snap=>{shopCfg=snap.exists()?snap.data():null;},err));
-  privUnsubs.push(onSnapshot(doc(db,"prive","crieur"),snap=>{crieur=snap.exists()?snap.data():null;render();},err));
-  privUnsubs.push(onSnapshot(doc(db,"prive","evolution"),snap=>{evoPriv=snap.exists()?snap.data():null;render();},err));
-  privUnsubs.push(onSnapshot(collection(db,"compendium"),snap=>{compAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
+  privUnsubs.push(onSnap(doc(db,"prive","vitrine"),snap=>{const d=snap.exists()?snap.data():null;if(!d||!vitrine||(+d.ms||0)>=(+vitrine.ms||0))vitrine=d;vitUi();},err));
+  privUnsubs.push(onSnap(doc(db,"prive","boutiques"),snap=>{shopCfg=snap.exists()?snap.data():null;},err));
+  privUnsubs.push(onSnap(doc(db,"prive","crieur"),snap=>{crieur=snap.exists()?snap.data():null;render();},err));
+  privUnsubs.push(onSnap(doc(db,"prive","evolution"),snap=>{evoPriv=snap.exists()?snap.data():null;render();},err));
+  privUnsubs.push(onSnap(collection(db,"compendium"),snap=>{compAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
 }
 window.addEventListener("offline",()=>{net={state:"hors-ligne",msg:""};render();});
 window.addEventListener("online",()=>{net={state:"ok",msg:""};render();});
@@ -1697,13 +1697,13 @@ window.addEventListener("online",()=>{net={state:"ok",msg:""};render();});
 // Dons des Outerworlders : copie lisible par le joueur (nom + description seulement), tenue à jour par l'appli du DM
 let donsMine={},donsUnsub=null,donsAll={};
 function listenDons(u){if(donsUnsub){try{donsUnsub();}catch(e){}donsUnsub=null;}donsMine={};if(!u||u.isAnonymous)return;
-  donsUnsub=onSnapshot(query(collection(db,"dons"),where("proprietaire","==",u.uid)),snap=>{donsMine={};snap.docs.forEach(d=>{donsMine[d.id]=d.data();});render();},e=>console.error(e));}
+  donsUnsub=onSnap(query(collection(db,"dons"),where("proprietaire","==",u.uid)),snap=>{donsMine={};snap.docs.forEach(d=>{donsMine[d.id]=d.data();});render();},e=>console.error(e));}
 // Dons entre joueurs : le donneur retire l'objet de son inventaire et dépose un « transfert » ; le receveur le range dans le sien
 // à la prochaine ouverture de l'appli (ou l'appli du DM le livre tout de suite, comme du butin). Clé commune « don-<id> » : jamais en double.
 let trIn=[],trOut=[],trAll=[],trUnsubs=[];const TR_DONE=new Set();
 function listenTransferts(u){trUnsubs.forEach(f=>{try{f();}catch(e){}});trUnsubs=[];trIn=[];trOut=[];if(!u||u.isAnonymous)return;
-  trUnsubs.push(onSnapshot(query(collection(db,"transferts"),where("aUid","==",u.uid)),s=>{trIn=s.docs.map(d=>Object.assign({id:d.id},d.data()));trAbsorb();},e=>console.error(e)));
-  trUnsubs.push(onSnapshot(query(collection(db,"transferts"),where("deUid","==",u.uid)),s=>{trOut=s.docs.map(d=>Object.assign({id:d.id},d.data()));render();},e=>console.error(e)));}
+  trUnsubs.push(onSnap(query(collection(db,"transferts"),where("aUid","==",u.uid)),s=>{trIn=s.docs.map(d=>Object.assign({id:d.id},d.data()));trAbsorb();},e=>console.error(e)));
+  trUnsubs.push(onSnap(query(collection(db,"transferts"),where("deUid","==",u.uid)),s=>{trOut=s.docs.map(d=>Object.assign({id:d.id},d.data()));render();},e=>console.error(e)));}
 function trItem(t){const it=t.item||{};if(it.coins)return {coins:it.coins,n:String(it.n||"Pièces"),bid:"don-"+t.id,src:"Donné par "+(t.deNom||"un compagnon")};return Object.assign({type:it.type||"",n:String(it.n||"Objet").slice(0,120),qte:Math.max(1,+it.qte||1),valeur:+it.valeur||0,notes:String(it.notes||"").slice(0,160),rar:it.rar||"",quete:it.quete||"",src:("Donné par "+(t.deNom||"un compagnon")).slice(0,160),bid:"don-"+t.id},it.lec?{lec:it.lec}:{});}
 // Côté receveur : dans sa propre fiche
 async function trAbsorb(){for(const t of trIn){if(TR_DONE.has(t.id))continue;const a=aventuriers.find(x=>x.id===t.a);if(!a||!user||a.proprietaire!==user.uid)continue;TR_DONE.add(t.id);const k="don-"+t.id;
@@ -2318,7 +2318,7 @@ let feuDoc=null,feuId=null,feuUnsub=null,feuLoaded=false,feuT=null,feuDirty=fals
 function feuBlank(){return {sousclasse:"",historique:"",car:{for:10,dex:10,con:10,int:10,sag:10,cha:10},sauv:{},comp:{},pv:{act:"",max:"",temp:""},dv:{total:"",util:0},mort:{s:[false,false,false],e:[false,false,false]},ca:"",vitesse:"30 pi",taille:"Moyenne",inspi:false,armes:[],traits:{espece:"",classe:"",dons:""},maitr:{armures:"",armes:"",outils:"",langues:""},sorts:{car:"",empl:{},liste:[]},equip:"",inv:[],absorbes:[],bourse:{pc:0,pa:0,pe:0,po:0,pp:0},notes:""};}
 function feuMerge(b,d){const o=JSON.parse(JSON.stringify(b));Object.keys(d||{}).forEach(k=>{const v=d[k];if(v&&typeof v==="object"&&!Array.isArray(v)&&o[k]&&typeof o[k]==="object"&&!Array.isArray(o[k]))o[k]=feuMerge(o[k],v);else o[k]=v;});return o;}
 function feuListen(id){if(feuId===id)return;if(feuUnsub){try{feuUnsub();}catch(e){}}feuUnsub=null;feuId=id;feuDoc=null;feuLoaded=false;ui.feu=null;feuDirty=false;
-  const un=onSnapshot(doc(db,"feuilles",id),s=>{feuDoc=s.exists()?s.data():null;feuLoaded=true;
+  const un=onSnap(doc(db,"feuilles",id),s=>{feuDoc=s.exists()?s.data():null;feuLoaded=true;
     const ae=document.activeElement,inForm=ae&&ae.closest&&ae.closest("#feuform");
     if(!feuDirty&&!inForm){ui.feu=feuMerge(feuBlank(),feuDoc||{});delete ui.feu.recus;if(feuAbsorb(ui.feu,(feuDoc||{}).recus))feuSaveSoon();render();}
     else if(ui.feu&&feuAbsorb(ui.feu,(feuDoc||{}).recus))feuSaveSoon();},e=>{console.error(e);feuLoaded=true;feuDoc=null;ui.feuErr=errText(e);if(!ui.feu)ui.feu=feuBlank();render();});if(feuId===id)feuUnsub=un;else un();}
@@ -2980,12 +2980,12 @@ function ecLink(){return location.origin+location.pathname+"#ecran";}
 /* ----- Télé sans connexion : une copie publique de l'écran des joueurs, à une adresse secrète (#tele-CLE) ----- */
 let teleUnsubs=[],teleOn=null;
 function teleSub(key){if(teleOn===key)return;teleUnsubs.forEach(f=>{try{f();}catch(e){}});teleUnsubs=[];teleOn=key;if(!key)return;
-  teleUnsubs.push(onSnapshot(doc(db,"ecranpub",key),snap=>{const d=snap.exists()?snap.data():null;hbSaw("ec",d);if(!d)ecDoc=null;else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;if(ui.office==="ecran")ecTvUpdate();},e=>{console.error(e);const m=document.getElementById("ec-msg");if(m)m.textContent="Ce lien d'écran n'est pas valide (ou plus valide). Demande le nouveau lien au Maître de la Guilde.";}));
-  teleUnsubs.push(onSnapshot(doc(db,"ecranpub",key+"-vit"),snap=>{vitrine=snap.exists()?snap.data():null;vitUi();},()=>{}));}
+  teleUnsubs.push(onSnap(doc(db,"ecranpub",key),snap=>{const d=snap.exists()?snap.data():null;if(d&&(!ecDoc||d.ms!==ecDoc.ms))rdLat(Date.now()-(+d.ms||0));hbSaw("ec",d);if(!d)ecDoc=null;else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;if(ui.office==="ecran")ecTvUpdate();},e=>{console.error(e);const m=document.getElementById("ec-msg");if(m)m.textContent="Ce lien d'écran n'est pas valide (ou plus valide). Demande le nouveau lien au Maître de la Guilde.";}));
+  teleUnsubs.push(onSnap(doc(db,"ecranpub",key+"-vit"),snap=>{vitrine=snap.exists()?snap.data():null;vitUi();},()=>{}));}
 function teleKey(create){if(monde&&monde.teleKey)return monde.teleKey;if(!create||!isAdmin)return null;const k=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");monde=Object.assign({},monde||{},{teleKey:k});setDoc(doc(db,"prive","monde"),{teleKey:k},{merge:true}).catch(e=>console.error(e));return k;}
 let teleTvU=null,teleTvK=null;
 function teleTvSub(){const k=teleKey(false);if(k===teleTvK)return;if(teleTvU){try{teleTvU();}catch(e){}teleTvU=null;}teleTvK=k;if(!k||!isAdmin)return;
-  teleTvU=onSnapshot(doc(db,"ecranpub",k+"-tv"),snap=>{const t=snap.exists()?snap.data():null;if(!t||!t.cols)return;const tv=(ecDoc&&ecDoc.tv)||{};if(tv.cols===t.cols&&tv.rows===t.rows&&tv.sw===t.sw&&tv.sh===t.sh)return;const nt={cols:t.cols,rows:t.rows,sw:t.sw,sh:t.sh};ecDoc=Object.assign({},ecDoc||{},{tv:nt});setDoc(doc(db,"prive","ecran"),{tv:nt},{merge:true}).catch(()=>{});},()=>{});}
+  teleTvU=onSnap(doc(db,"ecranpub",k+"-tv"),snap=>{const t=snap.exists()?snap.data():null;if(!t||!t.cols)return;const tv=(ecDoc&&ecDoc.tv)||{};if(tv.cols===t.cols&&tv.rows===t.rows&&tv.sw===t.sw&&tv.sh===t.sh)return;const nt={cols:t.cols,rows:t.rows,sw:t.sw,sh:t.sh};ecDoc=Object.assign({},ecDoc||{},{tv:nt});setDoc(doc(db,"prive","ecran"),{tv:nt},{merge:true}).catch(()=>{});},()=>{});}
 function teleLink(){const k=teleKey(true);return k?location.origin+location.pathname+"#tele-"+k:"";}
 // Copie publique : les ennemis, alliés et objets cachés ou hors de vue n'y sont pas du tout (comme la table virtuelle)
 function ecPubState(st){if(!st||!st.carte)return Object.assign({carte:null,tokens:[],figs:[],ordre:null,info:""},{ms:Date.now(),vie:Date.now()});const fogOn=!!(st.fog&&st.fog.on),V=fogOn?ecVision(st):null;
@@ -3170,6 +3170,35 @@ async function calSave(k){const g=id=>document.getElementById(id),hh=String(g("d
 async function calSlotDel(k,hh){const J={};calDM=Object.assign({},calDM);calPut(J,k,calSlots(k).filter(y=>y.h!==hh));render();return setDoc(doc(db,"calendrier","dm"),{jours:J,majLe:serverTimestamp()},{merge:true});}
 async function calRecDel(id){const J={};calDM=Object.assign({},calDM);Object.keys(calDM).forEach(k=>{if(k<todayIso())return;const S=calSlots(k);if(S.some(y=>y.r===id))calPut(J,k,S.filter(y=>y.r!==id));});calRec=Object.assign({},calRec);delete calRec[id];render();
   return setDoc(doc(db,"calendrier","dm"),{jours:J,rec:{[id]:deleteField()},majLe:serverTimestamp()},{merge:true});}
+/* ----- Mouchard de consommation : lectures Firestore (estimées) et latence de l'écran, par appareil et par jour ----- */
+// Jour de facturation de Firebase : minuit, heure du Pacifique
+function rdDay(){return new Date(Date.now()-8*3600e3).toISOString().slice(0,10);}
+let RD={d:rdDay(),tot:0,c:{},lat:[],ld:0},rdDirty=false,rdDev="";
+try{const o=JSON.parse(localStorage.getItem("rdv-conso")||"null");if(o&&o.d===RD.d)RD=Object.assign(RD,o,{lat:o.lat||[]});}catch(e){}
+try{rdDev=localStorage.getItem("rdv-dev")||"";if(!/^[a-z0-9]{6}$/.test(rdDev)){rdDev=Math.random().toString(36).slice(2,8).padEnd(6,"0");localStorage.setItem("rdv-dev",rdDev);}}catch(e){rdDev="anon00";}
+function rdReset(){const d=rdDay();if(RD.d!==d){RD={d:d,tot:0,c:{},lat:[],ld:0};}}
+function rdAdd(l,n){if(!(n>0))return;rdReset();RD.tot+=n;RD.c[l]=(RD.c[l]||0)+n;rdDirty=true;}
+function rdLat(ms){if(!(ms>=0&&ms<120000))return;rdReset();RD.lat.push(Math.round(ms));if(RD.lat.length>60)RD.lat.shift();rdDirty=true;}
+function rdLbl(ref){let p="";try{p=ref&&ref.path!=null?String(ref.path):(ref&&ref._query&&ref._query.path?ref._query.path.canonicalString():"");}catch(e){}
+  const s=p.split("/").filter(Boolean);if(!s.length)return "?";const coll=s.length%2===1?s[s.length-1]:s[s.length-2];return s[0]===coll?s[0]:s[0]+"/…/"+coll;}
+// Remplace onSnapshot partout : compte les documents reçus du serveur (le 1er instantané compte tout le résultat, ensuite seulement les changements)
+function onSnap(ref,a,b,c){if(a&&typeof a==="object")return onSnapW(ref,a,b,c);return onSnapW(ref,null,a,b);}
+function onSnapW(ref,opt,cb,er){const l=rdLbl(ref);let first=true;const f=snap=>{try{const md=snap.metadata||{};if(!md.fromCache){if(typeof snap.docChanges==="function"){rdAdd(l,first?Math.max(1,snap.size):snap.docChanges().length);}else rdAdd(l,1);first=false;}}catch(e){}cb(snap);};return opt?onSnapshot(ref,opt,f,er):onSnapshot(ref,f,er);}
+function rdSave(){try{localStorage.setItem("rdv-conso",JSON.stringify(RD));}catch(e){}}
+function rdPush(){rdReset();rdSave();if(!rdDirty||!user)return;rdDirty=false;
+  const top=Object.entries(RD.c).sort((a,b)=>b[1]-a[1]).slice(0,40),c={};top.forEach(([k,v])=>{c[k.replace(/[.~*/\[\]]/g,"_").slice(0,60)]=v;});
+  const L=RD.lat.slice().sort((a,b)=>a-b),lat=L.length?{n:L.length,med:L[Math.floor(L.length/2)],max:L[L.length-1]}:null;
+  setDoc(doc(db,"conso",user.uid+"_"+rdDev),{d:RD.d,tot:RD.tot,c:c,lat:lat,nom:String((user.displayName||(user.isAnonymous?"Télé (lien)":"?"))).slice(0,60),role:isAdmin?"dm":user.isAnonymous?"tele":"joueur",page:String(location.hash||"#").slice(0,40),ua:/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?"mobile":"ordi",ms:Date.now()}).catch(()=>{rdDirty=true;});}
+setInterval(rdSave,15000);setInterval(rdPush,180000);setTimeout(rdPush,30000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")rdPush();});
+let consoAll=null,consoU=null;
+function listenConso(){if(consoU||!isAdmin)return;consoAll=[];consoU=true;consoU=onSnapshot(collection(db,"conso"),snap=>{consoAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},()=>{consoAll=null;});}
+function consoView(){listenConso();const d=rdDay(),L=(consoAll||[]).filter(x=>x.d===d).sort((a,b)=>b.tot-a.tot),T=L.reduce((t,x)=>t+(+x.tot||0),0);
+  let h='<section class="dmsec"><h2>📊 Consommation Firestore aujourd\'hui</h2><p class="desc">Lectures estimées par appareil depuis minuit (heure du Pacifique, quand Firebase remet son compteur à zéro). Le quota gratuit est de 50 000 lectures par jour. Chaque appareil envoie ses chiffres toutes les 3 minutes.</p>';
+  h+='<p><strong>Total : '+T.toLocaleString("fr-CA")+' lectures</strong> sur '+L.length+' appareil'+(L.length>1?'s':'')+' · cet appareil : '+RD.tot.toLocaleString("fr-CA")+'</p>';
+  if(L.length)h+='<div class="tablebox light"><table class="qltab"><thead><tr><th scope="col">Appareil</th><th scope="col">Lectures</th><th scope="col">Plus gros postes</th><th scope="col">Latence écran</th><th scope="col">Vu</th></tr></thead><tbody>'+
+    L.map(x=>'<tr><th scope="row">'+esc(x.nom)+' <span class="desc">'+esc(x.role)+' · '+esc(x.ua)+'</span></th><td data-l="Lectures">'+(+x.tot||0).toLocaleString("fr-CA")+'</td><td data-l="Postes">'+Object.entries(x.c||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>esc(k)+' '+v).join(" · ")+'</td><td data-l="Latence">'+(x.lat?'méd. '+x.lat.med+' ms · max '+x.lat.max+' ms':'—')+'</td><td data-l="Vu">'+new Date(+x.ms||0).toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join("")+'</tbody></table></div>';
+  return h+'</section>';}
 function dmSpaceView(){
   if(!isAdmin)return '<p class="empty">L\'Espace DM est réservé au Maître de la Guilde.</p>'+(user&&!user.isAnonymous?'':'<p><button class="btn board" data-a="dm">Mode DM</button></p>');
   const n=todoItems().length;
@@ -3397,7 +3426,7 @@ function dmPill(){if(!ui.dm||!isAdmin)return "";const n=todoItems().length;
   return '<a class="pill dmpill" href="#dm">Espace DM'+(n?' <span class="n">'+n+'</span>':'')+'</a>';}
 function dmTools(){
   const miss=seedMissing();
-  let h='<section class="dmsec"><h2>Sauvegarde des quêtes</h2><p class="desc">Exporte toutes les quêtes en JSON, ou importe un fichier pour en ajouter ou en modifier. Un aperçu s\'affiche avant d\'appliquer quoi que ce soit, et les inscriptions ne sont jamais touchées.</p>'+
+  let h=consoView()+'<section class="dmsec"><h2>Sauvegarde des quêtes</h2><p class="desc">Exporte toutes les quêtes en JSON, ou importe un fichier pour en ajouter ou en modifier. Un aperçu s\'affiche avant d\'appliquer quoi que ce soit, et les inscriptions ne sont jamais touchées.</p>'+
     '<div class="actions"><button class="btn" data-a="export">Exporter en JSON</button><label class="btn ghost filebtn" for="f-import">Importer un JSON<input id="f-import" type="file" accept="application/json,.json"></label></div>';
   if(ui.importPreview){const p=ui.importPreview;
     h+='<div class="revbox"><strong>Aperçu de l\'import :</strong> '+p.add.length+' quête(s) ajoutée(s), '+p.upd.length+' modifiée(s), '+p.same+' inchangée(s), '+p.del.length+' supprimée(s)'+(p.bad.length?', '+p.bad.length+' ignorée(s) (comptoir inconnu ou titre manquant)':'')+'.'+
@@ -10944,8 +10973,8 @@ function tbPush(){const q=tbQuest();if(!q||!isAdmin||ui.ptInfoOnly)return;tbList
 let tbLastK="",tbLastMs=0;
 // Côté DM : écoute les figurines des joueurs, pour les montrer sur sa vue, la télé et la copie publiée.
 function tbListen(qid){if(tbFigQ===qid)return;if(tbFigUnsub){try{tbFigUnsub();}catch(e){}tbFigUnsub=null;}if(tbDesUnsub){try{tbDesUnsub();}catch(e){}tbDesUnsub=null;}tbFigQ=qid;tbFigs={};tbDesDM={};if(!qid||!isAdmin)return;
-  tbDesUnsub=onSnapshot(collection(db,"table",qid,"dessins"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const cnt=D=>Object.keys(D).reduce((n,u)=>n+((D[u]||{}).traits||[]).length,0),had=cnt(tbDesDM),has=cnt(o);tbDesDM=o;const q=tbQuest();if(q&&q.id===qid){try{ecUpdLocal();ecPush(false,true);}catch(e){}if(had!==has&&ui.office&&ui.office.indexOf("partie-")===0&&ui.ptTab==="ecran"&&!document.activeElement.matches("input,textarea,select"))render();}},e=>console.error(e));
-  tbFigUnsub=onSnapshot(collection(db,"table",qid,"figs"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const k0=tbFigKey(tbFigs);tbFigs=o;const q=tbQuest();if(q&&q.id===qid){
+  tbDesUnsub=onSnap(collection(db,"table",qid,"dessins"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const cnt=D=>Object.keys(D).reduce((n,u)=>n+((D[u]||{}).traits||[]).length,0),had=cnt(tbDesDM),has=cnt(o);tbDesDM=o;const q=tbQuest();if(q&&q.id===qid){try{ecUpdLocal();ecPush(false,true);}catch(e){}if(had!==has&&ui.office&&ui.office.indexOf("partie-")===0&&ui.ptTab==="ecran"&&!document.activeElement.matches("input,textarea,select"))render();}},e=>console.error(e));
+  tbFigUnsub=onSnap(collection(db,"table",qid,"figs"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const k0=tbFigKey(tbFigs);tbFigs=o;const q=tbQuest();if(q&&q.id===qid){
     // Les figurines sont une couche au-dessus de la carte : les joueurs les lisent directement. Ici on met seulement à jour l'affichage du DM et de la télé.
     try{tbInvApply(q);}catch(e){console.error(e);}try{ecUpdLocal();ecPush(false,true);}catch(e){}
     // nouvelle figurine posée ou retirée : la liste du DM et la copie publiée (noms, couleurs) changent
@@ -10989,13 +11018,13 @@ function ecDessins(x,st,s){const L=(st.dessins||[]).concat(st.dessinsDM||[],st.t
   L.forEach(t=>{const p=t.p;if(!p||p.length<4)return;[["rgba(0,0,0,.55)",Math.max(4,s*0.13)],[t.c||"#d8b45e",Math.max(2.5,s*0.08)]].forEach(o=>{x.strokeStyle=o[0];x.lineWidth=o[1];x.beginPath();x.moveTo(p[0]*s,p[1]*s);for(let i=2;i<p.length;i+=2)x.lineTo(p[i]*s,p[i+1]*s);x.stroke();});});x.restore();}
 function tbUnsub(){tbSubs.forEach(f=>{try{f();}catch(e){}});tbSubs=[];tbSubQ=null;tbDoc=null;tbVit=null;tbErr="";tbMine=null;tbAll={};tbDes={};}
 function tbSub(qid){if(tbSubQ===qid)return;tbUnsub();tbSubQ=qid;const er=e=>{console.error(e);tbErr=e&&e.code==="permission-denied"?"Cette carte est réservée aux aventuriers inscrits à la quête.":"La carte n'a pas pu être chargée.";tbUpdate();};
-  tbSubs.push(onSnapshot(doc(db,"table",qid),s=>{tbDoc=s.exists()?s.data():null;hbSaw("tb",tbDoc);tbErr="";tbUpdate();},er));
-  tbSubs.push(onSnapshot(doc(db,"table",qid,"vitrine","live"),s=>{tbVit=s.exists()?s.data():null;tbUpdate();},()=>{}));
-  tbSubs.push(onSnapshot(doc(db,"table",qid,"actions",user.uid),s=>{tbMyAct=s.exists()?s.data():null;tbIniUpdate();tbTourUpdate();},()=>{}));
-  tbSubs.push(onSnapshot(doc(db,"table",qid,"figs",user.uid),s=>{tbMine=s.exists()?s.data():null;tbUpdate();},()=>{}));
+  tbSubs.push(onSnap(doc(db,"table",qid),s=>{tbDoc=s.exists()?s.data():null;hbSaw("tb",tbDoc);tbErr="";tbUpdate();},er));
+  tbSubs.push(onSnap(doc(db,"table",qid,"vitrine","live"),s=>{tbVit=s.exists()?s.data():null;tbUpdate();},()=>{}));
+  tbSubs.push(onSnap(doc(db,"table",qid,"actions",user.uid),s=>{tbMyAct=s.exists()?s.data():null;tbIniUpdate();tbTourUpdate();},()=>{}));
+  tbSubs.push(onSnap(doc(db,"table",qid,"figs",user.uid),s=>{tbMine=s.exists()?s.data():null;tbUpdate();},()=>{}));
   // les figurines des autres joueurs, directement (sans attendre que le DM republie la carte)
-  tbSubs.push(onSnapshot(collection(db,"table",qid,"figs"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});tbAll=o;tbUpdate();},()=>{tbAll={};}));
-  tbSubs.push(onSnapshot(collection(db,"table",qid,"dessins"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});tbDes=o;tbUpdate();},()=>{}));}
+  tbSubs.push(onSnap(collection(db,"table",qid,"figs"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});tbAll=o;tbUpdate();},()=>{tbAll={};}));
+  tbSubs.push(onSnap(collection(db,"table",qid,"dessins"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});tbDes=o;tbUpdate();},()=>{}));}
 // Vue transmise par le DM : le cadre de la télé, ajusté à la fenêtre du joueur.
 function tbFollow(r,st,cw,ch){const v=st.vue||{cols:40,rows:22},cam=st.cam||{x:0,y:0};return {x:cam.x+v.cols/2,y:cam.y+v.rows/2,s:Math.max(6,Math.min(cw/v.cols,ch/v.rows))};}
 function tbShell(qid){const q=questById(qid);return '<div class="ectv tbv"><canvas id="ec-pl" aria-label="Carte de la partie"></canvas><div class="ectv-met" id="pl-met"></div><div class="ectv-info" id="pl-info"></div><div class="ectv-ord" id="pl-ord"></div><div class="ectv-msg" id="pl-msg"></div><div class="ectv-fiche" id="pl-fiche"></div><div class="tbinipos" id="pl-ini"></div><div class="tbtourpos" id="pl-tour"></div><div class="tbtourban" id="pl-tourban" hidden></div>'+
@@ -11015,7 +11044,7 @@ function ptTourSync(q){const P=ui.pt;if(!isAdmin||ui.ptInfoOnly||!P||P.id!==q.id
 let tbFeuA=null,tbFeuUn=null,tbFeuD=null;
 function tbMyAid(qid){const mine=myChars().map(a=>a.id),sg=signupsFor(qid).find(x=>user&&x.uid===user.uid&&x.statut!=="refusee"&&mine.indexOf(x.aventurier)>=0);return sg?sg.aventurier:(mine.length===1?mine[0]:"");}
 function tbFeuSub(aid){if(tbFeuA===aid)return;if(tbFeuUn){try{tbFeuUn();}catch(e){}}tbFeuA=aid;tbFeuD=null;tbFeuUn=null;if(!aid)return;
-  tbFeuUn=onSnapshot(doc(db,"feuilles",aid),sn=>{tbFeuD=sn.exists()?sn.data():null;
+  tbFeuUn=onSnap(doc(db,"feuilles",aid),sn=>{tbFeuD=sn.exists()?sn.data():null;
     // butin reçu ou objet consommé pendant la partie : rangé tout de suite dans la fiche
     if(tbFeuD&&tbFeuD.recus){const F=feuMerge(feuBlank(),tbFeuD);if(feuAbsorb(F,tbFeuD.recus)){const o=feuClean(F);setDoc(doc(db,"feuilles",aid),{inv:o.inv,absorbes:o.absorbes,bourse:o.bourse,pv:o.pv,ca:o.ca,sorts:o.sorts,dv:o.dv,mort:o.mort},{mergeFields:["inv","absorbes","bourse","pv","ca","sorts","dv","mort"]}).catch(e=>console.error(e));}}
     tbTourUpdate();},()=>{tbFeuD=null;});}
@@ -11080,7 +11109,7 @@ let ptFeus={},ptFeuUn={};
 const ptFeuK={};
 function ptFeuSync(){const P=ui.pt;if(!isAdmin||ui.ptInfoOnly||!P)return;const want=[...new Set(P.liste.filter(c=>c.kind==="pj"&&c.ref&&aventuriers.some(a=>a.id===c.ref)).map(c=>c.ref))];
   Object.keys(ptFeuUn).forEach(k=>{if(want.indexOf(k)<0){try{ptFeuUn[k]();}catch(e){}delete ptFeuUn[k];delete ptFeus[k];delete ptFeuK[k];}});
-  want.forEach(id=>{if(ptFeuUn[id])return;ptFeuUn[id]=()=>{};const un=onSnapshot(doc(db,"feuilles",id),sn=>{ptFeus[id]=sn.exists()?sn.data():null;const fill=ptFeuFill();if(fill)ptSave(true);
+  want.forEach(id=>{if(ptFeuUn[id])return;ptFeuUn[id]=()=>{};const un=onSnap(doc(db,"feuilles",id),sn=>{ptFeus[id]=sn.exists()?sn.data():null;const fill=ptFeuFill();if(fill)ptSave(true);
     // on ne redessine le Mode Partie que si ce que le DM y voit a changé (PV, CA, caractéristiques, sauvegardes) : un joueur qui tape ses notes ne fait plus tout redessiner
     const d=ptFeus[id]||{},k=JSON.stringify([d.car,d.sauv,d.comp,d.ca,d.pv,d.dv,d.mort,d.recus&&d.recus.pv]);if(!fill&&ptFeuK[id]===k)return;ptFeuK[id]=k;
     if(ui.office&&ui.office.indexOf("partie-")===0&&!document.activeElement.matches("input,textarea,select"))render();},()=>{ptFeus[id]=null;});if(ptFeuUn[id])ptFeuUn[id]=un;else un();});}
@@ -11112,7 +11141,7 @@ async function ptRestAll(aids){const ms=Date.now();for(const id of aids){try{con
 // Chaque joueur écrit dans table/{quête}/actions/{uid} ; le DM écoute pendant le Mode Partie.
 let ptActQ=null,ptActUnsub=null,ptActs={};
 function ptActListen(qid){if(!isAdmin||ui.ptInfoOnly||ptActQ===qid)return;if(ptActUnsub){try{ptActUnsub();}catch(e){}}ptActQ=qid;ptActs={};
-  const un=onSnapshot(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();render();},e=>console.error(e));ptActUnsub=un;}
+  const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();render();},e=>console.error(e));ptActUnsub=un;}
 function ptIniPend(P){const D=P&&P.initDem;if(!D||!P.combat)return [];return (D.l||[]).filter(x=>{const c=P.liste.find(y=>y.kind==="pj"&&y.ref===x.a);return c&&(c.init===""||c.init==null);});}
 function ptIniApply(){const P=ui.pt,D=P&&P.initDem;if(!D||!P.combat||P.id!==ptActQ)return false;let ch=false;
   Object.keys(ptActs).forEach(u=>{const I=(ptActs[u]||{}).ini;if(!I||!(I.ms>=D.ms)||I.v==null)return;const c=P.liste.find(y=>y.kind==="pj"&&y.ref===I.a);if(!c||c.iniMs===I.ms)return;
@@ -11994,22 +12023,26 @@ function ptCloseModal(){
   h+='<label class="ptchk" for="pt-close-clean"><input type="checkbox" id="pt-close-clean" checked><span>Retirer les monstres vaincus du tableau</span></label>';
   return h+'<div class="actions"><button class="btn gold" type="submit">Sauvegarder et fermer</button><button class="btn ghost" type="button" data-a="pt-close-cancel">Revenir au combat</button></div></form></div>';
 }
+const PT_CATS=[["","Tout"],["perso","Personnages"],["pnj","PNJ"],["monstres","Bestiaire"],["objets","Objets"],["factions","Factions"],["compendium","Compendium"],["wiki","Wiki"],["etats","États"],["notes","Notes du DM"]];
+function mdPlain(t){return String(t||"").replace(/<\?claude[^>]*\?>/g,"").replace(/^\s*\|?\s*:?-{2,}.*$/gm,"").replace(/^\s*\|(.*)\|\s*$/gm,(m,x)=>x.split("|").map(s=>s.trim()).join(" · ")).replace(/^#+\s*/gm,"").replace(/\*\*|__/g,"").replace(/(^|[^*])\*([^*\n]+)\*/g,"$1$2").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/\[\[([^\]|]+)(\|([^\]]+))?\]\]/g,(m,a,b,c)=>c||a).replace(/\n{3,}/g,"\n\n").trim();}
 function ptSearch(qs){
-  const k=ptNorm(qs).trim();if(k.length<2)return '<p class="desc">Tape au moins deux lettres : personnages, PNJ, bestiaire, objets, factions, compendium, wiki, états et notes du DM. Tout ce qui a une image a un bouton 📺 pour l\'afficher sur l\'écran des joueurs.</p>';
-  const hit=(...xs)=>xs.some(x=>ptNorm(x).indexOf(k)>=0),out=[],
-    tv=(kk,x,n)=>(x.image||(kk==="objets"&&x.texte))?'<button class="pttv" data-a="vit-show" data-k="'+kk+'" data-id="'+esc(x.id)+'" data-n="'+esc(n||x.nom||x.titre||"")+'" title="Afficher sur l\'écran des joueurs" aria-label="Afficher '+esc(n||x.nom||x.titre||"")+' sur l\'écran des joueurs">📺</button>':'',
-    th=(kk,x,n)=>x.image?zimg("ptth",x.image,n||x.nom||x.titre,kk,x.id):'';
-  aventuriers.filter(a=>hit(a.nom,a.joueur,a.classe,a.espece)).forEach(a=>out.push('<li>'+tv("aventuriers",a)+th("aventuriers",a)+'<span class="ccat'+(a.pnj?' pnj':' joueur')+'">'+(a.pnj?'PNJ':'Joueur')+'</span> <strong>'+esc(a.nom)+'</strong> <span class="desc">'+esc([a.espece,a.classe,a.joueur?'joué par '+a.joueur:''].filter(Boolean).join(" · "))+'</span></li>'));
-  miniDocs.filter(m=>m.type==="perso"&&hit(m.nom,m.joueur,m.classe)).forEach(m=>out.push('<li>'+tv("mini",m)+th("mini",m)+'<span class="ccat'+(m.support?' pnj':' joueur')+'">'+(m.support?'Soutien':'Joueur')+' · Mini</span> <strong>'+esc(m.nom)+'</strong> <span class="desc">'+esc([m.classe,m.joueur?'joué par '+m.joueur:''].filter(Boolean).join(" · "))+'</span></li>'));
-  pnjs.filter(p=>hit(p.nom,p.role,p.lieu,p.espece)).forEach(p=>out.push('<li>'+tv("pnj",p)+'<details><summary>'+th("pnj",p)+'<span class="ccat'+(p.attitude==="hostile"?' ennemi':' pnj')+'">'+(p.attitude==="hostile"?'Ennemi':'PNJ')+'</span> <strong>'+esc(p.nom)+'</strong>'+(p.role?' · '+esc(p.role):'')+'</summary>'+(p.apparence?'<p>'+esc(p.apparence)+'</p>':'')+(p.voix?'<p><strong>Voix :</strong> '+esc(p.voix)+'</p>':'')+(p.secrets?'<div class="wikibody">'+md(manLinks(p.secrets))+'</div>':'')+(p.monstre?'<button class="ptadd" data-a="pt-sb" data-id="'+esc(p.monstre)+'">Bloc de stats</button>':'')+'</details></li>'));
-  monstres.filter(m=>hit(m.nom,m.type)).forEach(m=>out.push('<li>'+tv("monstres",m)+th("monstres",m)+'<span class="ccat ennemi">Ennemi</span> <button class="ptlink" data-a="pt-sb" data-id="'+esc(m.id)+'">'+esc(m.nom)+'</button> <span class="desc">FP '+esc(m.fp||"?")+' · CA '+esc(m.ca==null?"—":m.ca)+' · PV '+esc(m.pv||"—")+'</span></li>'));
-  objets.filter(o=>hit(o.nom,o.texte)).forEach(o=>out.push('<li>'+tv("objets",o)+'<details><summary>'+th("objets",o)+'<span class="ccat">Objet</span> <strong>'+esc(o.nom)+'</strong></summary>'+(o.texte?'<div class="wikibody">'+md(o.texte)+'</div>':'')+'</details></li>'));
-  factions.filter(f=>hit(f.nom,f.type)).forEach(f=>out.push('<li>'+tv("factions",f)+'<details><summary>'+th("factions",f)+'<span class="ccat">Faction</span> <strong>'+esc(f.nom)+'</strong></summary>'+(f.presentation?'<div class="wikibody">'+md(manLinks(f.presentation))+'</div>':'')+(f.secrets?'<div class="wikibody"><strong>Secrets :</strong> '+md(manLinks(f.secrets))+'</div>':'')+'</details></li>'));
-  PT_CONDS.filter(c=>hit(c[1],c[2])).forEach(c=>out.push('<li><span class="ccat">État</span> <strong>'+esc(c[1])+'</strong> <span class="desc">('+esc(c[2])+')</span><p>'+esc(c[3])+'</p></li>'));
-  compAll.filter(e=>e.publiee!==false&&hit(e.titre,e.categorie,e.contenu)).forEach(e=>out.push('<li>'+tv("compendium",e,e.titre)+'<details><summary>'+th("compendium",e,e.titre)+'<span class="ccat">Compendium · '+esc(e.categorie)+'</span> <strong>'+esc(e.titre)+'</strong></summary><div class="wikibody">'+md(e.contenu||"")+'</div></details></li>'));
-  (wikiPages||[]).filter(w=>hit(w.titre,w.contenu)).forEach(w=>out.push('<li>'+tv("wiki",w,w.titre)+'<details><summary>'+th("wiki",w,w.titre)+'<span class="ccat">Wiki</span> <strong>'+esc(w.titre)+'</strong></summary><div class="wikibody">'+md(w.contenu||"")+'</div></details></li>'));
-  notesDm.filter(n=>hit(n.titre,n.contenu)).forEach(n=>out.push('<li><details><summary><span class="ccat">Note DM</span> <strong>'+esc(n.titre)+'</strong></summary><div class="wikibody">'+md(manLinks(n.contenu||""))+'</div></details></li>'));
-  return out.length?'<ul class="ptsearch">'+out.slice(0,40).join("")+'</ul>'+(out.length>40?'<p class="desc">'+(out.length-40)+' autres résultats : précise ta recherche.</p>':''):'<p class="desc">Aucun résultat.</p>';
+  const k=ptNorm(qs).trim(),cat=ui.ptCat||"",hit=(...xs)=>k.length<1||xs.some(x=>ptNorm(x).indexOf(k)>=0),out=[],
+    tv=(kk,x,n)=>(x.image||((kk==="objets"&&x.texte)||((kk==="compendium"||kk==="wiki")&&x.contenu)||(kk==="factions"&&x.presentation)))?'<button class="pttv" data-a="vit-show" data-k="'+kk+'" data-id="'+esc(x.id)+'" data-n="'+esc(n||x.nom||x.titre||"")+'" title="Afficher sur l\'écran des joueurs" aria-label="Afficher '+esc(n||x.nom||x.titre||"")+' sur l\'écran des joueurs">📺</button>':'',
+    th=(kk,x,n)=>x.image?zimg("ptth",x.image,n||x.nom||x.titre,kk,x.id):'',on=c=>!cat||cat===c,srt=(a,b)=>String(a.nom||a.titre||"").localeCompare(String(b.nom||b.titre||""),"fr");
+  let h='<div class="ptcats" role="group" aria-label="Catégories">'+PT_CATS.map(c=>'<button type="button" class="ptcat'+(cat===c[0]?' on':'')+'" data-a="pt-cat" data-id="'+c[0]+'" aria-pressed="'+(cat===c[0])+'">'+c[1]+'</button>').join("")+'</div>';
+  if(!cat&&k.length<2)return h+'<p class="desc">Choisis une catégorie pour tout parcourir, ou tape au moins deux lettres pour chercher partout. Tout ce qui a une image ou un texte montrable a un bouton 📺 pour l\'afficher sur l\'écran des joueurs.</p>';
+  if(on("perso")){aventuriers.filter(a=>hit(a.nom,a.joueur,a.classe,a.espece)).sort(srt).forEach(a=>out.push('<li>'+tv("aventuriers",a)+th("aventuriers",a)+'<span class="ccat'+(a.pnj?' pnj':' joueur')+'">'+(a.pnj?'PNJ':'Joueur')+'</span> <strong>'+esc(a.nom)+'</strong> <span class="desc">'+esc([a.espece,a.classe,a.joueur?'joué par '+a.joueur:''].filter(Boolean).join(" · "))+'</span></li>'));
+    miniDocs.filter(m=>m.type==="perso"&&hit(m.nom,m.joueur,m.classe)).sort(srt).forEach(m=>out.push('<li>'+tv("mini",m)+th("mini",m)+'<span class="ccat'+(m.support?' pnj':' joueur')+'">'+(m.support?'Soutien':'Joueur')+' · Mini</span> <strong>'+esc(m.nom)+'</strong> <span class="desc">'+esc([m.classe,m.joueur?'joué par '+m.joueur:''].filter(Boolean).join(" · "))+'</span></li>'));}
+  if(on("pnj"))pnjs.filter(p=>hit(p.nom,p.role,p.lieu,p.espece)).sort(srt).forEach(p=>out.push('<li>'+tv("pnj",p)+'<details><summary>'+th("pnj",p)+'<span class="ccat'+(p.attitude==="hostile"?' ennemi':' pnj')+'">'+(p.attitude==="hostile"?'Ennemi':'PNJ')+'</span> <strong>'+esc(p.nom)+'</strong>'+(p.role?' · '+esc(p.role):'')+'</summary>'+(p.apparence?'<p>'+esc(p.apparence)+'</p>':'')+(p.voix?'<p><strong>Voix :</strong> '+esc(p.voix)+'</p>':'')+(p.secrets?'<div class="wikibody">'+md(manLinks(p.secrets))+'</div>':'')+(p.monstre?'<button class="ptadd" data-a="pt-sb" data-id="'+esc(p.monstre)+'">Bloc de stats</button>':'')+'</details></li>'));
+  if(on("monstres"))monstres.filter(m=>hit(m.nom,m.type)).sort(srt).forEach(m=>out.push('<li>'+tv("monstres",m)+th("monstres",m)+'<span class="ccat ennemi">Ennemi</span> <button class="ptlink" data-a="pt-sb" data-id="'+esc(m.id)+'">'+esc(m.nom)+'</button> <span class="desc">FP '+esc(m.fp||"?")+' · CA '+esc(m.ca==null?"—":m.ca)+' · PV '+esc(m.pv||"—")+'</span></li>'));
+  if(on("objets"))objets.filter(o=>hit(o.nom,o.texte)).sort(srt).forEach(o=>out.push('<li>'+tv("objets",o)+'<details><summary>'+th("objets",o)+'<span class="ccat">Objet</span> <strong>'+esc(o.nom)+'</strong></summary>'+(o.texte?'<div class="wikibody">'+md(o.texte)+'</div>':'')+'</details></li>'));
+  if(on("factions"))factions.filter(f=>hit(f.nom,f.type)).sort(srt).forEach(f=>out.push('<li>'+tv("factions",f)+'<details><summary>'+th("factions",f)+'<span class="ccat">Faction</span> <strong>'+esc(f.nom)+'</strong></summary>'+(f.presentation?'<div class="wikibody">'+md(manLinks(f.presentation))+'</div>':'')+(f.secrets?'<div class="wikibody"><strong>Secrets :</strong> '+md(manLinks(f.secrets))+'</div>':'')+'</details></li>'));
+  if(on("etats"))PT_CONDS.filter(c=>hit(c[1],c[2])).forEach(c=>out.push('<li><span class="ccat">État</span> <strong>'+esc(c[1])+'</strong> <span class="desc">('+esc(c[2])+')</span><p>'+esc(c[3])+'</p></li>'));
+  if(on("compendium"))compAll.filter(e=>hit(e.titre,e.categorie,e.contenu)).sort(srt).forEach(e=>out.push('<li>'+tv("compendium",e,e.titre)+'<details><summary>'+th("compendium",e,e.titre)+'<span class="ccat">Compendium · '+esc(e.categorie)+'</span> <strong>'+esc(e.titre)+'</strong>'+(e.publiee===false?' <span class="desc">(non publiée)</span>':e.masque?' <span class="desc">(masquée)</span>':'')+'</summary><div class="wikibody">'+md(e.contenu||"")+'</div></details></li>'));
+  if(on("wiki"))(wikiPages||[]).filter(w=>hit(w.titre,w.contenu)).sort(srt).forEach(w=>out.push('<li>'+tv("wiki",w,w.titre)+'<details><summary>'+th("wiki",w,w.titre)+'<span class="ccat">Wiki</span> <strong>'+esc(w.titre)+'</strong></summary><div class="wikibody">'+md(w.contenu||"")+'</div></details></li>'));
+  if(on("notes"))notesDm.filter(n=>hit(n.titre,n.contenu)).sort(srt).forEach(n=>out.push('<li><details><summary><span class="ccat">Note DM</span> <strong>'+esc(n.titre)+'</strong></summary><div class="wikibody">'+md(manLinks(n.contenu||""))+'</div></details></li>'));
+  const cap=cat?400:40;
+  return h+(out.length?'<p class="desc">'+out.length+' résultat'+(out.length>1?'s':'')+'</p><ul class="ptsearch">'+out.slice(0,cap).join("")+'</ul>'+(out.length>cap?'<p class="desc">'+(out.length-cap)+' autres résultats : précise ta recherche ou choisis une catégorie.</p>':''):'<p class="desc">Aucun résultat.</p>');
 }
 /* ---------- Butin ---------- */
 const LOOT_GEMS=[[10,["une agate","un quartz bleu","une hématite","une malachite","un œil-de-tigre","une turquoise"]],[50,["une cornaline","un jaspe","une pierre de lune","un onyx","une calcédoine","un zircon"]],[100,["une améthyste","un grenat","une perle","une tourmaline","du jade","de l'ambre"]],[500,["une aigue-marine","une perle noire","un péridot","une topaze"]],[1000,["une émeraude","une opale de feu","un saphir","un rubis"]]];
@@ -12527,8 +12560,9 @@ document.addEventListener("click",async e=>{
   if(a==="tb-follow"||a==="tb-zoom"){const r=ecRenderers["ec-pl"];if(!r)return;if(a==="tb-follow")r.free=false;else if(r.zoomAt){const bb=r.cv.getBoundingClientRect();r.zoomAt(+b.getAttribute("data-v")||1,bb.left+bb.width/2,bb.top+bb.height/2);}return;}
   if(a==="vit-hide"){await vitHide();return;}
   if(a==="vit-send"){if(!zoomSt)return;const n=document.getElementById("zoom-nom");zoomSt.vn=n?n.value.trim():zoomSt.nom;await vitShow(zoomSt.vn,zoomSt.src);return;}
-  if(a==="vit-show"){const k=b.getAttribute("data-k"),x=(k==="mini"?miniDocs:k==="compendium"?compAll:k==="wiki"?(wikiPages||[]):k==="objets"?objets:k==="monstres"?monstres:k==="pnj"?pnjs:k==="factions"?factions:aventuriers).find(y=>y.id===id);if(!x||!(x.image||(k==="objets"&&x.texte)))return;
-    b.disabled=true;const hd=x.image&&k!=="mini"&&k!=="wiki"?await hdGet(k,id):"";await vitShow(b.getAttribute("data-n")||x.nom||x.titre,hd||x.image||"",k==="objets"?x.texte:"");b.disabled=false;return;}
+  if(a==="vit-show"){const k=b.getAttribute("data-k"),x=(k==="mini"?miniDocs:k==="compendium"?compAll:k==="wiki"?(wikiPages||[]):k==="objets"?objets:k==="monstres"?monstres:k==="pnj"?pnjs:k==="factions"?factions:aventuriers).find(y=>y.id===id);if(!x)return;const tx=k==="objets"?x.texte:(k==="compendium"||k==="wiki")?mdPlain(x.contenu):k==="factions"?mdPlain(x.presentation):"";if(!x||!(x.image||tx))return;
+    b.disabled=true;const hd=x.image&&k!=="mini"&&k!=="wiki"?await hdGet(k,id):"";await vitShow(b.getAttribute("data-n")||x.nom||x.titre,hd||x.image||"",tx);b.disabled=false;return;}
+  if(a==="pt-cat"){ui.ptCat=id||"";render();return;}
   if(a.indexOf("pt-")===0){await partyAction(a,id,b,e);return;}
   if(a==="cart-buy"){cartBuy();return;}
   if(a.indexOf("cart-")===0){ui.cartMsg="";cartAct(a,id);render();return;}
