@@ -1395,11 +1395,11 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 let db;
-// Pages de jeu (Mode partie, carte des joueurs, télé) : cache en mémoire seulement. Avec le cache partagé entre onglets, un seul onglet parle
-// à Firestore pour tous les autres ; s'il est en arrière-plan, Chrome le ralentit et les mouvements s'empilent (jusqu'à 17 s de retard).
-const RDV_GAME = /^#(partie-|table-|ecran|tele-)/.test(location.hash || "");
-try { db = RDV_GAME ? initializeFirestore(app, {}) : initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
-catch (e) { db = initializeFirestore(app, {}); }
+// Cache en mémoire seulement, partout. Avec le cache partagé entre onglets (IndexedDB), un seul onglet parle à Firestore pour tous les autres ;
+// s'il est en arrière-plan, Chrome le ralentit et les envois s'empilent (mesuré : 24 s en moyenne, jusqu'à 38 s pour le DM). Coût : un peu plus
+// de lectures à chaque rechargement.
+const RDV_GAME = true;
+db = initializeFirestore(app, {});
 // Mode test local : ?emu=1 branche le site sur les émulateurs Firebase (jamais utilisé en production).
 if (new URLSearchParams(location.search).has("emu")) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
