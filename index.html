@@ -11056,7 +11056,7 @@ function ecDessins(x,st,s){const L=(st.dessins||[]).concat(st.dessinsDM||[],st.t
   L.forEach(t=>{const p=t.p;if(!p||p.length<4)return;[["rgba(0,0,0,.55)",Math.max(4,s*0.13)],[t.c||"#d8b45e",Math.max(2.5,s*0.08)]].forEach(o=>{x.strokeStyle=o[0];x.lineWidth=o[1];x.beginPath();x.moveTo(p[0]*s,p[1]*s);for(let i=2;i<p.length;i+=2)x.lineTo(p[i]*s,p[i+1]*s);x.stroke();});});x.restore();}
 function tbUnsub(){tbSubs.forEach(f=>{try{f();}catch(e){}});tbSubs=[];tbSubQ=null;tbDoc=null;tbVit=null;tbErr="";tbMine=null;tbAll={};tbDes={};}
 function tbSub(qid){if(tbSubQ===qid)return;tbUnsub();tbSubQ=qid;const er=e=>{console.error(e);tbErr=e&&e.code==="permission-denied"?"Cette carte est réservée aux aventuriers inscrits à la quête.":"La carte n'a pas pu être chargée.";tbUpdate();};
-  tbSubs.push(onSnap(doc(db,"table",qid),s=>{tbDoc=s.exists()?s.data():null;hbSaw("tb",tbDoc);tbErr="";tbUpdate();},er));
+  tbSubs.push(onSnap(doc(db,"table",qid),s=>{{const d=s.exists()?s.data():null;if(d&&d.ms&&(!tbDoc||d.ms!==tbDoc.ms)&&!(s.metadata&&s.metadata.fromCache))rdLat(Date.now()-(+d.ms||0));}tbDoc=s.exists()?s.data():null;hbSaw("tb",tbDoc);tbErr="";tbUpdate();},er));
   tbSubs.push(onSnap(doc(db,"table",qid,"vitrine","live"),s=>{tbVit=s.exists()?s.data():null;tbUpdate();},()=>{}));
   tbSubs.push(onSnap(doc(db,"table",qid,"actions",user.uid),s=>{tbMyAct=s.exists()?s.data():null;tbIniUpdate();tbTourUpdate();},()=>{}));
   tbSubs.push(onSnap(doc(db,"table",qid,"figs",user.uid),s=>{tbMine=s.exists()?s.data():null;tbUpdate();},()=>{}));
