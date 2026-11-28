@@ -444,7 +444,7 @@ a.ccat{text-decoration:none}
 .pthist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
 .pthist li{background:#f6efdb;border:1px solid var(--parch-3);border-radius:6px;padding:8px 10px}
 .pthist summary{cursor:pointer}
-.ptcats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ptcat{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid #c9b98f;background:transparent;color:inherit;cursor:pointer}.ptcat.on{background:#d8b45e;color:#2b1d0e;border-color:#d8b45e}.ptsearch{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.rdlog{white-space:pre-wrap;font-size:11px;max-height:260px;overflow:auto;text-align:left}.ptcats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ptcat{font:inherit;font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid #c9b98f;background:transparent;color:inherit;cursor:pointer}.ptcat.on{background:#d8b45e;color:#2b1d0e;border-color:#d8b45e}.ptsearch{list-style:none;padding:0;margin:8px 0;display:flex;flex-direction:column;gap:6px}
 .ptsearch li{background:#fff;border:1px solid var(--parch-3);border-radius:6px;padding:8px 10px;font-size:14px}
 .ptsearch summary{cursor:pointer}
 .ptsearch p{margin:4px 0 0}
@@ -3197,12 +3197,27 @@ function rdLbl(ref){let p="";try{p=ref&&ref.path!=null?String(ref.path):(ref&&re
 // Remplace onSnapshot partout : compte les documents reçus du serveur (le 1er instantané compte tout le résultat, ensuite seulement les changements)
 function onSnap(ref,a,b,c){if(a&&typeof a==="object")return onSnapW(ref,a,b,c);return onSnapW(ref,null,a,b);}
 function onSnapW(ref,opt,cb,er){const l=rdLbl(ref);let first=true;const f=snap=>{try{const md=snap.metadata||{};if(!md.fromCache){if(typeof snap.docChanges==="function"){rdAdd(l,first?Math.max(1,snap.size):snap.docChanges().length);}else rdAdd(l,1);first=false;}}catch(e){}cb(snap);};return opt?onSnapshot(ref,opt,f,er):onSnapshot(ref,f,er);}
+// Journal de diagnostic : changements de page et erreurs (les 30 derniers), envoyé avec la consommation ; une boucle de pages déclenche un envoi immédiat
+let RDLOG=[];try{const o=JSON.parse(localStorage.getItem("rdv-log")||"[]");if(Array.isArray(o))RDLOG=o.slice(-30);}catch(e){}let rdHop=[],rdLoopT=0;
+function rdLog(t){const d=new Date(),h=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0")+"."+String(d.getMilliseconds()).padStart(3,"0");RDLOG.push((h+" "+String(t)).slice(0,160));if(RDLOG.length>30)RDLOG.shift();rdDirty=true;try{localStorage.setItem("rdv-log",JSON.stringify(RDLOG));}catch(e){}}
+rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory||"?")+" Go · écran "+innerWidth+"x"+innerHeight+" ×"+(window.devicePixelRatio||1));
+document.addEventListener("contextlost",e=>{rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));},true);
+function rdRoute(a,b){rdLog("page "+(a||"accueil")+" → "+(b||"accueil")+" ("+(location.hash||"#")+")");const n=Date.now();rdHop=rdHop.filter(x=>n-x<4000);rdHop.push(n);if(rdHop.length>=5&&n-rdLoopT>20000){rdLoopT=n;rdLog("⚠ boucle de pages détectée");setTimeout(rdPush,500);}}
+window.addEventListener("error",e=>{rdLog("erreur "+(e.message||"")+" @"+(e.lineno||"?"));});
+window.addEventListener("unhandledrejection",e=>{rdLog("promesse "+String((e.reason&&(e.reason.code||e.reason.message))||e.reason||"").slice(0,120));});
+// Rendu qui oscille entre la carte et une page normale (vu sur une tablette) : on le note, on envoie le journal et on recharge la page une fois (le rechargement règle le problème)
+let rdMode="",rdFlips=[];
+function rdModeSeen(m){if(m===rdMode)return;const was=rdMode;rdMode=m;if(!was)return;rdLog("rendu "+was+" → "+m+" (page "+(ui.office||"accueil")+", "+(location.hash||"#")+")");const n=Date.now();rdFlips=rdFlips.filter(x=>n-x<4000);rdFlips.push(n);
+  if(rdFlips.length>=6){rdFlips=[];let last=0;try{last=+sessionStorage.getItem("rdv-reload")||0;}catch(e){}rdLog("⚠ rendu qui oscille"+(n-last>60000?" : rechargement":""));rdPush();if(n-last>60000){try{sessionStorage.setItem("rdv-reload",String(n));}catch(e){}setTimeout(()=>location.reload(),700);}}}
 function rdSave(){try{localStorage.setItem("rdv-conso",JSON.stringify(RD));}catch(e){}}
 function rdPush(){rdReset();rdSave();if(!rdDirty||!user)return;rdDirty=false;
   const top=Object.entries(RD.c).sort((a,b)=>b[1]-a[1]).slice(0,40),c={};top.forEach(([k,v])=>{c[k.replace(/[.~*/\[\]]/g,"_").slice(0,60)]=v;});
   const L=RD.lat.slice().sort((a,b)=>a-b),lat=L.length?{n:L.length,med:L[Math.floor(L.length/2)],max:L[L.length-1]}:null;
-  setDoc(doc(db,"conso",user.uid+"_"+rdDev),{d:RD.d,tot:RD.tot,c:c,lat:lat,nom:String((user.displayName||(user.isAnonymous?"Télé (lien)":"?"))).slice(0,60),role:isAdmin?"dm":user.isAnonymous?"tele":"joueur",page:String(location.hash||"#").slice(0,40),ua:/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?"mobile":"ordi",ms:Date.now()}).catch(()=>{rdDirty=true;});}
+  setDoc(doc(db,"conso",user.uid+"_"+rdDev),{d:RD.d,tot:RD.tot,c:c,lat:lat,nom:String((user.displayName||(user.isAnonymous?"Télé (lien)":"?"))).slice(0,60),role:isAdmin?"dm":user.isAnonymous?"tele":"joueur",log:RDLOG.slice(),uaf:String(navigator.userAgent||"").slice(0,160)+" "+innerWidth+"x"+innerHeight,page:String(location.hash||"#").slice(0,40),ua:/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?"mobile":"ordi",ms:Date.now()}).catch(()=>{rdDirty=true;});}
 setInterval(rdSave,15000);setInterval(rdPush,180000);setTimeout(rdPush,30000);
+// Gel de la page : un battement toutes les 2 s ; au démarrage suivant, on note depuis quand la page précédente ne répondait plus et on envoie le journal tout de suite
+{let hb0=0;try{hb0=+localStorage.getItem("rdv-hb")||0;}catch(e){}if(hb0)rdLog("session précédente : dernier signe de vie "+new Date(hb0).toLocaleTimeString("fr-CA")+" sur "+(localStorage.getItem("rdv-hbp")||"?"));setInterval(()=>{try{localStorage.setItem("rdv-hb",String(Date.now()));localStorage.setItem("rdv-hbp",location.hash||"#");}catch(e){}},2000);setTimeout(rdPush,6000);}
+{let tk=Date.now();setInterval(()=>{const n=Date.now(),d=n-tk-1000;tk=n;if(d>2500&&document.visibilityState==="visible"){rdLog("⚠ page bloquée "+(d/1000).toFixed(1)+" s sur "+(location.hash||"#"));setTimeout(rdPush,300);}},1000);}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")rdPush();});
 let consoAll=null,consoU=null;
 function listenConso(){if(consoU||!isAdmin)return;consoAll=[];consoU=true;consoU=onSnapshot(collection(db,"conso"),snap=>{consoAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},()=>{consoAll=null;});}
@@ -3210,7 +3225,7 @@ function consoView(){listenConso();const d=rdDay(),L=(consoAll||[]).filter(x=>x.
   let h='<section class="dmsec"><h2>📊 Consommation Firestore aujourd\'hui</h2><p class="desc">Lectures estimées par appareil depuis minuit (heure du Pacifique, quand Firebase remet son compteur à zéro). Le quota gratuit est de 50 000 lectures par jour. Chaque appareil envoie ses chiffres toutes les 3 minutes.</p>';
   h+='<p><strong>Total : '+T.toLocaleString("fr-CA")+' lectures</strong> sur '+L.length+' appareil'+(L.length>1?'s':'')+' · cet appareil : '+RD.tot.toLocaleString("fr-CA")+'</p>';
   if(L.length)h+='<div class="tablebox light"><table class="qltab"><thead><tr><th scope="col">Appareil</th><th scope="col">Lectures</th><th scope="col">Plus gros postes</th><th scope="col">Latence écran</th><th scope="col">Vu</th></tr></thead><tbody>'+
-    L.map(x=>'<tr><th scope="row">'+esc(x.nom)+' <span class="desc">'+esc(x.role)+' · '+esc(x.ua)+'</span></th><td data-l="Lectures">'+(+x.tot||0).toLocaleString("fr-CA")+'</td><td data-l="Postes">'+Object.entries(x.c||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>esc(k)+' '+v).join(" · ")+'</td><td data-l="Latence">'+(x.lat?'méd. '+x.lat.med+' ms · max '+x.lat.max+' ms':'—')+'</td><td data-l="Vu">'+new Date(+x.ms||0).toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit"})+'</td></tr>').join("")+'</tbody></table></div>';
+    L.map(x=>'<tr><th scope="row">'+esc(x.nom)+' <span class="desc">'+esc(x.role)+' · '+esc(x.ua)+'</span></th><td data-l="Lectures">'+(+x.tot||0).toLocaleString("fr-CA")+'</td><td data-l="Postes">'+Object.entries(x.c||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>esc(k)+' '+v).join(" · ")+'</td><td data-l="Latence">'+(x.lat?'méd. '+x.lat.med+' ms · max '+x.lat.max+' ms':'—')+'</td><td data-l="Vu">'+new Date(+x.ms||0).toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit"})+((x.log&&x.log.length)||x.uaf?'<details><summary>Journal</summary><p class="desc">'+esc(x.uaf||"")+'</p><pre class="rdlog">'+esc((x.log||[]).join("\n"))+'</pre></details>':'')+'</td></tr>').join("")+'</tbody></table></div>';
   return h+'</section>';}
 function dmSpaceView(){
   if(!isAdmin)return '<p class="empty">L\'Espace DM est réservé au Maître de la Guilde.</p>'+(user&&!user.isAnonymous?'':'<p><button class="btn board" data-a="dm">Mode DM</button></p>');
@@ -3465,9 +3480,10 @@ function statusPill(){
 function render(){
   if(isAdmin&&butins.length)lootDeliver();
   qlSync();
-  if(ui.office&&ui.office.indexOf("table-")===0){document.body.classList.add("ecmode");tbView(ui.office.slice(6));return;}
+  if(ui.office&&ui.office.indexOf("table-")===0){try{rdModeSeen("carte");}catch(e){}document.body.classList.add("ecmode");tbView(ui.office.slice(6));return;}
   if(tbSubQ)tbUnsub();
-  if(ui.office==="ecran"){document.body.classList.add("ecmode");ecTvUpdate();return;}
+  if(ui.office==="ecran"){try{rdModeSeen("ecran");}catch(e){}document.body.classList.add("ecmode");ecTvUpdate();return;}
+  try{rdModeSeen("page");}catch(e){}
   document.body.classList.remove("ecmode");
   const wk=!!ui.office&&(ui.office==="wiki"||ui.office.indexOf("wiki-")===0);
   if(ui.office&&ui.office!=="renommee"&&ui.office!=="chroniques"&&ui.office!=="expeditions"&&ui.office!=="personnages"&&ui.office!=="aventuriers"&&ui.office!=="dm"&&ui.office!=="mini"&&ui.office!=="compendium"&&ui.office!=="boutique"&&ui.office!=="ecran"&&ui.office.indexOf("compendium-")!==0&&ui.office.indexOf("perso-")!==0&&ui.office.indexOf("feuille-")!==0&&ui.office.indexOf("partie-")!==0&&ui.office.indexOf("rapport-")!==0&&ui.office.indexOf("butin-")!==0&&ui.office.indexOf("stats-")!==0&&!wk&&loaded.b&&!office(ui.office))ui.office=null;
@@ -3623,6 +3639,7 @@ function route(){
      const sepHere=!!ui.ptInfoOnly;
      if(!sepHere&&((wasPt&&!isPt)||(isAdmin&&disp(ui.office)&&!disp(next)&&(vitOn()||(ecDoc&&ecDoc.carte)))))ecCloseScreens();}
     if(isPt&&!wasPt)setTimeout(()=>{if(ui.pt&&ui.office==="partie-"+ui.pt.id&&ui.pt.id!=="libre")ecPush(true);},400);
+    try{rdRoute(ui.office,next);}catch(e){}
     if(next&&next.indexOf("perso-")===0&&!(ui.office&&(ui.office.indexOf("perso-")===0||ui.office.indexOf("feuille-")===0)))ui.persoFrom=ui.office||"";if(next&&/^(rapport|butin|stats)-/.test(next)&&!(ui.office&&/^(rapport|butin|stats)-/.test(ui.office)))ui.rapFrom=ui.office||"";ui.office=next;if(!(next==="personnages"&&ui.sheetEdit==="new"))ui.sheetEdit=null;if(!(next==="compendium"&&ui.compEdit==="new"))ui.compEdit=null;ui.compHist=null;ui.compVer=null;ui.confirmComp=null;ui.evolve=null;ui.noteEdit=null;ui.newsEdit=null;if(!ui.pendingMan){ui.manEdit=null;}ui.pendingMan=false;ui.wikiEdit=null;ui.confirmWiki=null;ui.editing=ui.pendingEdit||null;ui.pendingEdit=null;ui.confirmDel=null;ui.addName=null;ui.signupMsg=null;ui.filter=ui.pendingFilter||"ouverte";ui.rank="all";const focusQ=ui.pendingQuest;ui.pendingFilter=null;ui.pendingQuest=null;render();
     try{const el=focusQ&&document.getElementById("q-"+focusQ);if(el){el.scrollIntoView({block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1600);}else window.scrollTo(0,0);}catch(e){}}
 }
@@ -10824,7 +10841,7 @@ function ecTvUpdate(){if(ui.office!=="ecran")return;const app=document.getElemen
   const m=document.getElementById("ec-msg"),st=ecDoc;
   if(!isAdmin&&!ui.teleKey){// un joueur qui ouvre le lien de la télé : on l'envoie vers la carte de sa quête en cours (table virtuelle)
     const mineQ=user&&!user.isAnonymous?quetes.filter(q=>q.statut==="encours"&&signupsFor(q.id).some(x=>x.uid===user.uid&&x.statut!=="refusee")):[];
-    if(mineQ.length===1){location.hash="#table-"+mineQ[0].id;return;}
+    if(mineQ.length===1){rdLog("écran joueur → table "+mineQ[0].id);location.hash="#table-"+mineQ[0].id;return;}
     m.innerHTML=!user||user.isAnonymous?'Ce lien est celui de la télé du Maître de la Guilde.<br>Pour jouer à distance, connecte-toi avec ton compte Google : ta carte s\'ouvrira toute seule.<br><br><button class="btn gold" data-a="login">Se connecter avec Google</button>':
       mineQ.length?'Choisis ta partie :<br><br>'+mineQ.map(q=>'<a class="btn gold" href="#table-'+esc(q.id)+'">🗺 '+esc(q.titre)+'</a>').join(" "):
       'Ce lien est celui de la télé du Maître de la Guilde.<br>Pour jouer à distance, il faut être inscrit (et accepté) à une quête en cours. Ta carte s\'ouvrira alors depuis la quête (« 🗺 Ouvrir la carte »).';return;}

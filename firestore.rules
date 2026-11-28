@@ -318,7 +318,9 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create, update: if request.auth != null
         && id.matches(request.auth.uid + '_[a-z0-9]{6}')
-        && request.resource.data.keys().hasOnly(['d', 'tot', 'c', 'lat', 'nom', 'role', 'page', 'ua', 'ms'])
+        && request.resource.data.keys().hasOnly(['d', 'tot', 'c', 'lat', 'nom', 'role', 'page', 'ua', 'ms', 'log', 'uaf'])
+        && (!('log' in request.resource.data) || (request.resource.data.log is list && request.resource.data.log.size() <= 30))
+        && (!('uaf' in request.resource.data) || (request.resource.data.uaf is string && request.resource.data.uaf.size() <= 200))
         && request.resource.data.tot is int
         && request.resource.data.c is map && request.resource.data.c.size() <= 40
         && request.resource.data.nom is string && request.resource.data.nom.size() <= 60;
