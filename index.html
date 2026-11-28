@@ -3215,6 +3215,9 @@ function rdPush(){rdReset();rdSave();if(!rdDirty||!user)return;rdDirty=false;
   const L=RD.lat.slice().sort((a,b)=>a-b),lat=L.length?{n:L.length,med:L[Math.floor(L.length/2)],max:L[L.length-1]}:null;
   setDoc(doc(db,"conso",user.uid+"_"+rdDev),{d:RD.d,tot:RD.tot,c:c,lat:lat,nom:String((user.displayName||(user.isAnonymous?"Télé (lien)":"?"))).slice(0,60),role:isAdmin?"dm":user.isAnonymous?"tele":"joueur",log:RDLOG.slice(),uaf:String(navigator.userAgent||"").slice(0,160)+" "+innerWidth+"x"+innerHeight,page:String(location.hash||"#").slice(0,40),ua:/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?"mobile":"ordi",ms:Date.now()}).catch(()=>{rdDirty=true;});}
 setInterval(rdSave,15000);setInterval(rdPush,180000);setTimeout(rdPush,30000);
+// Gel de la page : un battement toutes les 2 s ; au démarrage suivant, on note depuis quand la page précédente ne répondait plus et on envoie le journal tout de suite
+{let hb0=0;try{hb0=+localStorage.getItem("rdv-hb")||0;}catch(e){}if(hb0)rdLog("session précédente : dernier signe de vie "+new Date(hb0).toLocaleTimeString("fr-CA")+" sur "+(localStorage.getItem("rdv-hbp")||"?"));setInterval(()=>{try{localStorage.setItem("rdv-hb",String(Date.now()));localStorage.setItem("rdv-hbp",location.hash||"#");}catch(e){}},2000);setTimeout(rdPush,6000);}
+{let tk=Date.now();setInterval(()=>{const n=Date.now(),d=n-tk-1000;tk=n;if(d>2500&&document.visibilityState==="visible"){rdLog("⚠ page bloquée "+(d/1000).toFixed(1)+" s sur "+(location.hash||"#"));setTimeout(rdPush,300);}},1000);}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")rdPush();});
 let consoAll=null,consoU=null;
 function listenConso(){if(consoU||!isAdmin)return;consoAll=[];consoU=true;consoU=onSnapshot(collection(db,"conso"),snap=>{consoAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},()=>{consoAll=null;});}
