@@ -4752,7 +4752,12 @@ function dynPort(x,g,s,t,dt,A,c){ecFishSchool(x,s,c.seed+"|mer",8,{x0:1,y0:g.sea
 function geoMarais(c,R){const W=c.w,H=c.h,g={pools:[],reeds:[],dead:[],pads:[],lights:[],path:null};for(let k=0;k<Math.round(W*H/22);k++)g.pools.push({x:R()*W,y:R()*H,r:2+R()*4.5,e:0.6+R()*0.5,a:R()*3});
   for(let k=0;k<Math.round(W*H/5);k++)g.reeds.push({x:R()*W,y:R()*H,h:0.3+R()*0.4,p:R()*6});for(let k=0;k<Math.round(W*H/90);k++)g.dead.push({x:R()*W,y:R()*H,s:Math.floor(R()*1e6)});
   g.pools.forEach(p=>{if(R()<0.6)for(let i=0;i<3;i++)g.pads.push({x:p.x+(R()-0.5)*p.r,y:p.y+(R()-0.5)*p.r*p.e});});
-  {let y=H*(0.3+R()*0.4),v=0;const pts=[[-2,y]];for(let x=0;x<=W+2;x+=2){v=v*0.7+(R()-0.5)*1.4;y=Math.max(2,Math.min(H-2,y+v));pts.push([x,y]);}g.path=ecPath(pts);}return g;}
+  // Option « marais/etang » : un grand étang au centre (eau profonde au milieu), les planches s'arrêtent en ponton dans l'eau
+  const ET=/etang/.test(String(c.opt||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""));
+  if(ET){const cx=W*(0.55+R()*0.1),cy=H*(0.45+R()*0.1),r=Math.min(W,H)*0.3;g.pools=g.pools.filter((p,i)=>i%3===0).map(p=>Object.assign(p,{r:p.r*0.55})).filter(p=>Math.hypot(p.x-cx,p.y-cy)>r+p.r+3);g.pads=[];g.pools.unshift({x:cx,y:cy,r:r,e:0.75,a:R()*0.4});g.etang={x:cx,y:cy,r:r};
+    for(let i=0;i<5;i++){const a=R()*6.283,d=r*(0.5+R()*0.35);g.pads.push({x:cx+Math.cos(a)*d,y:cy+Math.sin(a)*d*0.75});}}
+  if(ET){const E=g.etang,xEnd=E.x-E.r*0.4,y0=E.y+(R()<0.5?-1:1)*H*(0.15+R()*0.15);let v=0,n=0;const pts=[[-2,y0]];for(let x=0;x<=xEnd;x+=2){const f=x/xEnd;v=v*0.6+(R()-0.5)*0.6;n+=v;pts.push([x,Math.max(2,Math.min(H-2,y0+(E.y-y0)*f*f+n*(1-f)))]);}g.path=ecPath(pts);}
+  else{let y=H*(0.3+R()*0.4),v=0;const pts=[[-2,y]];for(let x=0;x<=W+2;x+=2){v=v*0.7+(R()-0.5)*1.4;y=Math.max(2,Math.min(H-2,y+v));pts.push([x,y]);}g.path=ecPath(pts);}return g;}
 /* ---------- Maisons de scénario en 3/4 : plan généré au format des bureaux (mêmes meubles, mêmes murs, mêmes abords) ---------- */
 // Le contexte vient de la quête : culture (naine, elfique, cité, ville), richesse (masure, maison, demeure), ville ou campagne
 // Abords choisis par le DM (carte libre ou sélecteur de la carte ouverte) : taille de l'agglomération, type de quartier, décor autour ou non
@@ -11580,7 +11585,7 @@ function calForm(){const c=calNow(),x=calParts(c.an,c.j);
 function scTrajet(q){const t=String((scenarios[q.id]||{}).trajet||"").trim();if(!t)return {a:0,r:0};const m=t.split(/[\/|,]/).map(x=>Math.max(0,Math.min(30,parseInt(x)||0)));return {a:m[0],r:m.length>1?m[1]:m[0]};}
 // Cartes des scènes du scénario : une ligne « Nom | type | heure | météo | taille | URL » (carte fixe : la graine vient de la quête et du nom).
 function scMaps(q){const t=String((scenarios[q.id]||{}).cartes||"");return t.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(x=>x[0]).map((x,i)=>{const tp0=(x[1]||"route").toLowerCase().split("/"),tp=tp0[0],envT=tp==="maison"&&tp0[1]?tp0[1]:"",sz=String(x[4]||"").match(/(\d+)\s*[x×]\s*(\d+)/);
-  return {id:"sc"+i+"-"+ecSeed(x[0]).toString(36),nom:x[0],type:(EC_MAPS[tp]||tp==="chemin"||tp==="bureau")?tp:"route",lum:EC_LUM[(x[2]||"").toLowerCase()]?(x[2]||"").toLowerCase():"jour",meteo:(x[3]||"clair").toLowerCase(),w:sz?Math.max(8,Math.min(120,+sz[1])):0,h:sz?Math.max(6,Math.min(120,+sz[2])):0,url:x[5]||"",opt:tp==="toits"?tp0.slice(1).join("/"):"",env:envT?{taille:envT,cult:"standard",decor:true}:null,seed:x[6]?"lieu|"+x[6].toLowerCase():q.id+"|"+x[0]};});}
+  return {id:"sc"+i+"-"+ecSeed(x[0]).toString(36),nom:x[0],type:(EC_MAPS[tp]||tp==="chemin"||tp==="bureau")?tp:"route",lum:EC_LUM[(x[2]||"").toLowerCase()]?(x[2]||"").toLowerCase():"jour",meteo:(x[3]||"clair").toLowerCase(),w:sz?Math.max(8,Math.min(120,+sz[1])):0,h:sz?Math.max(6,Math.min(120,+sz[2])):0,url:x[5]||"",opt:tp==="toits"||tp==="marais"?tp0.slice(1).join("/"):"",env:envT?{taille:envT,cult:"standard",decor:true}:null,seed:x[6]?"lieu|"+x[6].toLowerCase():q.id+"|"+x[0]};});}
 function scDuree(q){const d=parseInt((scenarios[q.id]||{}).duree);return d>=0?d:1;}
 // La saison globale ajuste une météo prédéfinie qui ne lui convient pas.
 const EC_SEASONIZE={hiver:{pluie:"neige",orage:"neige",chaleur:"clair"},ete:{neige:"pluie",froid:"clair",brouillard:"brume"},printemps:{neige:"pluie",froid:"nuageux",chaleur:"clair"},automne:{neige:"pluie",froid:"vent",chaleur:"clair"}};
