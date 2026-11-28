@@ -3191,6 +3191,8 @@ try{const o=JSON.parse(localStorage.getItem("rdv-conso")||"null");if(o&&o.d===RD
 try{rdDev=localStorage.getItem("rdv-dev")||"";if(!/^[a-z0-9]{6}$/.test(rdDev)){rdDev=Math.random().toString(36).slice(2,8).padEnd(6,"0");localStorage.setItem("rdv-dev",rdDev);}}catch(e){rdDev="anon00";}
 function rdReset(){const d=rdDay();if(RD.d!==d){RD={d:d,tot:0,c:{},lat:[],ld:0};}}
 function rdAdd(l,n){if(!(n>0))return;rdReset();RD.tot+=n;RD.c[l]=(RD.c[l]||0)+n;rdDirty=true;}
+let RDW=[],RDF={n:0,sum:0,max:0};
+function rdWAck(t0){const d=Date.now()-t0;if(d>=0&&d<120000){RDW.push(d);if(RDW.length>60)RDW.shift();rdDirty=true;}}
 function rdLat(ms){if(!(ms>=0&&ms<120000))return;rdReset();RD.lat.push(Math.round(ms));if(RD.lat.length>60)RD.lat.shift();rdDirty=true;}
 function rdLbl(ref){let p="";try{p=ref&&ref.path!=null?String(ref.path):(ref&&ref._query&&ref._query.path?ref._query.path.canonicalString():"");}catch(e){}
   const s=p.split("/").filter(Boolean);if(!s.length)return "?";const coll=s.length%2===1?s[s.length-1]:s[s.length-2];return s[0]===coll?s[0]:s[0]+"/…/"+coll;}
@@ -3212,7 +3214,7 @@ function rdModeSeen(m){if(m===rdMode)return;const was=rdMode;rdMode=m;if(!was)re
 function rdSave(){try{localStorage.setItem("rdv-conso",JSON.stringify(RD));}catch(e){}}
 function rdPush(){rdReset();rdSave();if(!rdDirty||!user)return;rdDirty=false;
   const top=Object.entries(RD.c).sort((a,b)=>b[1]-a[1]).slice(0,40),c={};top.forEach(([k,v])=>{c[k.replace(/[.~*/\[\]]/g,"_").slice(0,60)]=v;});
-  const L=RD.lat.slice().sort((a,b)=>a-b),lat=L.length?{n:L.length,med:L[Math.floor(L.length/2)],max:L[L.length-1]}:null;
+  const L=RD.lat.slice().sort((a,b)=>a-b),WL=RDW.slice().sort((a,b)=>a-b);let lat=L.length?{n:L.length,med:L[Math.floor(L.length/2)],max:L[L.length-1]}:null;if(WL.length)lat=Object.assign(lat||{},{wn:WL.length,wmed:WL[Math.floor(WL.length/2)],wmax:WL[WL.length-1]});if(RDF.n)lat=Object.assign(lat||{},{fc:Math.round(RDF.sum/RDF.n),fcmax:Math.round(RDF.max)});RDF={n:0,sum:0,max:0};
   setDoc(doc(db,"conso",user.uid+"_"+rdDev),{d:RD.d,tot:RD.tot,c:c,lat:lat,nom:String((user.displayName||(user.isAnonymous?"Télé (lien)":"?"))).slice(0,60),role:isAdmin?"dm":user.isAnonymous?"tele":"joueur",log:RDLOG.slice(),uaf:String(navigator.userAgent||"").slice(0,160)+" "+innerWidth+"x"+innerHeight,page:String(location.hash||"#").slice(0,40),ua:/Mobi|Android|iPhone|iPad/.test(navigator.userAgent)?"mobile":"ordi",ms:Date.now()}).catch(()=>{rdDirty=true;});}
 setInterval(rdSave,15000);setInterval(rdPush,180000);setTimeout(rdPush,30000);
 // Gel de la page : un battement toutes les 2 s ; au démarrage suivant, on note depuis quand la page précédente ne répondait plus et on envoie le journal tout de suite
@@ -3225,7 +3227,7 @@ function consoView(){listenConso();const d=rdDay(),L=(consoAll||[]).filter(x=>x.
   let h='<section class="dmsec"><h2>📊 Consommation Firestore aujourd\'hui</h2><p class="desc">Lectures estimées par appareil depuis minuit (heure du Pacifique, quand Firebase remet son compteur à zéro). Le quota gratuit est de 50 000 lectures par jour. Chaque appareil envoie ses chiffres toutes les 3 minutes.</p>';
   h+='<p><strong>Total : '+T.toLocaleString("fr-CA")+' lectures</strong> sur '+L.length+' appareil'+(L.length>1?'s':'')+' · cet appareil : '+RD.tot.toLocaleString("fr-CA")+'</p>';
   if(L.length)h+='<div class="tablebox light"><table class="qltab"><thead><tr><th scope="col">Appareil</th><th scope="col">Lectures</th><th scope="col">Plus gros postes</th><th scope="col">Latence écran</th><th scope="col">Vu</th></tr></thead><tbody>'+
-    L.map(x=>'<tr><th scope="row">'+esc(x.nom)+' <span class="desc">'+esc(x.role)+' · '+esc(x.ua)+'</span></th><td data-l="Lectures">'+(+x.tot||0).toLocaleString("fr-CA")+'</td><td data-l="Postes">'+Object.entries(x.c||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>esc(k)+' '+v).join(" · ")+'</td><td data-l="Latence">'+(x.lat?'méd. '+x.lat.med+' ms · max '+x.lat.max+' ms':'—')+'</td><td data-l="Vu">'+new Date(+x.ms||0).toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit"})+((x.log&&x.log.length)||x.uaf?'<details><summary>Journal</summary><p class="desc">'+esc(x.uaf||"")+'</p><pre class="rdlog">'+esc((x.log||[]).join("\n"))+'</pre></details>':'')+'</td></tr>').join("")+'</tbody></table></div>';
+    L.map(x=>'<tr><th scope="row">'+esc(x.nom)+' <span class="desc">'+esc(x.role)+' · '+esc(x.ua)+'</span></th><td data-l="Lectures">'+(+x.tot||0).toLocaleString("fr-CA")+'</td><td data-l="Postes">'+Object.entries(x.c||{}).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,v])=>esc(k)+' '+v).join(" · ")+'</td><td data-l="Latence">'+(x.lat&&x.lat.med!=null?'reçu : méd. '+x.lat.med+' ms · max '+x.lat.max+' ms':'')+(x.lat&&x.lat.wmed!=null?'<br>envoi : méd. '+x.lat.wmed+' ms · max '+x.lat.wmax+' ms':'')+(x.lat&&x.lat.fc!=null?'<br>image : moy. '+x.lat.fc+' ms · max '+x.lat.fcmax+' ms':'')+(x.lat?'':'—')+'</td><td data-l="Vu">'+new Date(+x.ms||0).toLocaleTimeString("fr-CA",{hour:"2-digit",minute:"2-digit"})+((x.log&&x.log.length)||x.uaf?'<details><summary>Journal</summary><p class="desc">'+esc(x.uaf||"")+'</p><pre class="rdlog">'+esc((x.log||[]).join("\n"))+'</pre></details>':'')+'</td></tr>').join("")+'</tbody></table></div>';
   return h+'</section>';}
 function dmSpaceView(){
   if(!isAdmin)return '<p class="empty">L\'Espace DM est réservé au Maître de la Guilde.</p>'+(user&&!user.isAnonymous?'':'<p><button class="btn board" data-a="dm">Mode DM</button></p>');
@@ -10708,7 +10710,7 @@ let ecLast=0;
 // Sur un appareil lent, une image de carte peut prendre 100 ms et plus : on saute alors des images pour laisser au moins autant de temps libre
 // au reste (clics, envois vers la télé et les joueurs, réception des changements). La carte s'anime un peu moins vite, mais l'appli répond.
 let ecSkipTo=0;
-function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;ecSkipTo=cost>30?ts+Math.min(1000,cost):0;}}
+function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}ecSkipTo=cost>30?ts+Math.min(1500,cost*(ecLowMem()?3:1)):0;}}
 function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts;const t=ts/1000;
   Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){delete ecRenderers[id];return;}if(r.st&&r.st.carte){r.blank=false;try{ecDraw(r,t,dt);}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}}});
   if(!Object.keys(ecRenderers).length){cancelAnimationFrame(ecRaf);ecRaf=0;}}
@@ -10974,7 +10976,7 @@ const EC_FIGIMG=new Map();
 function tbQuest(){return ui.pt&&ui.pt.id!=="libre"?questById(ui.pt.id):null;}
 function tbSignByName(q,nm){if(!q)return null;const N=v=>ptNorm(v).trim(),k=N(nm);return signupsFor(q.id).find(x=>x.statut!=="refusee"&&x.uid&&x.uid!=="dm"&&String(x.uid).indexOf("dm-")!==0&&(N(x.nom)===k||(x.aventurier&&N((aventuriers.find(a=>a.id===x.aventurier)||{}).nom)===k)))||null;}
 // Figurine virtuelle : posée par le DM (une par joueur, la reposer remplace l'ancienne), déplacée ensuite par le joueur seulement.
-function tbFigSet(q,nm,c,x,y){const sg=tbSignByName(q,nm);if(!sg||!c)return;setDoc(doc(db,"table",q.id,"figs",sg.uid),{x,y,carte:String(c.id),ms:Date.now()}).catch(e=>console.error(e));}
+function tbFigSet(q,nm,c,x,y){const sg=tbSignByName(q,nm);if(!sg||!c)return;{const t0=Date.now();setDoc(doc(db,"table",q.id,"figs",sg.uid),{x,y,carte:String(c.id),ms:t0}).then(()=>rdWAck(t0)).catch(e=>console.error(e));}}
 function tbFigDel(q,nm){const sg=tbSignByName(q,nm);if(!sg)return;deleteDoc(doc(db,"table",q.id,"figs",sg.uid)).catch(e=>console.error(e));}
 function tbVirt(nm){return !!(ecP().virt||{})[ptNorm(nm).trim()];}
 // Figurine virtuelle du joueur dont l'anneau s'appelle nm, sur la carte c (ou null)
@@ -11007,12 +11009,12 @@ function tbPush(){const q=tbQuest();if(!q||!isAdmin||ui.ptInfoOnly)return;tbList
   // jamais de carte vide publiée par accident (ex. juste après un rechargement, avant que la partie soit chargée) : seule la fermeture volontaire des écrans la vide
   if(!st||!st.carte)return;
   const out=tbState(q,st),k=JSON.stringify(Object.assign({},out,{vie:0,ms:0,cam:0}));if(k===tbLastK&&Date.now()-tbLastMs<20000)return;tbLastK=k;tbLastMs=Date.now();
-  setDoc(doc(db,"table",q.id),out).catch(e=>console.error(e));},1000);},150);}
+  {const t0=+out.ms||Date.now();setDoc(doc(db,"table",q.id),out).then(()=>rdWAck(t0)).catch(e=>console.error(e));}},1000);},150);}
 let tbLastK="",tbLastMs=0;
 // Côté DM : écoute les figurines des joueurs, pour les montrer sur sa vue, la télé et la copie publiée.
 function tbListen(qid){if(tbFigQ===qid)return;if(tbFigUnsub){try{tbFigUnsub();}catch(e){}tbFigUnsub=null;}if(tbDesUnsub){try{tbDesUnsub();}catch(e){}tbDesUnsub=null;}tbFigQ=qid;tbFigs={};tbDesDM={};if(!qid||!isAdmin)return;
   tbDesUnsub=onSnap(collection(db,"table",qid,"dessins"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const cnt=D=>Object.keys(D).reduce((n,u)=>n+((D[u]||{}).traits||[]).length,0),had=cnt(tbDesDM),has=cnt(o);tbDesDM=o;const q=tbQuest();if(q&&q.id===qid){try{ecUpdLocal();ecPush(false,true);}catch(e){}if(had!==has&&ui.office&&ui.office.indexOf("partie-")===0&&ui.ptTab==="ecran"&&!document.activeElement.matches("input,textarea,select"))render();}},e=>console.error(e));
-  tbFigUnsub=onSnap(collection(db,"table",qid,"figs"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const k0=tbFigKey(tbFigs);tbFigs=o;const q=tbQuest();if(q&&q.id===qid){
+  tbFigUnsub=onSnap(collection(db,"table",qid,"figs"),snap=>{try{if(!(snap.metadata&&snap.metadata.fromCache))snap.docChanges().forEach(ch=>{const d=ch.doc.data();if(ch.type!=="removed"&&d&&d.ms&&tbFigs&&tbFigs[ch.doc.id]&&tbFigs[ch.doc.id].ms!==d.ms)rdLat(Date.now()-(+d.ms||0));});}catch(e){}const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const k0=tbFigKey(tbFigs);tbFigs=o;const q=tbQuest();if(q&&q.id===qid){
     // Les figurines sont une couche au-dessus de la carte : les joueurs les lisent directement. Ici on met seulement à jour l'affichage du DM et de la télé.
     try{tbInvApply(q);}catch(e){console.error(e);}try{ecUpdLocal();ecPush(false,true);}catch(e){}
     // nouvelle figurine posée ou retirée : la liste du DM et la copie publiée (noms, couleurs) changent
