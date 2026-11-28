@@ -3205,6 +3205,10 @@ document.addEventListener("contextlost",e=>{rdLog("⚠ canevas perdu (mémoire g
 function rdRoute(a,b){rdLog("page "+(a||"accueil")+" → "+(b||"accueil")+" ("+(location.hash||"#")+")");const n=Date.now();rdHop=rdHop.filter(x=>n-x<4000);rdHop.push(n);if(rdHop.length>=5&&n-rdLoopT>20000){rdLoopT=n;rdLog("⚠ boucle de pages détectée");setTimeout(rdPush,500);}}
 window.addEventListener("error",e=>{rdLog("erreur "+(e.message||"")+" @"+(e.lineno||"?"));});
 window.addEventListener("unhandledrejection",e=>{rdLog("promesse "+String((e.reason&&(e.reason.code||e.reason.message))||e.reason||"").slice(0,120));});
+// Rendu qui oscille entre la carte et une page normale (vu sur une tablette) : on le note, on envoie le journal et on recharge la page une fois (le rechargement règle le problème)
+let rdMode="",rdFlips=[];
+function rdModeSeen(m){if(m===rdMode)return;const was=rdMode;rdMode=m;if(!was)return;rdLog("rendu "+was+" → "+m+" (page "+(ui.office||"accueil")+", "+(location.hash||"#")+")");const n=Date.now();rdFlips=rdFlips.filter(x=>n-x<4000);rdFlips.push(n);
+  if(rdFlips.length>=6){rdFlips=[];let last=0;try{last=+sessionStorage.getItem("rdv-reload")||0;}catch(e){}rdLog("⚠ rendu qui oscille"+(n-last>60000?" : rechargement":""));rdPush();if(n-last>60000){try{sessionStorage.setItem("rdv-reload",String(n));}catch(e){}setTimeout(()=>location.reload(),700);}}}
 function rdSave(){try{localStorage.setItem("rdv-conso",JSON.stringify(RD));}catch(e){}}
 function rdPush(){rdReset();rdSave();if(!rdDirty||!user)return;rdDirty=false;
   const top=Object.entries(RD.c).sort((a,b)=>b[1]-a[1]).slice(0,40),c={};top.forEach(([k,v])=>{c[k.replace(/[.~*/\[\]]/g,"_").slice(0,60)]=v;});
@@ -3473,9 +3477,10 @@ function statusPill(){
 function render(){
   if(isAdmin&&butins.length)lootDeliver();
   qlSync();
-  if(ui.office&&ui.office.indexOf("table-")===0){document.body.classList.add("ecmode");tbView(ui.office.slice(6));return;}
+  if(ui.office&&ui.office.indexOf("table-")===0){try{rdModeSeen("carte");}catch(e){}document.body.classList.add("ecmode");tbView(ui.office.slice(6));return;}
   if(tbSubQ)tbUnsub();
-  if(ui.office==="ecran"){document.body.classList.add("ecmode");ecTvUpdate();return;}
+  if(ui.office==="ecran"){try{rdModeSeen("ecran");}catch(e){}document.body.classList.add("ecmode");ecTvUpdate();return;}
+  try{rdModeSeen("page");}catch(e){}
   document.body.classList.remove("ecmode");
   const wk=!!ui.office&&(ui.office==="wiki"||ui.office.indexOf("wiki-")===0);
   if(ui.office&&ui.office!=="renommee"&&ui.office!=="chroniques"&&ui.office!=="expeditions"&&ui.office!=="personnages"&&ui.office!=="aventuriers"&&ui.office!=="dm"&&ui.office!=="mini"&&ui.office!=="compendium"&&ui.office!=="boutique"&&ui.office!=="ecran"&&ui.office.indexOf("compendium-")!==0&&ui.office.indexOf("perso-")!==0&&ui.office.indexOf("feuille-")!==0&&ui.office.indexOf("partie-")!==0&&ui.office.indexOf("rapport-")!==0&&ui.office.indexOf("butin-")!==0&&ui.office.indexOf("stats-")!==0&&!wk&&loaded.b&&!office(ui.office))ui.office=null;
