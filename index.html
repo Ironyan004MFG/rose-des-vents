@@ -11196,6 +11196,8 @@ function ptFeuEff(d){const F=feuMerge(feuBlank(),d),g=d.recus&&d.recus.pv,pend=g
 function ptFeuFill(){const P=ui.pt;if(!P)return false;let ch=false;P.liste.forEach(c=>{if(c.kind!=="pj")return;const d=c.ref&&ptFeus[c.ref];if(!d||!d.car)return;
   const e=ptFeuEff(d);if(c.pvMs&&((d.recus&&d.recus.pv&&d.recus.pv.ms)||0)<c.pvMs)return;// notre dernier dépôt n'est pas encore revenu : on garde l'affichage local
   const set=(k,v)=>{if(v!==""&&c[k]!==v){c[k]=v;ch=true;}};set("ca",e.ca);set("pvMax",e.max);if(e.pv!=="")set("pv",Math.min(e.pv,e.max||e.pv));if((+c.tmp||0)!==(+e.temp||0)){c.tmp=+e.temp||0;ch=true;}
+  // jets contre la mort cochés par le joueur dans sa fiche : repris dans le combat quand ils changent
+  {const M=d.mort||{},ns=(M.s||[]).filter(Boolean).length,nf=(M.e||[]).filter(Boolean).length,k=ns+"/"+nf;if(c.dsK!==k){const first=c.dsK==null;c.dsK=k;ch=true;if(!first||ns||nf){if((+c.pv||0)===0||(+e.pv||0)===0)c.ds={s:ns,f:nf};}}}
   const dx=feuMod(F_DEX(d));if(c.dex!==dx){c.dex=dx;ch=true;}});return ch;}
 function F_DEX(d){return (d.car||{}).dex==null?10:d.car.dex;}
 function ptPjSave(t,car){const F=ptFeuOf(t),a=t&&aventuriers.find(x=>x.id===t.ref);if(!F||!a)return null;return feuCalcs(a,F).sauv[car];}
