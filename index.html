@@ -13085,9 +13085,9 @@ document.addEventListener("submit",async e=>{
       {const T=scTrajet(q),dj=C.jours!=null?C.jours:T.a+scDuree(q)+T.r;if(dj>0){const n=calAdd(calNow(),dj*calMult());bt.set(doc(db,"config","calendrier"),{an:n.an,j:n.j,mult:calMult(),majLe:serverTimestamp()},{merge:true});}}
       {const sh=xpShare(ptXpTotal(q.id)+(+C.xpBonus||0),C.parts.length),done={};
         C.parts.forEach(x=>{const a=x.aventurier&&aventuriers.find(y=>y.id===x.aventurier);if(!a||done[a.id])return;done[a.id]=1;
-          const bp=+x.xpPerso||0;if(!sh&&!bp)return;const x0=charXp(a),x1=x0+sh+bp,l0=levelOf(x0),l1=levelOf(x1);
+          const bp=+x.xpPerso||0,dj=(a.xpLog||[]).filter(e=>e.q===q.id&&e.avance).reduce((t,e)=>t+(+e.xp||0),0),sx=Math.max(0,sh-dj);if(!sx&&!bp)return;const x0=charXp(a),x1=x0+sx+bp,l0=levelOf(x0),l1=levelOf(x1);
           if(bp)bt.set(doc(collection(db,"journal")),{aventurier:a.id,nom:a.nom,bureau:q.bureau,points:0,notoriete:0,raison:"Bonus d'XP perso : +"+bp+" XP",quete:q.id,date:serverTimestamp()});
-          const lg=(a.xpLog||[]).concat([{q:q.id,t:q.titre,xp:sh,bonus:bp,ms:Date.now()}]).slice(-200);
+          const lg=(a.xpLog||[]).concat([{q:q.id,t:q.titre+(dj?" (reste après l'avance)":""),xp:sx,bonus:bp,ms:Date.now()}]).slice(-200);
           bt.update(doc(db,"aventuriers",a.id),"xp",x1,"xpLog",lg,"majLe",serverTimestamp());
           if(l1>l0){bt.set(doc(db,"dossiers",a.id),{niveau:l1},{merge:true});
             bt.set(doc(collection(db,"journal")),{aventurier:a.id,nom:a.nom,bureau:q.bureau,points:0,notoriete:0,raison:"Niveau "+l1+" atteint ("+x1+" XP)",quete:q.id,date:serverTimestamp()});}});}
