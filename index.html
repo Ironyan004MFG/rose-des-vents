@@ -10741,7 +10741,7 @@ let ecLast=0;
 // Sur un appareil lent, une image de carte peut prendre 100 ms et plus : on saute alors des images pour laisser au moins autant de temps libre
 // au reste (clics, envois vers la télé et les joueurs, réception des changements). La carte s'anime un peu moins vite, mais l'appli répond.
 let ecSkipTo=0;
-function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}ecSkipTo=cost>30?ts+Math.min(1500,cost*(ecLowMem()?3:1)):0;}}
+function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(100,Math.min(1500,cost*3)):cost>30?ts+Math.min(1500,cost):0;}}}
 function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts;const t=ts/1000;
   Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){delete ecRenderers[id];return;}if(r.st&&r.st.carte){r.blank=false;try{ecDraw(r,t,dt);}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}}});
   if(!Object.keys(ecRenderers).length){cancelAnimationFrame(ecRaf);ecRaf=0;}}
@@ -10830,7 +10830,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   {const L=BUBTOP;BUBTOP=[];const Mi=x.getTransform().inverse();L.forEach(b=>{if(tv&&st.fog&&st.fog.on&&r.V){const q=Mi.transformPoint(b.p);if(!r.V.tokSeen(q.x/s,q.y/s))return;}b.fn();});}
   if(!tv&&EC_GEN[c.type]&&EC_GEN[c.type].dm){x.save();x.translate(ox,oy);EC_GEN[c.type].dm(x,ecGenGeo(c),s);x.restore();}
   x.restore();
-  ecWeather(x,cw,ch,t,dt,M,r);
+  if(!ecLowMem())ecWeather(x,cw,ch,t,dt,M,r);
   // Cadre de la télé sur la vue DM
   if(!tv&&st.tvv){const cam=st.cam||{x:0,y:0},X0=ox+cam.x*s,Y0=oy+cam.y*s;x.strokeStyle="#d8b45e";x.lineWidth=2;x.setLineDash([8,5]);x.strokeRect(X0,Y0,st.tvv.cols*s,st.tvv.rows*s);x.setLineDash([]);
     // poignée du cadre (coin en haut à gauche) : la seule prise pour déplacer le cadre
