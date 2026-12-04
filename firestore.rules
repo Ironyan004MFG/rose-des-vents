@@ -341,6 +341,18 @@ service cloud.firestore {
         && request.resource.data.ms is int;
       allow delete: if isAdmin() || (realAccount() && (resource.data.aUid == request.auth.uid || resource.data.deUid == request.auth.uid));
     }
+    // Illustrations des formes sauvages : une par forme (id = aventurier__forme), écrites par le propriétaire du personnage
+    match /formesImg/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() || (signedIn()
+        && request.resource.data.keys().hasOnly(['aid', 'fid', 'img', 'majLe'])
+        && request.resource.data.aid is string && request.resource.data.fid is string
+        && id == request.resource.data.aid + '__' + request.resource.data.fid
+        && request.resource.data.img is string && request.resource.data.img.size() <= 400000
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
+      allow delete: if isAdmin() || (signedIn()
+        && get(/databases/$(database)/documents/aventuriers/$(resource.data.aid)).data.proprietaire == request.auth.uid);
+    }
     match /dons/{id} {
       allow read: if isAdmin() || (request.auth != null && resource.data.proprietaire == request.auth.uid);
       allow write: if isAdmin();
