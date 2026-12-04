@@ -11137,7 +11137,11 @@ function tbFicheLink(qid){const mc=myChars();if(!mc.length)return "";const ins=s
 const CAR_L={for:"Force",dex:"Dextérité",con:"Constitution",int:"Intelligence",sag:"Sagesse",cha:"Charisme"};
 // DM : publie à qui c'est le tour (personnage du registre), sans attendre la carte
 let ptTourK="";
-function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):null;return c&&c.kind==="pj"&&c.ref?{a:c.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now()}:null;}
+function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):null;if(c&&c.inv&&c.owner){const ow=(P.liste||[]).find(x=>x.cid===c.owner&&x.kind==="pj"&&x.ref);return ow?{a:ow.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),inv:1,cp:c.cp||""}:null;}return c&&c.kind==="pj"&&c.ref?{a:c.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now()}:null;}
+// Compagnon joué par son joueur : attaques et capacités lues dans son bloc de stats
+function tbCompOf(T){const a=aventuriers.find(x=>x.id===T.a),cp=a&&T.cp&&(a.compagnons||[]).find(x=>String(x.id)===String(T.cp));return cp||null;}
+function tbCompAtk(cp){const P=cp&&cp.st?fsParse(cp.st):{sb:{}};return ((P.sb||{}).att||[]).filter(w=>w.n).map(w=>({n:w.n,f:[w.att,w.deg].filter(Boolean).join(" · ")}));}
+function tbCompCaps(cp){const P=cp&&cp.st?fsParse(cp.st):{sb:{}};return fsCapItems((P.sb||{}).cap||"");}
 function ptTourSync(q){const P=ui.pt;if(!isAdmin||ui.ptInfoOnly||!P||P.id!==q.id)return;const T=ptTourNow(P),k=T?T.a+"|"+T.cid+"|"+T.r:"";if(k===ptTourK)return;ptTourK=k;setDoc(doc(db,"table",q.id),{tour:T},{merge:true}).catch(e=>console.error(e));}
 // Joueur : sa fiche joueur (armes, sorts, objets) lue depuis la carte
 let tbFeuA=null,tbFeuUn=null,tbFeuD=null;
@@ -11153,9 +11157,15 @@ function tbAtkList(F,a){const FA=feuFormeAct(a,F);if(FA){const L=fsAtt(FA,fsPal(
   const m=R.mod.for;L.push({n:"Frappe à mains nues",f:feuSg(m+R.pb)+" · "+Math.max(1,1+m)+" contondant"+(1+m>1?"s":"")});return L;}
 function tbTourBox(){const st=tbDoc,T=st&&st.tour;if(!T||!user)return "";const mine=myChars().map(a=>a.id);if(mine.indexOf(T.a)<0)return "";
   const a=aventuriers.find(x=>x.id===T.a),F=feuMerge(feuBlank(),tbFeuA===T.a&&tbFeuD||{}),A=tbMyAct&&tbMyAct.act,pend=A&&!A.done&&A.r===T.r&&A.cid===T.cid,V=ui.tbTourV||"",min=(()=>{try{return localStorage.getItem("rdv-tourmin")==="1";}catch(e){return false;}})();
-  let h='<div class="tbtour'+(min?' min':'')+'"><div class="tbtourh"><strong>⚔ C\'est ton tour'+(a?', '+esc(a.nom):'')+' !</strong><button class="btn sm" data-a="tb-tour-min" aria-expanded="'+!min+'">'+(min?'▾ Ouvrir':'▴ Réduire')+'</button></div>';
+  let h='<div class="tbtour'+(min?' min':'')+'"><div class="tbtourh"><strong>'+(T.inv?'🐾 C\'est le tour de '+esc(T.n)+' !':'⚔ C\'est ton tour'+(a?', '+esc(a.nom):'')+' !')+'</strong><button class="btn sm" data-a="tb-tour-min" aria-expanded="'+!min+'">'+(min?'▾ Ouvrir':'▴ Réduire')+'</button></div>';
   if(min)return h+'</div>';
   if(pend)return h+'<p class="tbtourw">📣 <strong>'+esc(A.n)+'</strong>'+(A.f?' <span>'+esc(A.f)+'</span>':'')+'<br><em>Envoyé au DM, il s\'en occupe…</em></p><div class="tbtourb"><button class="btn sm" data-a="tb-act-x">Annuler mon action</button><button class="btn sm gold" data-a="tb-act" data-k="fin">✅ J\'ai fini mon tour</button></div></div>';
+  if(T.inv){const cp=tbCompOf(T),AT=tbCompAtk(cp),CI=tbCompCaps(cp);
+    h+='<div class="tbtourb">'+[["atk","🗡 Attaque"],["cap","📜 Capacité"]].map(x=>'<button class="btn sm'+(V===x[0]?' on':'')+'" data-a="tb-tourv" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm gold" data-a="tb-act" data-k="fin">✅ '+esc(T.n)+' a fini son tour</button></div>';
+    if(V==="atk")h+=AT.length?'<ul class="tbtourl">'+AT.map((x,i)=>'<li><button class="btn sm" data-a="tb-act" data-k="catk" data-v="'+i+'"><strong>'+esc(x.n)+'</strong>'+(x.f?' <span>'+esc(x.f)+'</span>':'')+'</button></li>').join("")+'</ul>':'<p class="tbtourw"><em>Pas d\'attaque dans le bloc de stats de '+esc(T.n)+'. Décris-la avec « Capacité ».</em></p>';
+    if(V==="cap"){const I=CI.map((x,i)=>Object.assign({i},x)).filter(x=>!/^trait/i.test(x.sec));if(I.length)h+='<ul class="tbtourl">'+I.map(x=>'<li><button class="btn sm" data-a="tb-act" data-k="ccap" data-v="'+x.i+'"><strong>'+esc(x.n)+'</strong></button></li>').join("")+'</ul>';
+      h+='<form class="tbcap" onsubmit="return false"><label>Action de '+esc(T.n)+'<input id="tb-cap-n" maxlength="80" placeholder="ex. Aide, Esquive, Se cacher"></label><span class="tbcaprow"><label>DD (facultatif)<input id="tb-cap-dd" type="number" min="1" max="40" inputmode="numeric"></label><label>Sauvegarde<select id="tb-cap-car"><option value="">—</option>'+Object.keys(CAR_L).map(k=>'<option value="'+k+'">'+CAR_L[k]+'</option>').join("")+'</select></label></span><button class="btn sm gold" data-a="tb-act" data-k="cap">Envoyer au DM</button></form>';}
+    return h+'</div>';}
   h+='<div class="tbtourb">'+[["atk","🗡 Attaque"],["sort","✨ Sort"],["obj","🎒 Objet"],["cap","📜 Capacité"]].map(x=>'<button class="btn sm'+(V===x[0]?' on':'')+'" data-a="tb-tourv" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm gold" data-a="tb-act" data-k="fin">✅ J\'ai fini mon tour</button></div>';
   if(V==="atk"&&a)h+='<ul class="tbtourl">'+tbAtkList(F,a).map((x,i)=>'<li><button class="btn sm" data-a="tb-act" data-k="atk" data-v="'+i+'"><strong>'+esc(x.n)+'</strong>'+(x.eq?' <em>('+esc(x.eq.toLowerCase())+')</em>':'')+(x.f?' <span>'+esc(x.f)+'</span>':'')+'</button></li>').join("")+'</ul>';
   if(V==="sort"&&a){const R=feuCalcs(a,F),Ls=F.sorts.liste.map((x,i)=>Object.assign({i},x)).filter(x=>x.n&&(x.niv===0||x.prep)).sort((x,y)=>x.niv-y.niv);
@@ -11169,22 +11179,25 @@ function tbTourBox(){const st=tbDoc,T=st&&st.tour;if(!T||!user)return "";const m
 function tbTourUpdate(){const bn=document.getElementById("pl-tourban");if(bn){const T=tbDoc&&tbDoc.tour,on=!!(T&&user&&myChars().some(a=>a.id===T.a));bn.hidden=!on;if(on)bn.textContent="⚔ C'est ton tour !";}const el=document.getElementById("pl-tour");if(!el)return;const ae=document.activeElement;if(ae&&el.contains(ae)&&ae.matches("input,select"))return;const h=tbTourBox();if(el.innerHTML!==h)el.innerHTML=h;}
 async function tbActSend(b){const T=tbDoc&&tbDoc.tour,qid=tbSubQ;if(!T||!user)return;const k=b.getAttribute("data-k"),i=+b.getAttribute("data-v"),a=aventuriers.find(x=>x.id===T.a),F=feuMerge(feuBlank(),tbFeuD||{});
   let A={id:Date.now().toString(36),k,a:T.a,cid:T.cid,r:T.r,ms:Date.now(),done:false};
-  if(k==="atk"){const x=tbAtkList(F,a)[i];if(!x)return;A.n="Attaque avec "+x.n;A.f=x.f||"";}
+  if(T.inv)A.inv=1;
+  if(k==="catk"){const x=tbCompAtk(tbCompOf(T))[i];if(!x)return;A.n=T.n+" : attaque avec "+x.n;A.f=x.f||"";}
+  else if(k==="ccap"){const x=tbCompCaps(tbCompOf(T))[i];if(!x)return;A.n=T.n+" : "+x.n;A.f=String(x.t||"").slice(0,160);const dd=(x.t.match(/DD\s*(\d+)/)||[])[1];if(dd)A.dd=+dd;}
+  else if(k==="atk"){const x=tbAtkList(F,a)[i];if(!x)return;A.n="Attaque avec "+x.n;A.f=x.f||"";}
   else if(k==="sort"){const x=F.sorts.liste[i],R=feuCalcs(a,F),lv=+b.getAttribute("data-n")||0;if(!x)return;A.n="Lance "+x.n+(lv?" (niv. "+lv+")":"");A.jet=x.jet||"";if(x.jet==="att")A.f="Attaque "+(R.att==null?"?":feuSg(R.att));if(x.jet&&x.jet!=="att"){A.dd=R.dd;A.car=x.jet;A.f="DD "+(R.dd==null?"?":R.dd)+" "+CAR_L[x.jet];}
     if(x.eff){A.eff=x.eff;if(x.eff==="txt")A.efx=x.efx||x.n;}if(x.dur)A.dur=x.dur;if(x.conc)A.conc=true;A.sp=x.n;if(x.notes)A.f=[A.f,x.notes].filter(Boolean).join(" · ");
     if(lv>0){const e=F.sorts.empl[lv]||{},u=(e.u||[]).slice(),j=u.indexOf(false);if(j>=0){u[j]=true;const S=feuClean(F).sorts;S.empl[lv]=Object.assign({},S.empl[lv]||{max:u.length},{u});await setDoc(doc(db,"feuilles",T.a),{sorts:S},{mergeFields:["sorts"]}).catch(e=>console.error(e));}}}
   else if(k==="obj"){const x=F.inv[i];if(!x)return;A.n="Utilise "+x.n;A.obj=x.n;}
-  else if(k==="cap"){const g=id=>document.getElementById(id),n=String((g("tb-cap-n")||{}).value||"").trim().slice(0,80);if(!n){const el=g("tb-cap-n");if(el)el.focus();return;}const dd=Math.round(+(g("tb-cap-dd")||{}).value||0),car=(g("tb-cap-car")||{}).value||"";A.n=n;if(dd){A.dd=dd;A.car=car;A.f="DD "+dd+(car?" "+CAR_L[car]:"");}}
+  else if(k==="cap"){const g=id=>document.getElementById(id),n=String((g("tb-cap-n")||{}).value||"").trim().slice(0,80);if(!n){const el=g("tb-cap-n");if(el)el.focus();return;}const dd=Math.round(+(g("tb-cap-dd")||{}).value||0),car=(g("tb-cap-car")||{}).value||"";A.n=n;if(dd){A.dd=dd;A.car=car;A.f="DD "+dd+(car?" "+CAR_L[car]:"");}if(T.inv)A.n=T.n+" : "+A.n;}
   else if(k==="fcap"){const FA=feuFormeAct(a,F),x=FA&&fsCapItems(fsCap(FA,fsPal(a)))[i];if(!x)return;A.n="🐾 "+x.n;A.f=String(x.t||"").slice(0,160);const dd=(x.t.match(/DD\s*(\d+)/)||[])[1],car=Object.keys(CAR_L).find(k2=>new RegExp(CAR_L[k2],"i").test(x.t));if(dd){A.dd=+dd;if(car)A.car=car;}}
-  else if(k==="fin"){A.n="J'ai fini mon tour";}
+  else if(k==="fin"){A.n=T.inv?T.n+" a fini son tour":"J'ai fini mon tour";}
   ui.tbTourV="";ui.tbSpell=null;tbMyAct=Object.assign({},tbMyAct,{act:A});tbTourUpdate();
   setDoc(doc(db,"table",qid,"actions",user.uid),{act:A,ms:Date.now()},{mergeFields:["act","ms"]}).catch(e=>console.error(e));}
 // DM : l'action reçue, dans le combat
 function ptSaveBonus(t,car){if(!t||!car)return null;if(t.kind==="pj"){const v=ptPjSave(t,car);return v==null?null:v;}const m=t.kind==="monstre"?monstres.find(x=>x.id===t.ref):t.kind==="pnj"?(()=>{const pn=pnjs.find(x=>x.id===t.ref);return pn&&monstres.find(x=>x.id===(pn.monstre||t.mon));})():null;if(!m)return null;
   const ab={for:["for","str"],dex:["dex"],con:["con"],int:["int"],sag:["sag","wis"],cha:["cha"]}[car],re=new RegExp("\\b("+ab.join("|")+")[a-zé]*\\.?\\s*([+−-]\\s*\\d+)","i"),mm=String(m.jets||"").match(re);
   if(mm)return +mm[2].replace("−","-").replace(/\s/g,"");return m[car]!=null&&m[car]!==""?feuMod(m[car]):null;}
-function ptActOf(c){if(!c||c.kind!=="pj"||!c.ref)return null;const P=ui.pt;for(const u of Object.keys(ptActs)){const A=(ptActs[u]||{}).act;if(A&&!A.done&&A.a===c.ref&&A.k!=="fin"&&P.combat&&A.r>=((P.round||1)-1))return Object.assign({},A,{uid:u});}return null;}
-function ptActCard(c){const A=ptActOf(c);if(!A)return "";const S=(ui.ptAS&&ui.ptAS.id===A.id)?ui.ptAS:null,isAtk=A.k==="atk"||(A.k==="sort"&&A.jet==="att"),isSav=!!(A.dd&&A.car),eff=A.eff?(A.eff==="txt"?A.efx:(PT_COND[A.eff]||[])[1]):"";
+function ptActOf(c){if(!c||!((c.kind==="pj"&&c.ref)||c.inv))return null;const P=ui.pt;for(const u of Object.keys(ptActs)){const A=(ptActs[u]||{}).act;if(A&&!A.done&&(c.inv?A.cid===c.cid:(A.a===c.ref&&!A.inv))&&A.k!=="fin"&&P.combat&&A.r>=((P.round||1)-1))return Object.assign({},A,{uid:u});}return null;}
+function ptActCard(c){const A=ptActOf(c);if(!A)return "";const S=(ui.ptAS&&ui.ptAS.id===A.id)?ui.ptAS:null,isAtk=(A.k==="atk"||A.k==="catk")||(A.k==="sort"&&A.jet==="att"),isSav=!!(A.dd&&A.car),eff=A.eff?(A.eff==="txt"?A.efx:(PT_COND[A.eff]||[])[1]):"";
   let h='<div class="ptjact"><div class="ptacth">📣 <strong>'+esc(c.nom)+'</strong> : '+esc(A.n)+(A.f?' <span class="desc">'+esc(A.f)+'</span>':'')+'</div>'+(eff?'<div class="ptacteff"><span class="ccat">Effet : '+esc(eff)+(A.dur?' · '+A.dur+' rounds':'')+(A.conc?' · concentration':'')+'</span></div>':'');
   if(isAtk)return h+'<div class="ptbtns"><button class="btn gold sm" data-a="pt-actatk" data-id="'+c.cid+'" data-v="'+esc(A.id)+'">🎯 Choisir la cible</button><button class="btn ghost sm" data-a="pt-actok" data-id="'+c.cid+'" data-v="'+esc(A.id)+'">Conclure sans cible</button></div></div>';
   if(isSav||(A.k==="sort"&&eff)){const me=ptCamp(c),others=ptOrder().filter(x=>x.cid!==c.cid&&(x.pv>0||x.kind==="pj")).sort((x,y)=>(ptCamp(x)===me)-(ptCamp(y)===me)),T=(S&&S.t)||{};
@@ -11202,7 +11215,7 @@ function ptActDone(A,extra){const q=ptQuest();if(!q||!A)return;setDoc(doc(db,"ta
   const loc=ptActs[A.uid];if(loc&&loc.act)loc.act.done=true;}
 // DM : « J'ai fini mon tour » passe au suivant tout seul
 function ptActFin(){const P=ui.pt;if(!P||!P.combat||P.combat.phase!=="combat")return false;let ch=false;Object.keys(ptActs).forEach(u=>{const A=(ptActs[u]||{}).act;if(!A||A.done||A.k!=="fin")return;const c=ptC(P.cur);
-  ptActDone(Object.assign({},A,{uid:u}));if(c&&c.ref===A.a&&c.cid===A.cid){ptLog("✅ "+c.nom+" a fini son tour.");ptNext(1);ch=true;}});if(ch)ptSave();return ch;}
+  ptActDone(Object.assign({},A,{uid:u}));if(c&&(c.ref===A.a||c.inv)&&c.cid===A.cid){ptLog("✅ "+c.nom+" a fini son tour.");ptNext(1);ch=true;}});if(ch)ptSave();return ch;}
 
 /* ---------- Fiches joueurs reliées au combat (DM) ---------- */
 // Le DM lit la fiche de chaque PJ du combat : CA, PV, DEX et bonus de sauvegarde. Les PV du combat repartent vers la fiche du joueur.
@@ -11625,10 +11638,10 @@ async function ecAction(a,id,b,v,q){const E=ecP(),c=ecCard();
     c.tokens=(c.tokens||[]).concat([o]);ui.ecSel=o.id;ptLog("✨ "+pj.n+" invoque : "+o.n+".");
     // l'invocation rejoint le groupe et l'ordre de bataille, juste après son invocateur (même initiative)
     {const P=ui.pt;if(P&&P.liste){const ow=P.liste.find(x=>x.kind==="pj"&&ptNorm(x.nom).trim()===ptNorm(pj.n).trim()),fight=P.combat&&P.combat.phase==="combat";
-      const cb={cid:ptUid(),kind:"pnj",ref:"",inv:1,owner:ow?ow.cid:"",nom:o.n,camp:"allie",ca:"",pvMax:1,pv:1,tmp:0,init:ow?ow.init:"",dex:ow?+ow.dex||0:0,dx:ow?(+ow.dx||0)-0.001:0,xp:0,conds:[],conc:false};
+      const cpv=cp?parseInt(cp.pv):NaN,cca=cp?parseInt(cp.ca):NaN,cb={cid:ptUid(),kind:"pnj",ref:"",inv:1,owner:ow?ow.cid:"",cp:cp?String(cp.id):"",nom:o.n,camp:"allie",ca:isNaN(cca)?"":cca,pvMax:isNaN(cpv)?1:cpv,pv:isNaN(cpv)?1:cpv,tmp:0,init:ow?ow.init:"",dex:ow?+ow.dex||0:0,dx:ow?(+ow.dx||0)-0.001:0,xp:0,conds:[],conc:false};
       P.liste.push(cb);o.cid=cb.cid;const E=ecP();(E.foeSeen||(E.foeSeen={}))[cb.cid]=1;
       if(fight)ptLog(o.n+" rejoint le combat (round "+P.round+")"+(ow?", juste après "+ow.nom:"")+".");
-      ui.ptAlert="Inscris les PV et la CA de "+o.n+" dans l'ordre de bataille."+(ow&&(ow.init===""||ow.init==null)?" Son initiative suivra celle de "+ow.nom+".":"");}}
+      ui.ptAlert=(cp&&!isNaN(cpv)?o.n+" rejoint le combat avec ses PV et sa CA de la fiche ; son joueur jouera son tour.":"Inscris les PV et la CA de "+o.n+" dans l'ordre de bataille.")+(ow&&(ow.init===""||ow.init==null)?" Son initiative suivra celle de "+ow.nom+".":"");}}
     // joueur à distance : sa fiche de figurine doit exister pour qu'il puisse déplacer son invocation
     if(tbVirt(pj.n)){const sg=tbSignByName(q,pj.n);if(sg&&!tbFigs[sg.uid])setDoc(doc(db,"table",q.id,"figs",sg.uid),{x:px,y:py,carte:"",ms:Date.now()}).catch(e=>console.error(e));}
     ecReveal(c);ecPush(true);return true;}
@@ -12106,7 +12119,7 @@ function ptCombatCol(q){
   const cur=ptC(P.cur),sel=ui.ptSel&&ui.ptSel!==P.cur?ptC(ui.ptSel):null;
   h+='<div class="ptphase"><span class="ptlbl">Rencontre</span><strong>'+esc(C.nom)+'</strong><span class="ptround sm"><span>Round</span><strong>'+P.round+'</strong></span></div>';
   h+=ptFoesUp()?'<div class="ptbar"><button class="btn ghost" data-a="pt-prev">◀ Précédent</button><button class="btn gold" data-a="pt-next">Tour suivant ▶</button><button class="btn ghost" data-a="pt-close">Clore la rencontre</button><button class="btn ghost" data-a="pt-reinit" title="Revenir à l\'étape de l\'initiative : nouveau jet pour les monstres, et les joueurs sont invités à redonner la leur. Les PV et les états restent.">↺ Relancer l\'initiative</button></div>':'<div class="ptvictory"><span>🏁 Plus aucun ennemi debout.</span><button class="btn gold" data-a="pt-close">Clore la rencontre</button></div>';
-  h+=P.liste.filter(x=>x.kind==="pj").map(ptActCard).join("");
+  h+=P.liste.filter(x=>x.kind==="pj"||x.inv).map(ptActCard).join("");
   if(cur)h+='<div class="ptturncard"><div class="ptlbl">C\'est le tour de</div><ol class="ptlist">'+ptRow(cur,ptTourHist(P))+'</ol></div>';
   if(sel)h+='<div class="ptselcard"><div class="ptlbl">Fiche ouverte <button class="ptx" data-a="pt-selx" aria-label="Fermer la fiche">✕</button></div><ol class="ptlist">'+ptRow(sel)+'</ol></div>';
   h+='<h3>Ordre d\'initiative <span class="desc">(touche un nom pour ouvrir sa fiche)</span></h3><ol class="ptminis">'+o.map(c=>ptMini(c,"")).join("")+'</ol>';
@@ -12390,7 +12403,7 @@ async function partyAction(a,id,b,e){
   else if(a==="pt-atkback"){if(ui.ptA){ui.ptA.res=null;ui.ptA.dmg=0;}ch=false;}
   else if(a==="pt-atkapply"){const A=ui.ptA,t=A&&ptC(A.to),el=document.getElementById("atk-dmg"),raw=el?String(el.value).trim():"",n=Math.max(0,Math.round(+raw||0));if(!t||raw==="")return;if(el)el.value="";ptAtkSet(A,t,n);}
   else if(a==="pt-atkdone"){const A=ui.ptA,f=A&&ptC(A.from),t=A&&ptC(A.to);if(!f||!t)return;const txt=id2=>{const el=document.getElementById(id2);return el?String(el.value).trim().slice(0,300):"";};
-    if(!A.act){const J=ptActOf(f);if(J&&(J.k==="atk"||(J.k==="sort"&&J.jet==="att")))A.act=J;}
+    if(!A.act){const J=ptActOf(f);if(J&&(J.k==="atk"||J.k==="catk"||(J.k==="sort"&&J.jet==="att")))A.act=J;}
     if(A.act)ptLog("📣 "+f.nom+" : "+A.act.n+(A.act.f?" ("+A.act.f+")":"")+".");
     const el=document.getElementById("atk-dmg"),raw=el?String(el.value).trim():"";if(raw!==""&&(A.res==="hit"||A.res==="crit")){if(el)el.value="";ptAtkSet(A,t,Math.max(0,Math.round(+raw||0)));}
     if(A.dmg>0&&(A.res==="hit"||A.res==="crit"))ptDamage(t,A.dmg,true);
