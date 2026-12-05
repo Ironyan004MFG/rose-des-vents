@@ -1514,22 +1514,28 @@ function butinView(qid){const q=quetes.find(x=>x.id===qid);if(!loaded.q)return '
   if(ed)h+='<p class="lootbtns"><button class="btn gold" data-a="ql-save" data-id="'+esc(q.id)+'"'+(n?'':' disabled')+'>Enregistrer'+(n?' ('+n+')':'')+'</button><span class="desc">Chaque objet part dans la fiche joueur de son destinataire. Les pièces partagées sont divisées à parts égales ; le reste de la division reste au groupe.</span></p>';
   return h+'</article>';}
 // Statistiques de quête pour les joueurs : calculées par l'appli du DM à partir du journal de la partie (privé), publiées dans statsQuetes/<quête> (lecture libre)
-function qsCalc(P,names){const J=(P.journal||[]).map(e=>typeof e==="string"?e:(e&&e.t)||""),pc={},S=P.stats||{},esc2=x=>x.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
-  const get=n=>pc[n]||(pc[n]={deg:0,max:0,coups:0,rates:0,crits:0,abattus:0,recus:0,soins:0,donne:0,actions:0,cac:0,dist:0,sort:0,maxSur:""});
-  names.forEach(get);const isPc=n=>names.indexOf(n)>=0;let last=null,mode="";const DIST=/bow|arc|arbal[eè]te|crossbow|sling|fronde|dart|fl[eé]chette|javelin|javeline|blowgun|sarbacane|throw|lanc[eé]/i;
-  const hit=(a,t,n,kill)=>{if(isPc(a)){const s=get(a);s.deg+=n;s.coups++;if(a===last&&mode)s[mode]+=n;else s.nc=(s.nc||0)+n;if(n>s.max){s.max=n;s.maxSur=t;}if(kill&&!isPc(t))s.abattus++;}if(isPc(t))get(t).recus+=n;};
-  J.forEach(l=>{let m;
-    if((m=l.match(/^📣 (.+?) : (.*)$/))&&isPc(m[1])){last=m[1];get(m[1]).actions++;const a=m[2],w=a.match(/^Attaque avec (.+?) \(/);mode=/^Lance /.test(a)?"sort":w?(DIST.test(w[1])?"dist":"cac"):"";return;}
-    if((m=l.match(/^⚔ (.+?) touche (.+?) : (\d+) dégâts \((-?\d+)\//)))return hit(m[1],m[2],+m[3],+m[4]<=0);
-    if((m=l.match(/^✨ Coup critique de (.+?) contre (.+?) : (\d+) dégâts \((-?\d+)\//))){if(isPc(m[1]))get(m[1]).crits++;return hit(m[1],m[2],+m[3],+m[4]<=0);}
-    if((m=l.match(/^✨ Coup critique de (.+?) contre /))&&isPc(m[1])){get(m[1]).crits++;return;}
-    if((m=l.match(/^⚔ (.+?) rate (.+?)\.$/))){if(isPc(m[1]))get(m[1]).rates++;return;}
-    if((m=l.match(/^(.+?) inflige (\d+) dégâts à (.+?) \((-?\d+)\//)))return hit(m[1],m[3],+m[2],+m[4]<=0);
-    if((m=l.match(/^(.+?) subit (\d+) dégâts \((-?\d+)\//))){const t=m[1],n=+m[2];if(isPc(t)){get(t).recus+=n;return;}if(last)hit(last,t,n,+m[3]<=0);return;}
-    if((m=l.match(/^(.+?) récupère (\d+) PV/))&&isPc(m[1])){get(m[1]).soins+=+m[2];if(last&&last!==m[1])get(last).donne+=+m[2];return;}
-    if(/^— Round|^⚔ Début du combat|^Fin de la rencontre/.test(l)){last=null;mode="";}});
+// Stats de fin de quête : chaque ligne du journal est comptée au moment où elle est écrite (P.qs), pour ne rien perdre
+// quand le journal (limité à 300 lignes) se met à couper le début d'une longue partie. Repli : relire le journal.
+const QS_DIST=/bow|arc|arbal[eè]te|crossbow|sling|fronde|dart|fl[eé]chette|javelin|javeline|blowgun|sarbacane|throw|lanc[eé]/i;
+function qsBlank(){return {deg:0,max:0,coups:0,rates:0,crits:0,abattus:0,recus:0,soins:0,donne:0,actions:0,cac:0,dist:0,sort:0,maxSur:""};}
+function qsLine(Z,l,isPc){const get=n=>Z.pc[n]||(Z.pc[n]=qsBlank());let m;
+  const hit=(a,t,n,kill)=>{if(isPc(a)){const s=get(a);s.deg+=n;s.coups++;if(a===Z.last&&Z.mode)s[Z.mode]+=n;else s.nc=(s.nc||0)+n;if(n>s.max){s.max=n;s.maxSur=t;}if(kill&&!isPc(t))s.abattus++;}if(isPc(t))get(t).recus+=n;};
+  if((m=l.match(/^📣 (.+?) : (.*)$/))&&isPc(m[1])){Z.last=m[1];get(m[1]).actions++;const a=m[2],w=a.match(/^Attaque avec (.+?) \(/);Z.mode=/^Lance /.test(a)?"sort":w?(QS_DIST.test(w[1])?"dist":"cac"):"";return;}
+  if((m=l.match(/^⚔ (.+?) touche (.+?) : (\d+) dégâts \((-?\d+)\//)))return hit(m[1],m[2],+m[3],+m[4]<=0);
+  if((m=l.match(/^✨ Coup critique de (.+?) contre (.+?) : (\d+) dégâts \((-?\d+)\//))){if(isPc(m[1]))get(m[1]).crits++;return hit(m[1],m[2],+m[3],+m[4]<=0);}
+  if((m=l.match(/^✨ Coup critique de (.+?) contre /))&&isPc(m[1])){get(m[1]).crits++;return;}
+  if((m=l.match(/^⚔ (.+?) rate (.+?)\.$/))){if(isPc(m[1]))get(m[1]).rates++;return;}
+  if((m=l.match(/^(.+?) inflige (\d+) dégâts à (.+?) \((-?\d+)\//)))return hit(m[1],m[3],+m[2],+m[4]<=0);
+  if((m=l.match(/^(.+?) subit (\d+) dégâts \((-?\d+)\//))){const t=m[1],n=+m[2];if(isPc(t)){get(t).recus+=n;return;}if(Z.last)hit(Z.last,t,n,+m[3]<=0);return;}
+  if((m=l.match(/^(.+?) récupère (\d+) PV/))&&isPc(m[1])){get(m[1]).soins+=+m[2];if(Z.last&&Z.last!==m[1])get(Z.last).donne+=+m[2];return;}
+  if(/^— Round|^⚔ Début du combat|^Fin de la rencontre/.test(l)){Z.last=null;Z.mode="";}}
+function qsTrack(P,t){try{if(!P.qs)P.qs={pc:{},last:null,mode:"",full:(P.jn||0)<=1};const N=(P.liste||[]).filter(c=>c.kind==="pj").map(c=>c.nom);qsLine(P.qs,String(t),n=>N.indexOf(n)>=0);}catch(e){console.error(e);}}
+function qsCalc(P,names){const S=P.stats||{},isPc=n=>names.indexOf(n)>=0;let Z;
+  if(P.qs&&P.qs.full&&P.qs.pc)Z={pc:JSON.parse(JSON.stringify(P.qs.pc))};
+  else{Z={pc:{},last:null,mode:""};(P.journal||[]).map(e=>typeof e==="string"?e:(e&&e.t)||"").forEach(l=>qsLine(Z,l,isPc));}
+  const pc=Z.pc;names.forEach(n=>{if(!pc[n])pc[n]=qsBlank();});
   const rounds=Math.max(1,+S.rounds||0),out={rounds:+S.rounds||0,combats:+S.combats||0,vaincus:S.vaincus||{},joueurs:{}};
-  names.forEach(n=>{const s=pc[n];if(s.nc){const k=s.sort>s.dist&&s.sort>s.cac?"sort":s.dist>s.cac?"dist":"cac";s[k]+=s.nc;}delete s.nc;out.joueurs[n]=Object.assign({},s,{parRound:Math.round(s.deg/rounds*10)/10});});return out;}
+  names.forEach(n=>{const s=Object.assign({},pc[n]);if(s.nc){const k=s.sort>s.dist&&s.sort>s.cac?"sort":s.dist>s.cac?"dist":"cac";s[k]+=s.nc;}delete s.nc;out.joueurs[n]=Object.assign({},s,{parRound:Math.round(s.deg/rounds*10)/10});});return out;}
 let qsAll={},qsPub={};
 function qsSync(){if(!isAdmin)return;(parties||[]).forEach(P=>{if(!P||!P.id||!(P.journal||[]).length)return;const q=quetes.find(x=>x.id===P.id);if(!q||q.libre)return;
   const names=[...new Set((P.liste||[]).filter(c=>c.kind==="pj").map(c=>c.nom).concat(((q.rapport||{}).participants||[]).map(x=>x.nom)))].filter(Boolean).slice(0,12);if(!names.length)return;
@@ -3863,7 +3869,7 @@ function ptSave(force){if(!ui.pt)return;try{ptPvPush();}catch(e){}if(!ptActive()
     st=Object.assign({},st);delete st.id;
     setDoc(doc(db,"parties",qid),Object.assign(st,{majLe:serverTimestamp()})).catch(fail);},1500),500);
 }
-function ptLog(t){const j=ui.pt.journal||(ui.pt.journal=[]);const d=new Date(),e={h:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),t:String(t).slice(0,500),n:(ui.pt.jn=(ui.pt.jn||0)+1)};j.push(e);if(ui.pt.combat){const L=ui.pt.combat.log||(ui.pt.combat.log=[]);L.push(e);if(L.length>200)L.splice(0,L.length-200);}if(j.length>300)j.splice(0,j.length-300);}
+function ptLog(t){const j=ui.pt.journal||(ui.pt.journal=[]);const d=new Date(),e={h:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),t:String(t).slice(0,500),n:(ui.pt.jn=(ui.pt.jn||0)+1)};j.push(e);if(ui.pt.combat){const L=ui.pt.combat.log||(ui.pt.combat.log=[]);L.push(e);if(L.length>200)L.splice(0,L.length-200);}if(j.length>300)j.splice(0,j.length-300);qsTrack(ui.pt,e.t);}
 function ptOrder(){return (ui.pt.liste||[]).slice().sort((a,b)=>((+b.init||0)-(+a.init||0))||(((+b.dex||0)+(+b.dx||0))-((+a.dex||0)+(+a.dx||0)))||String(a.nom).localeCompare(String(b.nom),"fr"));}
 function ptC(cid){return (ui.pt.liste||[]).find(c=>c.cid===cid);}
 function ptUid(){return Math.random().toString(36).slice(2,9);}
