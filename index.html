@@ -11814,7 +11814,7 @@ function ptRow(c,hist){
     h+='<div class="ptpick"><strong>📜 Items de quête que '+esc(c.nom)+' peut porter</strong>'+(all.length?'<ul class="qilist">'+all.map((x,i)=>'<li><label class="ptchk" for="qi-'+i+'"><input type="checkbox" id="qi-'+i+'" data-nom="'+esc(x.e.nom)+'"'+(qi.indexOf(x.e.nom)>=0?' checked':'')+'><span>'+rarName({nom:x.e.nom,quete:1})+' <span class="desc">· prévu sur '+esc(x.who)+'</span></span></label></li>').join("")+'</ul><div class="ptbtns"><button class="btn gold sm" data-a="pt-qisave" data-id="'+c.cid+'">Ajouter à sa table de butin</button><button class="btn ghost sm" data-a="pt-qix">Fermer</button></div>':'<p class="desc">Aucun objet de quête dans le scénario. Ajoute-les dans le champ « Objets de quête » du scénario (Manuel).</p><button class="btn ghost sm" data-a="pt-qix">Fermer</button>')+'</div>';}
   if(fight&&!dead){
     const tr=c.tr||{};
-    h+='<div class="pttour"'+(cur?'':' data-other="1"')+'>'+      '<div class="pteco">'+(cur?[["a","Action"],["b","Action bonus"],["r","Réaction"]]:[["r","Réaction"]]).map(f=>'<label class="ptchk'+(tr[f[0]]?' used':'')+'" for="tr-'+f[0]+'-'+c.cid+'"><input type="checkbox" class="pt-tr" id="tr-'+f[0]+'-'+c.cid+'" data-id="'+c.cid+'" data-f="'+f[0]+'"'+(tr[f[0]]?' checked':'')+'><span>'+f[1]+'</span></label>').join("")+'</div>'+
+    h+='<div class="pttour"'+(cur?'':' data-other="1"')+'>'+      '<div class="pteco">'+(cur?[["a","Action"],["b","Action bonus"],["r","Réaction"]]:[["r","Réaction"]]).map(f=>'<label class="ptchk'+(tr[f[0]]?' used':'')+'" for="tr-'+f[0]+'-'+c.cid+'"><input type="checkbox" class="pt-tr" id="tr-'+f[0]+'-'+c.cid+'" data-id="'+c.cid+'" data-f="'+f[0]+'"'+(tr[f[0]]?' checked':'')+'><span>'+f[1]+'</span></label>').join("")+'</div>'+(cur?'<label class="ptnote" for="tn-'+c.cid+'" style="display:block;margin:6px 0">📝 Note du tour<textarea class="pt-tn" id="tn-'+c.cid+'" data-id="'+c.cid+'" rows="2" maxlength="500" style="width:100%;box-sizing:border-box" placeholder="Ex. Se cache derrière le rocher, tire sur le Bandit 2, aide Aurora…">'+esc(c.tn||"")+'</textarea></label>':'')+
       '<div class="ptbtnrow">'+(()=>{const J=ptActOf(c);
         // action envoyée par le joueur : le bouton ouvre la même attaque (pas de doublon) ; une sauvegarde ou un objet se règle dans l'encadré « Action du joueur »
         if(J&&(J.k==="atk"||(J.k==="sort"&&J.jet==="att")))return '<button class="btn gold sm" data-a="pt-actatk" data-id="'+c.cid+'" title="'+esc(J.n)+'">⚔ Attaque du joueur</button>';
@@ -11850,6 +11850,8 @@ function ptEndTurn(c){
   c.conds=(c.conds||[]).filter(x=>!(x.d===0&&x.timed));
   const keep=[];(c.effets||[]).forEach(e=>{if(e.type==="rounds"||e.type==="fin"){e.r=(+e.r||0)-1;if(e.r<=0){ptEffExpire(c,e);return;}}keep.push(e);});c.effets=keep;
   if(c.tr){c.tr.a="";c.tr.b="";}
+  {const el=document.getElementById("tn-"+c.cid);if(el)c.tn=String(el.value||"").slice(0,500);}
+  if(c.tn&&String(c.tn).trim())ptLog("📝 "+c.nom+" : "+String(c.tn).trim());c.tn="";
 }
 function ptParole(){
   const P=ui.pt,pr=P.parole||(P.parole={ordre:[],cur:null}),allies=ptOrder().filter(c=>ptCamp(c)==="allie");
@@ -12531,6 +12533,7 @@ function partySubmit(e){
 }
 function partyChange(e){
   const t=e.target;
+  if(ui.pt&&t.classList&&t.classList.contains("pt-tn")){const c=ptC(t.getAttribute("data-id"));if(!c)return true;c.tn=String(t.value||"").slice(0,500);ptSave();return true;}
   if(ui.pt&&t.classList&&t.classList.contains("pt-tr")){const c=ptC(t.getAttribute("data-id"));if(!c)return true;const f=t.getAttribute("data-f");c.tr=c.tr||{};c.tr[f]=t.checked?1:"";ptSave();setTimeout(render,0);return true;}
   if(ui.pt&&t.classList&&t.classList.contains("pt-osub")){const i=+t.getAttribute("data-i"),k=+t.getAttribute("data-k"),q=questById(ui.pt.id),o=q&&objsOf(q)[i];if(!o)return true;
     const S=ui.pt.objSub=ui.pt.objSub||{},L=S[i]=S[i]||[],x=L.indexOf(k);if(t.checked&&x<0)L.push(k);if(!t.checked&&x>=0)L.splice(x,1);
