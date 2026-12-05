@@ -1820,7 +1820,7 @@ function mapBase(){
 }
 function marker(b){
   const n=openCount(b.id), big=b.siege, R=big?28:22, si=signedCount(b.id);
-  const hot=quetes.some(q=>q.bureau===b.id&&q.statut!=="archivee"&&charge(q).level==="super");
+  const hot=quetes.some(q=>q.bureau===b.id&&(q.statut==="ouverte"||q.statut==="encours")&&charge(q).level==="super");
   let h='<a class="mk'+(n?'':' zero')+'" href="#'+esc(b.id)+'" aria-label="Comptoir de '+esc(b.nom)+', '+n+' quête'+(n>1?'s':'')+' ouverte'+(n>1?'s':'')+(si?', '+si+' inscrit'+(si>1?'s':''):'')+(hot?', une quête Supercharged':'')+'">';
   h+='<g transform="translate('+b.x+','+b.y+')"><g class="mk-in">';
   h+='<circle class="ring" r="'+(R+8)+'" fill="#1b1408" stroke="'+(hot?'#e0572a':'#d8b45e')+'" stroke-width="'+(hot?5:3)+'"></circle>'+rose(R*1.55,'#1b1408');
