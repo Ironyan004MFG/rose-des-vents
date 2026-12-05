@@ -11480,7 +11480,7 @@ function ecPromoteId(best,dead,camp){const r=ecRenderers["ec-dm"],cc=ecCard();if
 /* ----- Réserve de jetons : on prépare les jetons sous la carte, puis on les glisse où on veut ----- */
 // Joueurs en jeu : un seul jeton par joueur et par carte. Ennemis : ceux du combat, ou du bestiaire / des PNJ (recherche).
 function ecResOf(){const E=ecP();E.reserve=E.reserve||[];return E.reserve;}
-function ecPlayersInGame(q){const n=((ui.pt&&ui.pt.liste)||[]).filter(x=>x.kind==="pj").map(x=>x.nom);return n.length?n:signupsFor(q.id).filter(s=>s.statut==="confirmee").map(s=>s.nom);}
+function ecPlayersInGame(q){const n=((ui.pt&&ui.pt.liste)||[]).filter(x=>x.kind==="pj").map(x=>x.nom),k=n.map(x=>ptNorm(x).trim());return n.concat(signupsFor(q.id).filter(s=>s.statut==="confirmee"&&k.indexOf(ptNorm(s.nom||"").trim())<0).map(s=>s.nom));}
 function ecHasPj(c,res,nm){const k=ptNorm(nm).trim();return (c.tokens||[]).concat(res).some(t=>t.k==="pj"&&ptNorm(t.n).trim()===k);}
 function ecTokDot(t){const col=t.k==="pj"?(t.c||"#d8b45e"):t.k==="en"?"#9b2c22":t.k==="lum"?"#e8a33a":"#3f6b8a";return '<span class="ecdot" style="background:'+col+'">'+(t.k==="lum"?(t.flamme===false?"✨":t.lp==="feu"?"🔥":"💡"):esc(String(t.n||"?").slice(0,1).toUpperCase()))+'</span>';}
 function ecTray(q,c){const R=ecResOf(),P=ui.pt,pl=ecPlayersInGame(q).filter(nm=>!ecHasPj(c,R,nm)),inR=cid=>R.some(t=>t.cid===cid)||(c.tokens||[]).some(t=>t.cid===cid);
@@ -12078,10 +12078,12 @@ function ptFinder(){
 function ptAddBox(q,open){
   const sg=ptSignups(q),encs=ptEncounters(q);
   const P=ui.pt,inFight=P.combat&&P.combat.phase==="combat";
-  let h='<details class="ptaddbox"'+(open||ui.ptAddOpen?' open':'')+'><summary>'+(inFight?'➕ Ajouter en plein combat (renfort, invocation…)':'Ajouter un combattant')+'</summary>';
+  const nw=sg.filter(x=>x.aventurier&&!P.liste.some(c=>c.ref===x.aventurier)&&P.liste.some(c=>c.kind==="pj"));
+  let h='<details class="ptaddbox"'+(open||ui.ptAddOpen||nw.length?' open':'')+'><summary>'+(inFight?'➕ Ajouter en plein combat (renfort, invocation…)':'Ajouter un combattant')+'</summary>';
   if(inFight)h+='<label class="ptjoin" for="pt-join">Initiative des nouveaux venus<select id="pt-join"><option value="roll">Lancer pour les monstres (d20 + DEX), je saisis celle des joueurs</option><option value="manual">Je l\'inscris moi-même</option><optgroup label="Agit juste après… (invocation, monture, compagnon)">'+ptOrder().map(c=>'<option value="after:'+c.cid+'">'+esc(c.nom)+' (init. '+esc(c.init===""||c.init==null?"—":c.init)+')</option>').join("")+'</optgroup></select></label>';
   const absent=byName(aventuriers).filter(a=>!a.pnj&&!P.liste.some(c=>c.ref===a.id));
   if(absent.length)h+='<form class="ptexpr" id="pt-pj"><select id="pt-pj-sel" aria-label="Personnage du registre"><option value="">Un aventurier en particulier…</option>'+absent.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nom)+(a.joueur?' ('+esc(a.joueur)+')':'')+'</option>').join("")+'</select><button class="btn ghost">Ajouter</button></form>';
+  {if(nw.length)h+='<p class="ptalert">🆕 Inscrits depuis le début de la partie : <strong>'+nw.map(x=>esc(x.nom||"")).join(", ")+'</strong>. « 👥 Le groupe » les ajoute (les autres ne sont pas dupliqués).</p>';}
   h+='<p><button class="btn ghost" data-a="pt-group"'+(sg.length?'':' disabled')+'>👥 Le groupe ('+sg.length+')</button>'+encs.map(r=>'<button class="btn ghost" data-a="pt-enc" data-id="'+esc(r.id)+'">👹 '+esc(r.nom)+'</button>').join("")+'</p>';
   h+=ptFinder();
   if(ui.pt.liste.length)h+='<p><button class="linkbtn" data-a="pt-clean">Retirer les monstres vaincus</button> · <button class="linkbtn" data-a="pt-reset">Tout effacer</button></p>';
