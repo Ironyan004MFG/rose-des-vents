@@ -11311,58 +11311,73 @@ async function ptRestAll(aids){const ms=Date.now();for(const id of aids){try{con
    Le résultat est tiré une seule fois, par celui qui lance : tout le monde voit le même chiffre. */
 const DICE_T=[4,6,8,10,12,20,100],DICE_SEEN=new Set();
 function diceRand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return 1+(a[0]%n);}
-function diceRoll(nb,t,m,who,col){nb=Math.max(1,Math.min(20,Math.round(+nb||1)));t=DICE_T.indexOf(+t)>=0?+t:20;m=Math.max(-50,Math.min(50,Math.round(+m||0)));const d=[];for(let i=0;i<nb;i++)d.push(diceRand(t));
-  const tot=d.reduce((a,b)=>a+b,0)+m;return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),n:String(who||"?").slice(0,40),c:col||"#d8b45e",t,d,m,tot,f:nb+"d"+t+(m?(m>0?"+":"")+m:""),ms:Date.now()};}
+// Formule libre : « 2d6+1d4+3 », « d20-1 », « 1d100 »… (20 dés au plus). Renvoie null si elle n'est pas comprise.
+function diceParse(f){const src=String(f||"").toLowerCase().replace(/\s+/g,"");if(!src||!/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(src))return null;const G=[];let m=0,nd=0;
+  for(const tk of src.match(/[+-]?(\d*d\d+|\d+)/g)){const sg=tk[0]==="-"?-1:1,b=tk.replace(/^[+-]/,"");if(b.indexOf("d")>=0){const p=b.split("d"),n=p[0]===""?1:+p[0],t=+p[1];if(DICE_T.indexOf(t)<0||n<1||sg<0)return null;nd+=n;G.push({n,t});}else m+=sg*(+b);}
+  if(!nd||nd>20||Math.abs(m)>99)return null;const M={};G.forEach(g=>{M[g.t]=(M[g.t]||0)+g.n;});const GG=DICE_T.filter(t=>M[t]).map(t=>({n:M[t],t}));return {g:GG,m,f:GG.map(g=>g.n+"d"+g.t).join("+")+(m?(m>0?"+":"")+m:"")};}
+function diceRoll(f,who,col){const P=diceParse(f);if(!P)return null;const d=[],dt=[];P.g.forEach(g=>{for(let i=0;i<g.n;i++){d.push(diceRand(g.t));dt.push(g.t);}});
+  return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),n:String(who||"?").slice(0,40),c:col||"#d8b45e",t:dt[0],dt,d,m:P.m,tot:d.reduce((a,b)=>a+b,0)+P.m,f:P.f,ms:Date.now()};}
+function diceDt(R){return R.dt&&R.dt.length===R.d.length?R.dt:R.d.map(()=>R.t);}
 function diceTxt(R){return R.n+" : "+R.f+" → "+(R.d.length>1||R.m?R.d.join(" + ")+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):"")+" = ":"")+R.tot;}
 function diceCss(){if(document.getElementById("dice-css"))return;const st=document.createElement("style");st.id="dice-css";st.textContent=
-  ".diceov{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:40}"+
-  ".diceov .drow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:80%}"+
+  ".dicehost .diceov{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:40}"+
+  ".diceov .droll{display:flex;flex-direction:column;align-items:center;gap:8px}.diceov .drow{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:86%}"+
   ".diceov .die{width:var(--ds,64px);height:var(--ds,64px);display:flex;align-items:center;justify-content:center;font:800 calc(var(--ds,64px)*.38)/1 system-ui,sans-serif;color:#1b140c;background:var(--dc,#d8b45e);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 6px 14px rgba(0,0,0,.5);animation:dtumble 1.1s cubic-bezier(.2,.8,.3,1) both}"+
   ".diceov .die.d4{clip-path:polygon(50% 4%,96% 92%,4% 92%);padding-top:22%}.diceov .die.d6{border-radius:14%}.diceov .die.d8{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}"+
   ".diceov .die.d10,.diceov .die.d100{clip-path:polygon(50% 0,100% 40%,82% 100%,18% 100%,0 40%)}.diceov .die.d12{clip-path:polygon(50% 0,98% 35%,80% 100%,20% 100%,2% 35%)}"+
   ".diceov .die.d20{clip-path:polygon(50% 0,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%)}.diceov .die.done{animation:dpop .35s ease-out both}"+
-  ".diceov .dban{margin-top:16px;background:rgba(20,16,10,.9);color:#ffe9a8;border:2px solid var(--dc,#d8b45e);border-radius:10px;padding:8px 16px;font:700 clamp(15px,1.6vw,26px)/1.3 system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .3s}"+
-  ".diceov .dban.on{opacity:1}.diceov .dban .tot{font-size:1.4em;color:#fff}.diceov.out{opacity:0;transition:opacity .6s}"+
+  ".diceov .dban{background:rgba(20,16,10,.9);color:#ffe9a8;border:2px solid var(--dc,#d8b45e);border-radius:10px;padding:6px 14px;font:700 clamp(14px,1.4vw,24px)/1.3 system-ui,sans-serif;text-align:center;opacity:0;transition:opacity .3s}"+
+  ".diceov .dban.on{opacity:1}.diceov .dban .tot{font-size:1.4em;color:#fff}.diceov .dbans{position:absolute;left:0;right:0;bottom:4%;display:flex;flex-direction:column;align-items:center;gap:6px}"+
   "@keyframes dtumble{0%{transform:translate(-160px,-120px) rotate(-540deg) scale(.6);opacity:0}15%{opacity:1}70%{transform:translate(8px,6px) rotate(20deg) scale(1.05)}100%{transform:none}}"+
   "@keyframes dpop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}"+
   "@media (prefers-reduced-motion:reduce){.diceov .die{animation:none}}"+
-  ".dicebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dicebar select,.dicebar input{width:auto}.dicebar input{width:64px}";document.head.appendChild(st);}
-// Montre un jet dans le conteneur d'un canevas de carte : vrais dés 3D (physique, rebonds, chocs) sur un ordinateur, dés 2D animés sur téléphone, tablette ou appareil lent
-function dice3dOk(R){try{if(R.t===100||R.d.length>12)return false;if(ecLowMem())return false;if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+  ".dicebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dicebar input{width:9em}.dicebar .dq{min-width:2.6em;padding-inline:6px}";document.head.appendChild(st);}
+// Les dés restent sur la carte jusqu'à « Enlever les dés » (on peut lancer 2d6, puis 1d4… et tout garder sous les yeux) ; les 5 derniers jets au plus.
+const DICE_KEEP=5,DICE2D_HOST={};
+function dice3dOk(R){try{if(diceDt(R).indexOf(100)>=0)return false;if(ecLowMem())return false;if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
 let DICE3D_MOD=null,DICE3D_FAIL=false;const DICE3D_HOST={};
 function dice3dLoad(){if(!DICE3D_MOD)DICE3D_MOD=import("https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js").then(m=>m.default||m.DiceBox);return DICE3D_MOD;}
 // Les dés sont posés par-dessus la carte dans une couche à part (attachée à la page, pas à la carte) : l'écran du DM se redessine souvent et les effaçait
 function diceRect(cv){const b=cv.getBoundingClientRect();return b.width>80&&b.height>80?b:{left:0,top:0,width:innerWidth,height:innerHeight};}
 function diceHost(cv,z){const b=diceRect(cv),el=document.createElement("div");el.className="dicehost";el.style.cssText="position:fixed;left:"+b.left+"px;top:"+b.top+"px;width:"+b.width+"px;height:"+b.height+"px;pointer-events:none;z-index:"+(z||9001)+";overflow:hidden";document.body.appendChild(el);return el;}
+function dicePlace(el,cv){const b=diceRect(cv);el.style.left=b.left+"px";el.style.top=b.top+"px";el.style.width=b.width+"px";el.style.height=b.height+"px";el.style.display="";}
+function diceBanTxt(R){return esc(R.n)+' · '+esc(R.f)+' → '+(R.d.length>1||R.m?esc(R.d.join(" + ")+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):""))+' = ':'')+'<span class="tot">'+R.tot+'</span>';}
+// Bandeaux des résultats (3D) : empilés en bas de la carte, les plus récents en dessous
+function diceBanner(cv,R){const key=(cv.id||"cv")+"|ban";let H=DICE2D_HOST[key];if(!H||!H.isConnected){H=DICE2D_HOST[key]=diceHost(cv);H.innerHTML='<div class="diceov"><div class="dbans"></div></div>';}dicePlace(H,cv);
+  const L=H.querySelector(".dbans"),b=document.createElement("div");b.className="dban on";b.style.setProperty("--dc",R.c||"#d8b45e");b.innerHTML=diceBanTxt(R);L.appendChild(b);while(L.children.length>DICE_KEEP)L.firstChild.remove();}
 async function dice3dShow(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){try{B.box.renderer&&B.box.renderer.dispose();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
     const box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
-    B=DICE3D_HOST[key]={box,host,w:W,h:H,busy:null};}
-  B.host.style.left=b.left+"px";B.host.style.top=b.top+"px";B.host.style.display="";clearTimeout(B.busy);try{B.box.clearDice();}catch(e){}
-  await Promise.race([B.box.roll(R.d.length+"d"+R.t+"@"+R.d.join(",")),new Promise(res=>setTimeout(res,6000))]);
-  diceBanner(cv,R,true);B.busy=setTimeout(()=>{try{B.box.clearDice();}catch(e){}B.host.style.display="none";},6000);}
-function diceBanTxt(R){return esc(R.n)+' · '+esc(R.f)+' → '+(R.d.length>1||R.m?esc(R.d.join(" + ")+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):""))+' = ':'')+'<span class="tot">'+R.tot+'</span>';}
-function diceBanner(cv,R,solo){const host=diceHost(cv),ov=document.createElement("div");ov.className="diceov";ov.setAttribute("role","status");ov.setAttribute("aria-live","polite");if(solo)ov.style.justifyContent="flex-end";ov.innerHTML='<div class="dban on" style="--dc:'+esc(R.c||"#d8b45e")+(solo?';margin-bottom:8%':'')+'">'+diceBanTxt(R)+'</div>';host.appendChild(ov);setTimeout(()=>{ov.classList.add("out");setTimeout(()=>host.remove(),700);},5500);}
+    B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
+  dicePlace(B.host,cv);const dt=diceDt(R),order=[...new Set(dt)],vals=order.flatMap(t=>R.d.filter((v,i)=>dt[i]===t)),nota=order.map(t=>dt.filter(x=>x===t).length+"d"+t).join("+")+"@"+vals.join(",");
+  // dés à la couleur du jeton de celui qui lance
+  try{const c=/^#[0-9a-f]{6}$/i.test(R.c||"")?R.c:"#d8b45e",n=parseInt(c.slice(1),16),lum=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000,fg=lum>140?"#1b140c":"#ffffff";await B.box.updateConfig({theme_customColorset:{name:"rdv"+c.slice(1),background:c,foreground:fg,outline:fg==="#ffffff"?"#000000":"#fff6dc",texture:"none",material:"plastic"}});}catch(e){console.warn(e);}
+  if(B.n+R.d.length>24){try{B.box.clearDice();}catch(e){}B.n=0;}
+  const go=B.n>0&&B.box.add?B.box.add(nota):B.box.roll(nota);B.n+=R.d.length;
+  await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);diceBanner(cv,R);}
 function diceShowIn(cv,R){if(!cv||!R||!R.d)return;if(!DICE3D_FAIL&&dice3dOk(R)){dice3dShow(cv,R).catch(e=>{console.warn("Dés 3D indisponibles, dés 2D à la place",e);DICE3D_FAIL=true;dice2dShow(cv,R);});return;}dice2dShow(cv,R);}
-// Dés 2D : ils tombent en tournoyant, les faces défilent, puis le résultat
-function dice2dShow(cv,R){if(!cv||!R||!R.d)return;diceCss();const host=diceHost(cv);
-  const ov=document.createElement("div");ov.className="diceov";ov.setAttribute("role","status");ov.setAttribute("aria-live","polite");const ds=Math.max(40,Math.min(84,Math.round(host.clientWidth/(R.d.length>6?16:11))));
-  ov.innerHTML='<div class="drow">'+R.d.map((v,i)=>'<div class="die d'+R.t+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';host.appendChild(ov);
-  const D=[...ov.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach(el=>{el.textContent=diceRand(R.t);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=R.d[i];el.classList.add("done");});
-    const b=ov.querySelector(".dban");b.innerHTML=diceBanTxt(R);b.classList.add("on");
-    setTimeout(()=>{ov.classList.add("out");setTimeout(()=>host.remove(),700);},5500);}},70);}
+// Dés 2D : ils tombent en tournoyant, les faces défilent, puis le résultat ; les jets s'empilent (les 5 derniers)
+function dice2dShow(cv,R){if(!cv||!R||!R.d)return;diceCss();const key=(cv.id||"cv")+"|2d";let H=DICE2D_HOST[key];if(!H||!H.isConnected){H=DICE2D_HOST[key]=diceHost(cv);H.innerHTML='<div class="diceov"></div>';}dicePlace(H,cv);
+  const ov=H.querySelector(".diceov"),dt=diceDt(R),ds=Math.max(34,Math.min(72,Math.round(H.clientWidth/(R.d.length>6?18:13)))),row=document.createElement("div");row.className="droll";row.setAttribute("role","status");row.setAttribute("aria-live","polite");
+  row.innerHTML='<div class="drow">'+R.d.map((v,i)=>'<div class="die d'+dt[i]+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>DICE_KEEP)ov.firstChild.remove();
+  const D=[...row.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach((el,i)=>{el.textContent=diceRand(dt[i]);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=R.d[i];el.classList.add("done");});
+    const b=row.querySelector(".dban");b.innerHTML=diceBanTxt(R);b.classList.add("on");}},70);}
 // Jets reçus avec l'état de la carte (télé, joueurs à distance) : chacun n'est montré qu'une fois, et seulement s'il est récent
 function diceFromState(r,st){if(!r||!st||r.mode==="dm")return;if(r.diceClr==null)r.diceClr=+st.diceClr||0;else if(+st.diceClr>r.diceClr){r.diceClr=+st.diceClr;diceClearLocal();}if(!st.rolls)return;st.rolls.forEach(R=>{const k=r.mode+"|"+R.id;if(DICE_SEEN.has(k))return;DICE_SEEN.add(k);if(Math.abs(Date.now()-(+R.ms||0))>45000)return;diceShowIn(r.cv,R);});}
 // DM : ajoute un jet à la liste publiée, le montre sur sa carte et l'inscrit au journal
 function diceDmAdd(R){ui.diceRolls=(ui.diceRolls||[]).concat([R]).slice(-6);const r=ecRenderers["ec-dm"];if(r){DICE_SEEN.add("dm|"+R.id);diceShowIn(r.cv,R);}try{if(ui.pt)ptLog("🎲 "+diceTxt(R));}catch(e){console.error(e);}try{ptSave();}catch(e){}try{ecPush(true);}catch(e){console.error(e);}
   /* le journal et l'historique se mettent à jour tout de suite (les dés sont dans une couche à part : le redessin ne les efface pas) */try{render();}catch(e){console.error(e);}}
-function diceBar(pre){const S=(ui.diceSel||{})[pre]||{},nv=+S.n||1,tv=+S.t||20,mv=+S.m||0;return '<div class="dicebar"><strong>🎲 Dés</strong><label class="sr" for="'+pre+'-n">Nombre de dés</label><select id="'+pre+'-n">'+Array.from({length:10},(_,i)=>'<option value="'+(i+1)+'"'+(i+1===nv?' selected':'')+'>'+(i+1)+'</option>').join("")+'</select><label class="sr" for="'+pre+'-t">Type de dé</label><select id="'+pre+'-t">'+DICE_T.map(t=>'<option value="'+t+'"'+(t===tv?' selected':'')+'>d'+t+'</option>').join("")+'</select><label for="'+pre+'-m">Bonus</label><input id="'+pre+'-m" type="number" min="-50" max="50" value="'+mv+'" inputmode="numeric"><button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
+function diceBar(pre){const f=((ui.diceSel||{})[pre]||{}).f||"";return '<div class="dicebar"><strong>🎲 Dés</strong>'+DICE_T.map(t=>'<button class="btn sm dq" data-a="'+pre+'-add" data-v="'+t+'" title="Ajouter un d'+t+'">d'+t+'</button>').join("")+'<label class="sr" for="'+pre+'-f">Formule</label><input id="'+pre+'-f" maxlength="40" placeholder="ex. 2d6+1d4+3" value="'+esc(f)+'" autocomplete="off"><button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
+// Bouton d4, d6… : ajoute un dé à la formule (d6 puis d6 → 2d6 ; puis d4 → 2d6+1d4)
+function diceAdd(pre,t){const el=document.getElementById(pre+"-f");if(!el)return;const P=diceParse(el.value)||{g:[],m:0},g=P.g.find(x=>x.t===+t);if(g)g.n=Math.min(20,g.n+1);else P.g.push({n:1,t:+t});const G=DICE_T.filter(x=>P.g.some(y=>y.t===x)).map(x=>P.g.find(y=>y.t===x));
+  el.value=G.map(x=>x.n+"d"+x.t).join("+")+(P.m?(P.m>0?"+":"")+P.m:"");ui.diceSel=ui.diceSel||{};ui.diceSel[pre]={f:el.value};}
 // Enlève tout de suite les dés affichés sur cet écran (2D et 3D)
-function diceClearLocal(){document.querySelectorAll(".dicehost").forEach(h=>{if(h.id&&h.id.indexOf("dice3d-")===0)h.style.display="none";else h.remove();});Object.keys(DICE3D_HOST).forEach(k=>{const B=DICE3D_HOST[k];if(!B)return;clearTimeout(B.busy);try{B.box.clearDice();}catch(e){}});}
-function diceRead(pre){const g=id=>(document.getElementById(pre+"-"+id)||{}).value,v=[g("n"),g("t"),g("m")];ui.diceSel=ui.diceSel||{};ui.diceSel[pre]={n:v[0],t:v[1],m:v[2]};return v;}
-function diceKeep(el){const m=/^(pt-ec-dice|tb-dice)-(n|t|m)$/.exec(el&&el.id||"");if(!m)return false;ui.diceSel=ui.diceSel||{};ui.diceSel[m[1]]=Object.assign({},ui.diceSel[m[1]]||{},{[m[2]]:el.value});return true;}
+function diceClearLocal(){document.querySelectorAll(".dicehost").forEach(h=>{if(h.id&&h.id.indexOf("dice3d-")===0)h.style.display="none";else h.remove();});Object.keys(DICE2D_HOST).forEach(k=>{delete DICE2D_HOST[k];});Object.keys(DICE3D_HOST).forEach(k=>{const B=DICE3D_HOST[k];if(!B)return;B.n=0;try{B.box.clearDice();}catch(e){}});}
+// Lit la formule ; après un lancer, la formule est vidée pour le jet suivant
+function diceRead(pre){const el=document.getElementById(pre+"-f"),f=el?el.value:"";ui.diceSel=ui.diceSel||{};ui.diceSel[pre]={f:""};if(el)el.value="";return f;}
+function diceKeep(el){const m=/^(pt-ec-dice|tb-dice)-f$/.exec(el&&el.id||"");if(!m)return false;ui.diceSel=ui.diceSel||{};ui.diceSel[m[1]]={f:el.value};return true;}
 let ptActQ=null,ptActUnsub=null,ptActs={},ptDesUnsub=null;
 function ptActListen(qid){if(!isAdmin||ui.ptInfoOnly||ptActQ===qid)return;if(ptActUnsub){try{ptActUnsub();}catch(e){}}ptActQ=qid;ptActs={};
   const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();render();},e=>console.error(e));ptActUnsub=un;
@@ -11662,7 +11677,8 @@ async function ecAction(a,id,b,v,q){const E=ecP(),c=ecCard();
     if(type==="maison"){const gv=i=>(document.getElementById(i)||{});k.env={taille:gv("ec-mt").value||"ville",cult:gv("ec-mc").value||"standard",decor:gv("ec-md").checked!==false};}E.cartes=(E.cartes||[]).concat([k]);E.active=k.id;ecPush(true);return true;}
   if(a==="pt-ec-pick"){E.active=id;const k=ecCard();if(k){k.vie=ptUid();k.gone=[];}ui.ecSel=null;const sent=ecPushSent();ecPush(true);await sent;return true;}
   if(a==="pt-ec-dice-clr"){diceClearLocal();ui.diceClr=Date.now();try{ecPush(true);}catch(e){console.error(e);}return false;}
-  if(a==="pt-ec-dice-go"){const v=diceRead("pt-ec-dice");diceDmAdd(diceRoll(v[0],v[1],v[2],"DM","#ff6b3d"));return false;}
+  if(a==="pt-ec-dice-add"){diceAdd("pt-ec-dice",v);return false;}
+  if(a==="pt-ec-dice-go"){const el=document.getElementById("pt-ec-dice-f"),f=el?el.value:"",R=diceRoll(f,"DM","#ff6b3d");if(!R){if(el){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);}return false;}diceRead("pt-ec-dice");diceDmAdd(R);return false;}
   if(a==="pt-ec-vie"){if(c){c.vie=ptUid();c.gone=[];}ecPush(true);return true;}
   if(a==="pt-ec-vm"){if(c){const o=["","off","on"];c.vm=o[(o.indexOf(c.vm||"")+1)%3];if(!c.vm)delete c.vm;}ptSave();ecPush(true);return true;}
   if(a==="pt-ec-zoom"){if(v==="fit"){ui.ecZoom=1;ui.ecVx=null;ui.ecVy=null;const l=document.getElementById("ec-zl");if(l)l.textContent="100 %";}else ecDmZoom(v==="in"?1.25:0.8);return false;}
@@ -12798,9 +12814,11 @@ document.addEventListener("click",async e=>{
     tbMine=Object.assign({},tbMine,{inv});updateDoc(doc(db,"table",qid,"figs",user.uid),"inv",inv,"ms",ms).then(()=>{if(h)h.textContent=a==="tb-inv-go"?"Invocation envoyée : elle apparaît à côté de ta figurine.":"Ton invocation repart.";}).catch(err=>{console.error(err);if(h)h.textContent="Ta demande n'a pas pu être envoyée.";});return;}
   if(a==="tb-dice"){const h=document.getElementById("pl-hint");if(h){diceCss();h.innerHTML=diceBar("tb-dice");}return;}
   if(a==="tb-dice-clr"){diceClearLocal();return;}
+  if(a==="tb-dice-add"){diceAdd("tb-dice",b.getAttribute("data-v"));return;}
   if(a==="tb-dice-go"){const r=ecRenderers["ec-pl"],qid=tbSubQ;if(!r||!qid||!user)return;const me=r.st&&(r.st.figs||[]).find(f=>f.u===user.uid),mc=myChars(),ins=signupsFor(qid).filter(x=>x.uid===user.uid&&x.statut!=="refusee").map(x=>x.aventurier),av=mc.find(a=>ins.indexOf(a.id)>=0)||mc[0];
-    const v=diceRead("tb-dice"),R=diceRoll(v[0],v[1],v[2],(me&&me.n)||(av&&av.nom)||user.displayName||"Joueur",(me&&me.c)||"#d8b45e");DICE_SEEN.add("joueur|"+R.id);diceShowIn(r.cv,R);
-    setDoc(doc(db,"table",qid,"des",user.uid),{r:R,ms:Date.now()}).catch(e=>{console.error(e);const h=document.getElementById("pl-hint");if(h)h.textContent="Ton jet n'a pas pu être envoyé.";});return;}
+    const el=document.getElementById("tb-dice-f"),R=diceRoll(el?el.value:"",(me&&me.n)||(av&&av.nom)||user.displayName||"Joueur",(me&&me.c)||"#d8b45e"),h=document.getElementById("pl-hint");
+    if(!R){if(el){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);}return;}diceRead("tb-dice");DICE_SEEN.add("joueur|"+R.id);diceShowIn(r.cv,R);
+    setDoc(doc(db,"table",qid,"des",user.uid),{r:R,ms:Date.now()}).catch(e=>{console.error(e);if(h)h.insertAdjacentText("beforeend"," Ton jet n'a pas pu être envoyé.");});return;}
   if(a==="tb-follow"||a==="tb-zoom"){const r=ecRenderers["ec-pl"];if(!r)return;if(a==="tb-follow")r.free=false;else if(r.zoomAt){const bb=r.cv.getBoundingClientRect();r.zoomAt(+b.getAttribute("data-v")||1,bb.left+bb.width/2,bb.top+bb.height/2);}return;}
   if(a==="vit-hide"){await vitHide();return;}
   if(a==="vit-send"){if(!zoomSt)return;const n=document.getElementById("zoom-nom");zoomSt.vn=n?n.value.trim():zoomSt.nom;await vitShow(zoomSt.vn,zoomSt.src);return;}
