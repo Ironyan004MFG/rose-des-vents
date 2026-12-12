@@ -10859,7 +10859,8 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
     {const fav=k.k==="pj"?ecAvOf(k.n):null,fim=fav&&avFormeTok(fav)?ecFigImg(fav.id):null;if(fim){x.save();x.beginPath();x.arc(X,Y,s*0.37,0,6.283);x.clip();x.drawImage(fim,X-s*0.37,Y-s*0.37,s*0.74,s*0.74);x.restore();x.globalAlpha=1;}else{
     x.fillStyle=k.k==="pj"?"#1b140c":"#fff";x.font="700 "+Math.round(s*0.42)+"px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(k.n||"?").slice(0,1).toUpperCase(),X,Y+1);x.globalAlpha=1;}}
 };
-  (st.tokens||[]).forEach(k=>{if(!k.down||k.deco){drawTok(k);return;}const q=EC_ROAMPOS.get(k)||[k.x,k.y],seen=(V&&V.tokSeen(q[0],q[1]))||!(st.fog&&st.fog.on);
+  // les jetons de plusieurs cases (zones : Rayon de lune…) sont dessinés en premier, donc SOUS les autres jetons
+  (st.tokens||[]).slice().sort((a,b)=>(+b.cases||1)-(+a.cases||1)).forEach(k=>{if(!k.down||k.deco){drawTok(k);return;}const q=EC_ROAMPOS.get(k)||[k.x,k.y],seen=(V&&V.tokSeen(q[0],q[1]))||!(st.fog&&st.fog.on);
     x.save();x.filter="grayscale(1) opacity(.5)";drawTok(k);x.restore();
     if(tv&&k.k!=="pj"&&k.k!=="inv"&&(!k.vis||!seen))return;ecDownMark(x,q[0]*s,q[1]*s,s,k.k==="pj");});
   
