@@ -11300,8 +11300,23 @@ function diceCss(){if(document.getElementById("dice-css"))return;const st=docume
   "@keyframes dpop{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}"+
   "@media (prefers-reduced-motion:reduce){.diceov .die{animation:none}}"+
   ".dicebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dicebar select,.dicebar input{width:auto}.dicebar input{width:64px}";document.head.appendChild(st);}
-// Montre un jet dans le conteneur d'un canevas de carte (une seule fois par jet et par écran)
-function diceShowIn(cv,R){if(!cv||!R||!R.d)return;const p=cv.parentElement;if(!p)return;diceCss();if(getComputedStyle(p).position==="static")p.style.position="relative";
+// Montre un jet dans le conteneur d'un canevas de carte : vrais dés 3D (physique, rebonds, chocs) sur un ordinateur, dés 2D animés sur téléphone, tablette ou appareil lent
+function dice3dOk(R){try{if(R.t===100||R.d.length>12)return false;if(ecLowMem())return false;if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+let DICE3D_MOD=null,DICE3D_FAIL=false;const DICE3D_BOX=new WeakMap();
+function dice3dLoad(){if(!DICE3D_MOD)DICE3D_MOD=import("https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js").then(m=>m.default||m.DiceBox);return DICE3D_MOD;}
+async function dice3dShow(cv,R){const p=cv.parentElement;if(getComputedStyle(p).position==="static")p.style.position="relative";diceCss();
+  let B=DICE3D_BOX.get(p);const W=p.clientWidth,H=p.clientHeight;
+  if(B&&(B.w!==W||B.h!==H)){try{B.el.remove();}catch(e){}B=null;}
+  if(!B){const DiceBox=await dice3dLoad();const el=document.createElement("div");el.className="dice3d";el.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:39";el.id="dice3d-"+Math.random().toString(36).slice(2,8);p.appendChild(el);
+    const box=new DiceBox("#"+el.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
+    await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);B={box,el,w:W,h:H,busy:null};DICE3D_BOX.set(p,B);}
+  clearTimeout(B.busy);try{B.box.clearDice();}catch(e){}
+  await Promise.race([B.box.roll(R.d.length+"d"+R.t+"@"+R.d.join(",")),new Promise(res=>setTimeout(res,6000))]);
+  diceBanner(p,R,true);B.busy=setTimeout(()=>{try{B.box.clearDice();}catch(e){}},6000);}
+function diceBanner(p,R,solo){const ov=document.createElement("div");ov.className="diceov";ov.setAttribute("role","status");ov.setAttribute("aria-live","polite");if(solo)ov.style.justifyContent="flex-end";ov.innerHTML='<div class="dban on" style="--dc:'+esc(R.c||"#d8b45e")+(solo?';margin-bottom:8%':'')+'">'+esc(R.n)+' · '+esc(R.f)+' → '+(R.d.length>1||R.m?esc(R.d.join(" + ")+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):""))+' = ':'')+'<span class="tot">'+R.tot+'</span></div>';p.appendChild(ov);setTimeout(()=>{ov.classList.add("out");setTimeout(()=>ov.remove(),700);},5500);}
+function diceShowIn(cv,R){if(!cv||!R||!R.d||!cv.parentElement)return;if(!DICE3D_FAIL&&dice3dOk(R)){dice3dShow(cv,R).catch(e=>{console.warn("Dés 3D indisponibles, dés 2D à la place",e);DICE3D_FAIL=true;dice2dShow(cv,R);});return;}dice2dShow(cv,R);}
+// Dés 2D : ils tombent en tournoyant, les faces défilent, puis le résultat
+function dice2dShow(cv,R){if(!cv||!R||!R.d)return;const p=cv.parentElement;if(!p)return;diceCss();if(getComputedStyle(p).position==="static")p.style.position="relative";
   const ov=document.createElement("div");ov.className="diceov";ov.setAttribute("role","status");ov.setAttribute("aria-live","polite");const ds=Math.max(40,Math.min(84,Math.round(p.clientWidth/(R.d.length>6?16:11))));
   ov.innerHTML='<div class="drow">'+R.d.map((v,i)=>'<div class="die d'+R.t+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';p.appendChild(ov);
   const D=[...ov.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach(el=>{el.textContent=diceRand(R.t);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=R.d[i];el.classList.add("done");});
