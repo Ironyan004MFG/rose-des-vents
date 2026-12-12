@@ -812,7 +812,13 @@ a.lchip:hover,a.lchip:focus-visible{background:#2a2219;color:var(--parch)}
 .dossier h2{font-family:var(--display)}
 .dmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
 .dmcard{background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:12px 14px}
-.qplist,.bglist{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.qplist,.ptrevlist{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.ptrevlist .pickrow{display:flex;flex-direction:row;align-items:center;gap:10px;text-transform:none;letter-spacing:normal;font-family:var(--body);font-size:16px;color:var(--ink);background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:6px 12px;cursor:pointer}
+.ptrevlist .pickrow input{flex:none;width:18px;height:18px;margin:0;padding:0;color-scheme:light;accent-color:#7a2e2e}
+.ptrevimg{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 15%;border:1px solid #c9b58a;background:#e8dcc0;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.ptrev{background:#eef4e6;border:1px solid #b9cfa5;border-radius:8px;padding:8px 14px;margin:0 0 14px}
+.ptrev h3{margin:4px 0}
+.bglist{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
 .qplist .pickrow,.bglist .pickrow{display:flex;flex-direction:row;align-items:flex-start;gap:10px;text-transform:none;letter-spacing:normal;font-family:var(--body);font-size:16px;color:var(--ink);background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:8px 12px;cursor:pointer}
 .qplist .pickrow input,.bglist .pickrow input{flex:none;width:18px;height:18px;margin:3px 0 0;padding:0;color-scheme:light;accent-color:#7a2e2e}
 .qplist li.done .pickrow{background:#eef0dc;border-color:#9aa86a}
@@ -2870,6 +2876,34 @@ async function reveal(kind,id){
     await bt.commit();
   });
 }
+// Révéler d'un coup ce que les joueurs ont rencontré pendant la partie (PNJ, créatures, alliés) : même contenu que « Révéler aux joueurs », jamais les stats, les secrets ni les notes.
+function revealOps(bt,kind,id,qid,by){const x=kind==="pnj"?pnjs.find(y=>y.id===id):monstres.find(y=>y.id===id);if(!x)return false;
+  const cid="rev-"+id,ex=revealedEntry(id),titre=String(x.nom||"").slice(0,100),region=x.region||"cote",image=x.image||"";
+  if(ex){bt.set(doc(db,"compendium",cid),{titre,region,image,majLe:serverTimestamp()},{merge:true});return true;}
+  const categorie=kind==="pnj"?"PNJ":"Créatures",contenu=kind==="pnj"?(x.lieu?"**Où le trouver :** "+x.lieu:""):(x.type?"*"+x.type+"*":"");
+  const f={titre,categorie,region,contenu:String(contenu).slice(0,20000),image,quete:qid||""};
+  bt.set(doc(db,"compendium",cid),Object.assign({},f,{publiee:true,masque:false,proposition:null,creePar:by,modifiePar:by,creeLe:serverTimestamp(),majLe:serverTimestamp()}));
+  bt.set(doc(collection(db,"compendium",cid,"versions")),Object.assign({},f,{par:by,approbateurs:{},parDM:true,date:serverTimestamp()}));return true;}
+async function revealMany(sel,qid){const by={uid:user.uid,nom:"Le DM"};
+  await run(sel.length+" fiche"+(sel.length>1?"s":"")+" révélée"+(sel.length>1?"s":"")+" aux joueurs",async()=>{for(let i=0;i<sel.length;i+=8){const bt=writeBatch(db);let n=0;sel.slice(i,i+8).forEach(x=>{if(revealOps(bt,x[0],x[1],qid,by))n++;});if(n)await bt.commit();}});
+  ui.revOff={};ui.revOn={};}
+// Candidats : ce qui a été vu pendant la partie (combat, vaincus, jetons visibles sur les cartes) est coché d'avance ; ce qui est seulement prévu au scénario ne l'est pas.
+function ptRevCands(q){const d=ui.pt||{},s=scenarios[q.id]||{},M={};
+  const add=(kind,id,why,vu)=>{const x=(kind==="pnj"?pnjs:monstres).find(y=>y.id===id);if(!x)return;const k=kind+"|"+id,o=M[k]||(M[k]={kind,id,nom:x.nom||"?",image:x.image||"",why:[],vu:false});if(o.why.indexOf(why)<0)o.why.push(why);if(vu)o.vu=true;};
+  (d.liste||[]).forEach(c=>{if(!c.ref)return;if(c.kind==="monstre")add("monstres",c.ref,c.camp==="allie"?"allié au combat":"au combat",true);else if(c.kind==="pnj")add(pnjs.some(p=>p.id===c.ref)?"pnj":"monstres",c.ref,"au combat",true);});
+  [((d.stats||{}).vaincus)||{}].concat((d.combats||[]).map(x=>x.vaincus||{})).forEach(v=>Object.keys(v).forEach(n=>{const m=monstres.find(y=>y.nom===n);if(m)add("monstres",m.id,"vaincu",true);}));
+  (((d.ecran||{}).cartes)||[]).forEach(c=>(c.tokens||[]).forEach(k=>{if(!k.vis)return;if(k.ref&&monstres.some(m=>m.id===k.ref))add("monstres",k.ref,"sur la carte",true);else if(k.k==="pnj"&&k.n){const p=pnjs.find(y=>y.nom===k.n);if(p)add("pnj",p.id,"sur la carte",true);}}));
+  (s.pnj||[]).concat(pnjs.filter(p=>(p.quetes||[]).indexOf(q.id)>=0).map(p=>p.id)).forEach(id=>add("pnj",id,"prévu au scénario",false));
+  (s.monstres||[]).forEach(id=>add("monstres",id,"prévu au scénario",false));
+  ptEncounters(q).forEach(r=>(r.monstres||[]).forEach(m=>add("monstres",m.id,"rencontre prévue",false)));
+  return Object.keys(M).map(k=>M[k]).sort((a,b)=>(b.vu-a.vu)||(a.kind===b.kind?0:a.kind==="pnj"?-1:1)||String(a.nom).localeCompare(String(b.nom)));}
+function ptRevOn(o){const k=o.kind+"|"+o.id;return o.vu?!(ui.revOff||{})[k]:!!(ui.revOn||{})[k];}
+function ptRevPanel(q){if(q.libre||q.mini)return "";const L=ptRevCands(q),todo=L.filter(o=>!revealedEntry(o.id)),done=L.filter(o=>revealedEntry(o.id));
+  const row=o=>'<li><label class="pickrow"><input type="checkbox" data-rev="'+esc(o.kind+"|"+o.id)+'" data-vu="'+(o.vu?1:0)+'"'+(ptRevOn(o)?' checked':'')+'>'+(o.image?'<img class="ptrevimg" src="'+esc(o.image)+'" alt="">':'<span class="ptrevimg" aria-hidden="true">'+esc(String(o.nom).charAt(0))+'</span>')+'<span><strong>'+esc(o.nom)+'</strong> <span class="desc">'+(o.kind==="pnj"?"PNJ":"Créature")+' · '+esc(o.why.join(", "))+'</span></span></label></li>';
+  let h='<section class="ptrev" aria-label="Révéler au compendium des joueurs"><h3>📖 Révéler aux joueurs ce qu\'ils ont rencontré</h3><p class="desc">Ajoute au compendium des joueurs les PNJ, les ennemis et les alliés de cette partie : seulement le nom, le portrait, l\'endroit où trouver le PNJ ou le type de la créature. Jamais les stats, les secrets ni tes notes. Ce qui a été vu pendant la partie (combat, vaincus, jetons visibles sur les cartes) est coché d\'avance ; ce qui était seulement prévu au scénario ne l\'est pas.</p>';
+  h+=todo.length?'<ul class="ptrevlist">'+todo.map(row).join("")+'</ul><p><button class="btn gold" data-a="pt-rev-go">Révéler la sélection</button> <button class="linkbtn" data-a="pt-rev-all" data-v="1">tout cocher</button> · <button class="linkbtn" data-a="pt-rev-all" data-v="0">tout décocher</button></p>':'<p class="desc">Rien de nouveau à révéler.</p>';
+  if(done.length)h+='<p class="desc">Déjà dans le compendium des joueurs : '+done.map(o=>'<a href="#compendium-'+esc(revealedEntry(o.id).id)+'">'+esc(o.nom)+'</a>').join(", ")+'.</p>';
+  return h+'</section>';}
 function manTools(type,id,editLbl){return '<div class="actions"><button class="btn" data-a="man-edit" data-id="'+esc(id)+'">'+(editLbl||"Modifier")+'</button>'+(type?(ui.confirmMan===id?'<button class="btn danger" data-a="man-del-yes" data-id="'+esc(id)+'">Supprimer définitivement</button><button class="btn ghost" data-a="man-del-no">Annuler</button>':'<button class="btn ghost" data-a="man-dup" data-id="'+esc(id)+'">Dupliquer</button><button class="btn ghost" data-a="man-del" data-id="'+esc(id)+'">Supprimer</button>'):'')+'</div>';}
 function backLink(lbl){return '<button class="linkbtn manback" data-a="man-back">← '+lbl+'</button>';}
 function filterQ(l,keys){const q=ui.manQ.trim().toLowerCase();return !q?l:l.filter(x=>keys.map(k=>x[k]||"").join(" ").toLowerCase().indexOf(q)>=0);}
@@ -11846,8 +11880,10 @@ function ptSide(q){
   }else if(tab==="boutiques"){h+=shopTab(q);
   }else if(tab==="butin"){h+=ptLootTab(q);
   }else if(tab==="compendium"){
+    if(!q.libre&&!q.mini&&!ui.ptInfoOnly){const n=ptRevCands(q).filter(o=>o.vu&&!revealedEntry(o.id)).length;h+='<p><button class="btn ghost sm" data-a="pt-tab" data-v="bilan">📖 Révéler aux joueurs ce qu\'ils ont rencontré'+(n?' ('+n+')':'')+'</button></p>';}
     h+='<label class="ptnotes" for="pt-cq">Rechercher partout<input id="pt-cq" type="search" autocomplete="off" value="'+esc(ui.ptCq||"")+'" placeholder="Ex. gobelin, Pax, agrippé, Poing…"></label>'+ptSearch(ui.ptCq);
   }else if(tab==="bilan"){
+    h+=ptRevPanel(q);
     h+='<p class="desc">Ton rapport privé : il se construit tout seul à partir des combats et du journal. Tu le retrouveras en terminant la quête, dans son scénario et dans l\'Évolution du monde.</p>';
     h+='<label class="ptnotes" for="pt-notes">Notes du DM (décisions, conséquences, fils ouverts, idées pour la suite)<textarea id="pt-notes" class="pt-notes" rows="6" maxlength="10000">'+esc(ui.pt.notesDM||"")+'</textarea></label>';
     const t=ptReport(q);h+=t?'<div class="ptrep wikibody">'+md(t)+'</div><p><button class="btn ghost" data-a="pt-copyrep">Copier le rapport</button></p>':'<p class="desc">Rien à signaler pour l\'instant.</p>';
@@ -12951,6 +12987,8 @@ document.addEventListener("click",async e=>{
   else if(a==="group-cancel"){if(e.target!==b)return;ui.confirmGroup=null;}
   else if(a==="plan"){ui.plan=id;}
   else if(a==="reveal"){await reveal(b.getAttribute("data-kind"),id);return;}
+  else if(a==="pt-rev-all"){const q=ptQuest();if(!q)return;const v=b.getAttribute("data-v")==="1";ui.revOff={};ui.revOn={};ptRevCands(q).forEach(o=>{const k=o.kind+"|"+o.id;if(o.vu)ui.revOff[k]=!v;else ui.revOn[k]=v;});}
+  else if(a==="pt-rev-go"){const q=ptQuest();if(!q)return;const sel=ptRevCands(q).filter(o=>!revealedEntry(o.id)&&ptRevOn(o)).map(o=>[o.kind,o.id]);if(!sel.length)return;await revealMany(sel,q.id);render();return;}
   else if(a==="art-kind"){ui.artKind=b.getAttribute("data-v");}
   else if(a==="art-all"){ui.artAll=!ui.artAll;}
   else if(a==="art-show-instr"){ui.artInstr=!ui.artInstr;}
@@ -13074,6 +13112,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.matches&&d.matches("details.cart"))ui.cartOpen=d.open;if(d&&d.matches&&d.matches("details.shop")){const S=((ui.pt&&ui.pt.boutiques)||[]).find(x=>x.id===d.getAttribute("data-shopid"));if(S)S.ouvert=d.open;}},true);
 document.addEventListener("change",e=>{
+  if(e.target.getAttribute&&e.target.getAttribute("data-rev")!=null){const k=e.target.getAttribute("data-rev");ui.revOff=ui.revOff||{};ui.revOn=ui.revOn||{};if(e.target.getAttribute("data-vu")==="1")ui.revOff[k]=!e.target.checked;else ui.revOn[k]=e.target.checked;return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-fsimg")!=null){const i=+e.target.getAttribute("data-fsimg"),aid=e.target.getAttribute("data-aid"),f=e.target.files&&e.target.files[0];if(!f||!ui.feu)return;feuRead();const x=((ui.feu.formes||{}).liste||[])[i];if(!x)return;if(!x.id)x.id=ptUid();const fid=String(x.id).slice(0,20);
     (async()=>{let u=await resizeImage(f,900,0.82);if(u.length>380000)u=await resizeImage(f,640,0.75);if(u.length>380000){save={state:"error",msg:"Image de la forme trop lourde, essaie une image plus petite."};render();return;}
       await run("Image de forme",()=>setDoc(doc(db,"formesImg",aid+"__"+fid),{aid,fid,img:u,majLe:serverTimestamp()}));ui.fsImg=ui.fsImg||{};ui.fsImg[aid+"__"+fid]=u;
