@@ -760,7 +760,9 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .ptfoot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;border-top:1px solid var(--parch-3);padding-top:12px}
 a.btn{text-decoration:none;display:inline-flex;align-items:center}
 /* écran MJ (partie, espace MJ) : plus large sur un PC, la page publique garde sa largeur */
-@media (min-width:1300px){.wrap:has(.ptgrid),.wrap:has(.dmspace),.wrap:has(.ptmaponly){max-width:min(1800px,95vw)}}
+@media (min-width:1300px){.wrap:has(.ptgrid),.wrap:has(.dmspace),.wrap:has(.ptmaponly){max-width:min(1800px,95vw)}
+  /* Mode Partie : presque toute la largeur de l'écran (petite marge sur les côtés) */
+  .wrap:has(.ptgrid),.wrap:has(.ptmaponly){max-width:none;padding-left:12px;padding-right:12px}}
 @media (max-width:900px){
   .ptgrid{grid-template-columns:1fr}
   .ptside{position:static;max-height:none}
