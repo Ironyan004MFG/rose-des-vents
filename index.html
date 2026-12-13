@@ -662,7 +662,9 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .ptdock{position:sticky;top:8px;height:calc(100vh - 16px);min-width:0;display:flex;flex-direction:column;background:#0e161a;border-radius:8px;padding:6px;box-sizing:border-box}
 .ptdock .ecdm{display:flex;flex-direction:column;height:100%;min-height:0;margin:0}.ptdock .ecdockbar{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:0 0 6px}.ptdock .ecdockbar .chip{font-size:13px}.ecdockname{margin-left:auto;color:#d8b45e;font-size:13px;padding-right:4px}
 .ptdock .eccanvas{flex:1;min-height:0;display:flex;flex-direction:column}.ptdock .ecdmwrap{flex:1;min-height:0}.ptdock canvas#ec-dm{height:100%;max-height:none;aspect-ratio:auto!important}
-.ptdock .ecselbox{flex:none;max-height:34vh;overflow:auto;margin-top:6px}.ptdock .ecdockempty{color:#f6ecd0;margin:auto;text-align:center;padding:20px}.ecdockhint{margin:8px 0}
+/* le panneau du jeton choisi flotte par-dessus le bas de la carte : la carte garde sa taille (avant, elle rétrécissait puis s'étirait à chaque clic sur un jeton) */
+.ptdock .ecdm{position:relative}
+.ptdock .ecselbox{position:absolute;left:6px;right:6px;bottom:6px;z-index:6;max-height:30vh;overflow:auto;margin:0;box-shadow:0 -4px 18px rgba(0,0,0,.45)}.ptdock .ecdockempty{color:#f6ecd0;margin:auto;text-align:center;padding:20px}.ecdockhint{margin:8px 0}
 @media (max-width:900px){.ptdock{position:static;height:75vh}}
 .ptbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
 .ptlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
