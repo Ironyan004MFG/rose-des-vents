@@ -11587,9 +11587,9 @@ function fdSet(k,v){try{localStorage.setItem("rdv-fd-"+k,v);}catch(e){}}
 function fdWho(){const mc=(typeof myChars==="function"&&user)?myChars():[],w=fdGet("who","");return mc.find(a=>a.id===w)||mc[0]||null;}
 function fdHistHtml(){const L=(ui.fdHist||[]).slice().reverse();return L.length?'<ol class="fdhist">'+L.map(R=>'<li><span class="fdc" style="background:'+esc(R.c)+'"></span>'+diceBanTxt(R)+'</li>').join("")+'</ol>':'<p class="desc">Tes lancers apparaîtront ici.</p>';}
 function freeDiceView(){diceCss();const mc=user?myChars():[],who=fdWho(),col=fdGet("col","#d8b45e");
-  let h='<section class="fdwrap" aria-label="Table de dés"><p class="desc">Lance des dés quand tu veux, hors partie : pour une fiche, un test entre deux sessions, ou juste pour le plaisir. Ces lancers restent sur ton appareil, personne d\'autre ne les voit.</p>';
+  let h='<section class="fdwrap" aria-label="Table de dés"><p class="desc">Lance des dés quand tu veux, hors partie : pour une fiche, un test entre deux sessions, ou juste pour le plaisir. Ces lancers restent sur ton appareil, sauf si tu coches « Montrer à la table ».</p>';
   h+='<div class="fdopts">'+(mc.length>1?'<label>Personnage <select id="fd-who">'+mc.map(a=>'<option value="'+esc(a.id)+'"'+(who&&who.id===a.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'')+
-    '<label>Couleur des dés <select id="fd-col">'+FD_COLS.map(c=>'<option value="'+c[0]+'"'+(c[0]===col?' selected':'')+'>'+c[1]+'</option>').join("")+'</select></label></div>';
+    '<label>Couleur des dés <select id="fd-col">'+FD_COLS.map(c=>'<option value="'+c[0]+'"'+(c[0]===col?' selected':'')+'>'+c[1]+'</option>').join("")+'</select></label>'+(user&&!user.isAnonymous?'<label class="ptchk"><input type="checkbox" id="fd-open"'+(fdOpen()?' checked':'')+'><span>📣 Montrer à la table (partie en cours)</span></label><span class="desc" id="fd-open-st" aria-live="polite"></span>':'')+'</div>';
   h+=fdSettings()+diceBar("fd")+'<div class="fdgrid"><div id="fd-tray" class="fdtray" aria-hidden="true"></div><aside class="fdside" aria-label="Historique des lancers"><h3 class="fdh">Historique</h3><div id="fd-hist">'+fdHistHtml()+'</div></aside></div></section>';
   setTimeout(fdPlaceAll,0);return h;}
 // Réglages de cet appareil : dés 3D ou 2D, et mode « mémoire basse » (activé tout seul quand une carte a planté) — sans passer par la console
@@ -11602,7 +11602,13 @@ function fdPlaceAll(){const t=document.getElementById("fd-tray");if(!t)return;fd
 function fdHide(){fdHosts().forEach(el=>{el.style.display="none";});}
 function fdRoll(){const el=document.getElementById("fd-f"),t=document.getElementById("fd-tray");if(!el||!t)return;const who=fdWho(),R=diceRoll(el.value,who?who.nom:((user&&user.displayName)||"Moi"),fdGet("col","#d8b45e"));
   if(!R){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);return;}
-  diceRead("fd");fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);ui.fdHist=(ui.fdHist||[]).concat([R]).slice(-40);const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();}
+  diceRead("fd");fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);ui.fdHist=(ui.fdHist||[]).concat([R]).slice(-40);const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();
+  if(fdOpen())fdShare(R,who);}
+// Lancer ouvertement : le jet part à la partie en cours (carte du DM et des joueurs, journal du tour)
+function fdOpen(){try{return localStorage.getItem("rdv-fdopen")==="1";}catch(e){return false;}}
+function fdShareQid(who){if(isAdmin){const q=tbQuest();if(q)return q.id;const L=quetes.filter(x=>x.statut==="encours");return L.length?L[0].id:"";}return who?feuRollQid(who.id):(tbSubQ||"");}
+function fdShare(R,who){const q=fdShareQid(who),st=document.getElementById("fd-open-st");if(!q||!user){if(st)st.textContent="Aucune partie en cours : jet resté sur ton appareil.";return;}
+  if(isAdmin&&!who)R.n="DM";R.ms=Date.now();setDoc(doc(db,"table",q,"des",user.uid),{r:R,ms:Date.now()}).then(()=>{if(st)st.textContent="✓ Montré à la table.";}).catch(e=>{console.warn(e);if(st)st.textContent="⚠ Le jet n'a pas pu être envoyé à la table.";});}
 addEventListener("scroll",fdPlaceAll,{passive:true});
 // Entrée dans une formule de dés = Lancer
 addEventListener("keydown",e=>{if(e.key!=="Enter")return;const m=/^(fd|tb-dice|pt-ec-dice)-f$/.exec((e.target&&e.target.id)||"");if(!m)return;e.preventDefault();const b=document.querySelector('[data-a="'+m[1]+'-go"]');if(b)b.click();});addEventListener("resize",fdPlaceAll);
@@ -13388,6 +13394,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.matches&&d.matches("details.cart"))ui.cartOpen=d.open;if(d&&d.matches&&d.matches("details.shop")){const S=((ui.pt&&ui.pt.boutiques)||[]).find(x=>x.id===d.getAttribute("data-shopid"));if(S)S.ouvert=d.open;}},true);
 document.addEventListener("change",e=>{
   if(e.target.id==="fd-col"){fdSet("col",e.target.value);return;}
+  if(e.target.id==="fd-open"){try{localStorage.setItem("rdv-fdopen",e.target.checked?"1":"0");}catch(e2){}const st=document.getElementById("fd-open-st");if(st)st.textContent="";return;}
   if(e.target.id==="fd-pref"){try{localStorage.setItem("rdv-dice3d",e.target.value);}catch(e2){}DICE3D_FAIL=false;render();return;}
   if(e.target.id==="fd-lowmem"){try{if(e.target.checked)localStorage.setItem("rdv-lowmem","1");else localStorage.removeItem("rdv-lowmem");}catch(e2){}location.reload();return;}
   if(e.target.id==="fd-who"){fdSet("who",e.target.value);return;}
