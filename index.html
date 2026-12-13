@@ -812,7 +812,12 @@ a.lchip:hover,a.lchip:focus-visible{background:#2a2219;color:var(--parch)}
 .dossier h2{font-family:var(--display)}
 .dmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
 .dmcard{background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:12px 14px}
-.qplist,.fdwrap{max-width:900px;margin:0 auto}
+.qplist,.fdwrap{max-width:1200px;margin:0 auto}
+.fdgrid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:900px){.fdgrid{grid-template-columns:1fr 300px}.fdside{max-height:min(56vh,520px);overflow:auto;margin-top:10px}}
+.fdside .fdh{margin-top:0}
+.diceov .droll.old{opacity:.5;transform:scale(.8);transform-origin:center}
+.dbans .dban:not(:last-child){opacity:.55;transform:scale(.85)}
 .fdopts{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
 .fdopts label{display:flex;gap:6px;align-items:center}
 .fdtray{height:min(56vh,520px);min-height:300px;margin:10px 0;border-radius:12px;border:2px solid #6b4a24;background:radial-gradient(ellipse at 50% 40%,#2f5a3a 0%,#1d3a26 70%,#142a1b 100%);box-shadow:inset 0 0 40px rgba(0,0,0,.55)}
@@ -10828,9 +10833,18 @@ let ecLast=0;
 // Sur un appareil lent, une image de carte peut prendre 100 ms et plus : on saute alors des images pour laisser au moins autant de temps libre
 // au reste (clics, envois vers la télé et les joueurs, réception des changements). La carte s'anime un peu moins vite, mais l'appli répond.
 let ecSkipTo=0;
-function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(150,Math.min(1500,cost*3)):cost>30?ts+Math.min(1500,cost):0;}}}
+// Le brouillard flouté est préparé une fois (quand le brouillard change, ou quand le zoom change de palier) au lieu d'être flouté à chaque image : même rendu, beaucoup moins de calcul
+function ecFogBlur(r,c,s){const sc=Math.min(Math.pow(2,Math.round(Math.log2(Math.max(0.5,s))*4)/4),1600/Math.max(c.w,c.h)),k=r.fogKey+"|"+sc.toFixed(3);if(r.fogB&&r.fogBK===k)return r.fogB;
+  const W=Math.max(1,Math.round(c.w*sc)),H=Math.max(1,Math.round(c.h*sc)),cv=r.fogB||document.createElement("canvas");cv.width=W;cv.height=H;const q=cv.getContext("2d");q.clearRect(0,0,W,H);q.imageSmoothingEnabled=true;q.filter="blur("+Math.max(1,sc*0.12).toFixed(1)+"px)";q.drawImage(r.fog,0,0,W,H);q.filter="none";r.fogB=cv;r.fogBK=k;return cv;}
+// Au repos (personne ne touche l'écran depuis 2 s), la carte vivante s'anime à 30 images/s au lieu de 60 : l'œil ne voit pas la différence sur des flammes ou des passants,
+// mais l'appareil travaille deux fois moins. Dès qu'on touche, glisse ou zoome, elle repasse à 60.
+let EC_INPUT=0,ecLastDraw=0;["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{EC_INPUT=performance.now();},{passive:true,capture:true}));
+function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;if(performance.now()-EC_INPUT>2000&&ts-ecLastDraw<30)return;ecLastDraw=ts;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(150,Math.min(1500,cost*3)):cost>30?ts+Math.min(1500,cost):0;}}}
 function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts;const t=ts/1000;
-  Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){delete ecRenderers[id];return;}if(r.st&&r.st.carte){r.blank=false;try{ecDraw(r,t,dt);}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}}});
+  Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){delete ecRenderers[id];return;}
+    // carte hors de l'écran (le DM a fait défiler la page jusqu'au journal) : on garde la dernière image, sans la redessiner
+    {const b=r.cv.getBoundingClientRect();if(b.width<2||b.height<2||b.bottom<0||b.top>innerHeight||b.right<0||b.left>innerWidth)return;}
+    if(r.st&&r.st.carte){r.blank=false;try{ecDraw(r,t,dt);}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}}});
   if(!Object.keys(ecRenderers).length){cancelAnimationFrame(ecRaf);ecRaf=0;}}
 function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),pl=r.mode==="joueur",tv=r.mode==="tv"||pl||(r.mode==="dm"&&!!ui.ecPv);
   // au plus 2 pixels réels par pixel CSS : sur un téléphone (×3), la carte vivante redessinait 2,25 fois plus de pixels à chaque image pour une différence invisible
@@ -10872,7 +10886,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
       ecPaxSprite(x,PX,PY,s,o,TT);if(gg){const T=x.getTransform(),A=x.globalAlpha;bubTop(x,PX,PY,()=>{x.save();x.setTransform(T);x.globalAlpha=A;ecPaxReact(x,gg,s,o,TT,0,0);x.restore();});}x.restore();return;}});}
   // personnages et meubles devant eux, triés par profondeur, AVANT l'éclairage et le brouillard (même lumière pour tous)
   v34Occlude(x,c.type==="bureau"&&!st.combat?ecGenGeo(c):null,s);PPL_REC=null;EC_CALME=false;
-  x.imageSmoothingEnabled=true;x.save();x.filter="blur("+Math.max(1,Math.round(s*0.12))+"px)";x.drawImage(r.fog,0,0,c.w*s,c.h*s);x.restore();
+  x.imageSmoothingEnabled=true;x.drawImage(ecFogBlur(r,c,s),0,0,c.w*s,c.h*s);
   // Ce qui luit (champignons, cristaux, œufs) se voit dans le noir, sans éclairer autour
   if(EC_GEN[c.type]&&EC_GEN[c.type].glow&&r.V&&r.V.dark>0.3){const vz=(st.fog&&st.fog.vu)||"";x.save();x.globalCompositeOperation="lighter";EC_GEN[c.type].glow(x,ecGenGeo(c),s,t,(X,Y)=>vz[Math.floor(Y)*c.w+Math.floor(X)]!=="2");x.restore();}
   // Lueurs chaudes des lumières
@@ -11379,7 +11393,9 @@ function diceCss(){if(document.getElementById("dice-css"))return;const st=docume
   ".dicebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dicebar input{width:9em}.dicebar .dq{min-width:2.6em;padding-inline:6px}";document.head.appendChild(st);}
 // Les dés restent sur la carte jusqu'à « Enlever les dés » (on peut lancer 2d6, puis 1d4… et tout garder sous les yeux) ; les 5 derniers jets au plus.
 const DICE_KEEP=5,DICE2D_HOST={};
-function dice3dOk(R){try{if(ecLowMem())return false;if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+// Dés 3D « légers » (tablettes, appareils de 4 Go) : sans ombres portées et avec une physique un peu plus simple ; les dés roulent pareil
+function dice3dLite(){try{return (navigator.deviceMemory||8)<=4||!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);}catch(e){return true;}}
+function dice3dOk(R){try{try{if(localStorage.getItem("rdv-lowmem")==="1")return false;}catch(e){}if((navigator.deviceMemory||8)<4)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
 let DICE3D_MOD=null,DICE3D_FAIL=false;const DICE3D_HOST={};
 function dice3dLoad(){if(!DICE3D_MOD)DICE3D_MOD=import("https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js").then(m=>m.default||m.DiceBox);return DICE3D_MOD;}
 // Les dés sont posés par-dessus la carte dans une couche à part (attachée à la page, pas à la carte) : l'écran du DM se redessine souvent et les effaçait
@@ -11389,12 +11405,16 @@ function dicePlace(el,cv){const b=diceRect(cv);el.style.left=b.left+"px";el.styl
 function diceBanTxt(R){return esc(R.n)+' · '+esc(R.f)+' → '+(R.d.length>1||R.m?esc(R.d.join(" + ")+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):""))+' = ':'')+'<span class="tot">'+R.tot+'</span>';}
 // Bandeaux des résultats (3D) : empilés en bas de la carte, les plus récents en dessous
 function diceBanner(cv,R){const key=(cv.id||"cv")+"|ban";let H=DICE2D_HOST[key];if(!H||!H.isConnected){H=DICE2D_HOST[key]=diceHost(cv);H.innerHTML='<div class="diceov"><div class="dbans"></div></div>';}dicePlace(H,cv);
-  const L=H.querySelector(".dbans"),b=document.createElement("div");b.className="dban on";b.style.setProperty("--dc",R.c||"#d8b45e");b.innerHTML=diceBanTxt(R);L.appendChild(b);while(L.children.length>DICE_KEEP)L.firstChild.remove();}
-async function dice3dShow(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
+  const L=H.querySelector(".dbans"),b=document.createElement("div");b.className="dban on";b.style.setProperty("--dc",R.c||"#d8b45e");b.innerHTML=diceBanTxt(R);L.appendChild(b);while(L.children.length>2)L.firstChild.remove();}
+// Un seul lancer 3D à la fois par tapis : un nouveau lancer attend que les dés précédents se posent (avant, il figeait leur mouvement sans lancer les nouveaux)
+const DICE3D_Q={};
+function dice3dShow(cv,R){const key=cv.id||"cv",p=(DICE3D_Q[key]||Promise.resolve()).catch(()=>{}).then(()=>dice3dShow1(cv,R));DICE3D_Q[key]=p;return p;}
+async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){try{B.box.renderer&&B.box.renderer.dispose();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
-    const box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
+    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
+    if(lite){try{box.world.solver.iterations=8;}catch(e){}}
     B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
   dicePlace(B.host,cv);const dt=diceDt(R),T=[],V=[];
   // d100 = deux dés de 10 : celui des dizaines (00, 10… 90 ; « 00 » vaut 100 pour la librairie) et celui des unités (« 0 » vaut 10) ; 96 → 90 + 6, 100 → 00 + 0
@@ -11413,7 +11433,7 @@ function dice2dShow(cv,R){if(!cv||!R||!R.d)return;diceCss();const key=(cv.id||"c
   R.d.forEach((v,i)=>{if(dt0[i]===100){const d=Math.floor(v/10)%10,u=v%10;dt.push("10t",10);fin.push(d===0?"00":String(d*10),String(u));}else{dt.push(dt0[i]);fin.push(String(v));}});
   const rnd=t=>t==="10t"?(diceRand(10)%10===0?"00":String((diceRand(10)%10)*10)):t===10?String(diceRand(10)%10):diceRand(t);
   const ds=Math.max(34,Math.min(72,Math.round(H.clientWidth/(dt.length>6?18:13)))),row=document.createElement("div");row.className="droll";row.setAttribute("role","status");row.setAttribute("aria-live","polite");
-  row.innerHTML='<div class="drow">'+dt.map((t,i)=>'<div class="die d'+(t==="10t"?10:t)+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>DICE_KEEP)ov.firstChild.remove();
+  row.innerHTML='<div class="drow">'+dt.map((t,i)=>'<div class="die d'+(t==="10t"?10:t)+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>3)ov.firstChild.remove();[...ov.children].forEach((c,i,a)=>{c.classList.toggle("old",i<a.length-1);});
   const D=[...row.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach((el,i)=>{el.textContent=rnd(dt[i]);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=fin[i];el.classList.add("done");});
     const b=row.querySelector(".dban");b.innerHTML=diceBanTxt(R);b.classList.add("on");}},70);}
 // Jets reçus avec l'état de la carte (télé, joueurs à distance) : chacun n'est montré qu'une fois, et seulement s'il est récent
@@ -11432,14 +11452,14 @@ function freeDiceView(){diceCss();const mc=user?myChars():[],who=fdWho(),col=fdG
   let h='<section class="fdwrap" aria-label="Table de dés"><p class="desc">Lance des dés quand tu veux, hors partie : pour une fiche, un test entre deux sessions, ou juste pour le plaisir. Ces lancers restent sur ton appareil, personne d\'autre ne les voit.</p>';
   h+='<div class="fdopts">'+(mc.length>1?'<label>Personnage <select id="fd-who">'+mc.map(a=>'<option value="'+esc(a.id)+'"'+(who&&who.id===a.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'')+
     '<label>Couleur des dés <select id="fd-col">'+FD_COLS.map(c=>'<option value="'+c[0]+'"'+(c[0]===col?' selected':'')+'>'+c[1]+'</option>').join("")+'</select></label></div>';
-  h+=diceBar("fd")+'<div id="fd-tray" class="fdtray" aria-hidden="true"></div><h3 class="fdh">Derniers lancers</h3><div id="fd-hist">'+fdHistHtml()+'</div></section>';
+  h+=diceBar("fd")+'<div class="fdgrid"><div id="fd-tray" class="fdtray" aria-hidden="true"></div><aside class="fdside" aria-label="Historique des lancers"><h3 class="fdh">Historique</h3><div id="fd-hist">'+fdHistHtml()+'</div></aside></div></section>';
   setTimeout(fdPlaceAll,0);return h;}
 function fdHosts(){const L=[];Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf("fd-tray|")===0&&DICE2D_HOST[k])L.push(DICE2D_HOST[k]);});const B=DICE3D_HOST["fd-tray"];if(B&&B.host)L.push(B.host);return L;}
 function fdPlaceAll(){const t=document.getElementById("fd-tray");if(!t)return;fdHosts().forEach(el=>{if(el.isConnected&&el.style.display!=="none")dicePlace(el,t);});}
 function fdHide(){fdHosts().forEach(el=>{el.style.display="none";});}
 function fdRoll(){const el=document.getElementById("fd-f"),t=document.getElementById("fd-tray");if(!el||!t)return;const who=fdWho(),R=diceRoll(el.value,who?who.nom:((user&&user.displayName)||"Moi"),fdGet("col","#d8b45e"));
   if(!R){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);return;}
-  diceRead("fd");fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);ui.fdHist=(ui.fdHist||[]).concat([R]).slice(-12);const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();}
+  diceRead("fd");fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);ui.fdHist=(ui.fdHist||[]).concat([R]).slice(-40);const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();}
 addEventListener("scroll",fdPlaceAll,{passive:true});
 // Entrée dans une formule de dés = Lancer
 addEventListener("keydown",e=>{if(e.key!=="Enter")return;const m=/^(fd|tb-dice|pt-ec-dice)-f$/.exec((e.target&&e.target.id)||"");if(!m)return;e.preventDefault();const b=document.querySelector('[data-a="'+m[1]+'-go"]');if(b)b.click();});addEventListener("resize",fdPlaceAll);
