@@ -3592,6 +3592,34 @@ function statusPill(){
   if(net.state==="connexion")return '<span class="pill" role="status">● Connexion…</span>';
   return '<span class="pill good" role="status">● En direct</span>';
 }
+// Mise à jour de la page « au plus juste » : au lieu de tout jeter et tout reconstruire à chaque changement (images re-décodées, mise en page refaite en entier),
+// on compare la nouvelle page à l'ancienne et on ne touche qu'à ce qui a changé. Même résultat qu'avant, beaucoup moins de travail pour l'appareil.
+// Secours : en cas d'erreur, ou si « rdv-nomorph » vaut 1 sur l'appareil, on revient à l'ancienne méthode.
+function domMorph(root,html){let off=false;try{off=localStorage.getItem("rdv-nomorph")==="1";}catch(e){}
+  if(off){root.innerHTML=html;return;}
+  try{const t=document.createElement("template");t.innerHTML=html;dmChildren(root,t.content);}catch(e){console.error("domMorph",e);root.innerHTML=html;}}
+function dmSame(x,y){if(x.nodeType!==y.nodeType)return false;if(x.nodeType!==1)return true;return x.tagName===y.tagName&&(x.id||"")===(y.id||"");}
+function dmChildren(a,b){let ac=a.firstChild,bc=b.firstChild;
+  while(bc){const nb=bc.nextSibling;
+    if(!ac){a.appendChild(bc);bc=nb;continue;}
+    if(dmSame(ac,bc)){dmNode(ac,bc);ac=ac.nextSibling;bc=nb;continue;}
+    // un élément avec un identifiant qui a juste changé de place : on le déplace au lieu de le recréer
+    if(bc.nodeType===1&&bc.id){let m=null;for(let n=ac.nextSibling;n;n=n.nextSibling){if(n.nodeType===1&&n.id===bc.id&&n.tagName===bc.tagName){m=n;break;}}if(m){a.insertBefore(m,ac);dmNode(m,bc);bc=nb;continue;}}
+    a.insertBefore(bc,ac);bc=nb;}
+  while(ac){const n=ac.nextSibling;a.removeChild(ac);ac=n;}}
+const DM_CV_ATTR=["class","title","role","tabindex","aria-label","aria-hidden","aria-describedby"];
+function dmNode(x,y){if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;return;}
+  const tg=x.tagName;
+  // toile : on garde son dessin, sa taille et ses marqueurs (écouteurs déjà branchés) ; on ne met à jour que l'étiquette et la classe
+  if(tg==="CANVAS"){DM_CV_ATTR.forEach(k=>{const v=y.getAttribute(k);if(v==null){if(x.hasAttribute(k))x.removeAttribute(k);}else if(x.getAttribute(k)!==v)x.setAttribute(k,v);});return;}
+  const ya=y.attributes;for(let i=0;i<ya.length;i++){const at=ya[i];if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);}
+  for(let i=x.attributes.length-1;i>=0;i--){const n=x.attributes[i].name;if(!y.hasAttribute(n))x.removeAttribute(n);}
+  if(tg==="TEXTAREA"){const v=y.value;if(x.value!==v)x.value=v;return;}
+  dmChildren(x,y);
+  // champs : même état qu'une page neuve (valeur, case cochée, option choisie), sans toucher au curseur si rien ne change
+  if(tg==="INPUT"){const ty=(x.type||"").toLowerCase();if(ty==="checkbox"||ty==="radio"){const c=y.hasAttribute("checked");if(x.checked!==c)x.checked=c;}else if(ty!=="file"){const v=y.getAttribute("value")||"";if(x.value!==v)x.value=v;}}
+  else if(tg==="SELECT"){const o=[...x.options],i=o.findIndex(op=>op.hasAttribute("selected")),k=i>=0?i:(x.multiple?-1:0);if(!x.multiple&&k>=0&&x.selectedIndex!==k)x.selectedIndex=k;}
+  else if(tg==="DETAILS"){const op=y.hasAttribute("open");if(x.open!==op)x.open=op;}}
 function render(){
   if(isAdmin&&butins.length)lootDeliver();
   qlSync();
@@ -3723,7 +3751,7 @@ function render(){
   // la page ne saute plus : on garde la position de défilement d'un rendu à l'autre sur la même page (la carte est retirée APRÈS avoir noté la position)
   const scY=window.scrollY,scKey=ui.office+"|"+(ui.ptTab||"")+"|"+(ui.dmTab||""),scSame=render.scKey===scKey;render.scKey=scKey;const inSc=[...document.querySelectorAll(".ptpanel")].map(e=>e.scrollTop);
   if(keepCv)keepCv.remove();
-  app.innerHTML=h+'</div>';
+  domMorph(app,h+'</div>');
   if(keepCv){const nv=document.getElementById("ec-dm");if(nv){keepCv.className=nv.className;["aria-label","title","role","tabindex"].forEach(k=>{const v=nv.getAttribute(k);if(v==null)keepCv.removeAttribute(k);else keepCv.setAttribute(k,v);});nv.replaceWith(keepCv);}}
   {Object.keys(ptKeep).forEach(k=>{const el=document.getElementById(k);if(el)el.value=ptKeep[k];});
     if(ptFoc){const el=document.getElementById(ptFoc);if(el){el.focus({preventScroll:true});try{if(ptSel&&ptSel[0]!=null)el.setSelectionRange(ptSel[0],ptSel[1]);}catch(e){}}}}
