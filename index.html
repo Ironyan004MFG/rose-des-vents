@@ -12132,7 +12132,7 @@ function ptMonAtks(c){const m=ptMonOfC(c);if(!m)return [];const L=[];String(m.ac
 function ptAutoOn(){try{return localStorage.getItem("rdv-ptauto")!=="0";}catch(e){return true;}}
 function ptAutoBox(){const on=ptAutoOn();return '<label class="ptchk ptauto" title="Les attaques lancées aux dés virtuels appliquent les dégâts et se concluent toutes seules"><input type="checkbox" data-a="pt-auto"'+(on?' checked':'')+'><span>⚡ Automatique</span></label>';}
 const PT_AUTO_FAKE={getAttribute:()=>""},ptAutoSeen=new Set();
-function ptAutoDone(A){setTimeout(()=>{if(ui.ptA!==A||!A.res)return;partyAction("pt-atkdone",A.from,PT_AUTO_FAKE,null).catch(e=>console.error(e));},1600);}
+function ptAutoDone(A){setTimeout(()=>{if(ui.ptA!==A||!A.res)return;partyAction("pt-atkdone",A.from,PT_AUTO_FAKE,null).catch(e=>console.error(e));},4000);}
 function ptActAuto(){if(!ptAutoOn()||!isAdmin||!ui.pt||ui.ptA)return;const P=ui.pt;if(!P.combat||P.combat.phase!=="combat")return;
   for(const c of (P.liste||[])){const A=ptActOf(c);if(!A||!A.tgt||!A.hit||ptAutoSeen.has(A.id))continue;const t=ptC(A.tgt.cid);if(!t||t.cid===c.cid)continue;const sg=ptAtkSug(A,t);if(!sg)continue;
     if((sg==="hit"||sg==="crit")&&(A.hf||A.phys)&&!A.dmg)continue;ptAutoSeen.add(A.id);
