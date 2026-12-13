@@ -3362,7 +3362,11 @@ function onSnapW(ref,opt,cb,er){const l=rdLbl(ref);let first=true;const f=snap=>
 let RDLOG=[];try{const o=JSON.parse(localStorage.getItem("rdv-log")||"[]");if(Array.isArray(o))RDLOG=o.slice(-30);}catch(e){}let rdHop=[],rdLoopT=0;
 function rdLog(t){const d=new Date(),h=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+":"+String(d.getSeconds()).padStart(2,"0")+"."+String(d.getMilliseconds()).padStart(3,"0");RDLOG.push((h+" "+String(t)).slice(0,160));if(RDLOG.length>30)RDLOG.shift();rdDirty=true;try{localStorage.setItem("rdv-log",JSON.stringify(RDLOG));}catch(e){}}
 rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory||"?")+" Go"+((()=>{try{return ecLowMem()?" (carte basse définition)":"";}catch(e){return "";}})())+" · écran "+innerWidth+"x"+innerHeight+" ×"+(window.devicePixelRatio||1)+" · cache "+(RDV_GAME?"mémoire":"partagé"));
-document.addEventListener("contextlost",e=>{rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));try{localStorage.setItem("rdv-lowmem","1");}catch(x){}},true);
+// Un canevas perdu (veille, changement de carte graphique, onglet en arrière-plan) n'est pas un manque de mémoire :
+// avant, ça mettait l'appareil en « mémoire faible » pour toujours (dés 2D, carte à 6 images/s). Maintenant, seulement pour cet onglet.
+document.addEventListener("contextlost",e=>{rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));try{sessionStorage.setItem("rdv-lowmem-s","1");}catch(x){}},true);
+// Ménage : le réglage « mémoire faible » mis tout seul par l'ancienne version est retiré ; seul celui choisi à la main reste.
+try{if(localStorage.getItem("rdv-lowmem")==="1"&&localStorage.getItem("rdv-lowmem-manuel")!=="1"){localStorage.removeItem("rdv-lowmem");}}catch(e){}
 function rdRoute(a,b){rdLog("page "+(a||"accueil")+" → "+(b||"accueil")+" ("+(location.hash||"#")+")");const n=Date.now();rdHop=rdHop.filter(x=>n-x<4000);rdHop.push(n);if(rdHop.length>=5&&n-rdLoopT>20000){rdLoopT=n;rdLog("⚠ boucle de pages détectée");setTimeout(rdPush,500);}}
 window.addEventListener("error",e=>{rdLog("erreur "+(e.message||"")+" @"+(e.lineno||"?"));});
 window.addEventListener("unhandledrejection",e=>{rdLog("promesse "+String((e.reason&&(e.reason.code||e.reason.message))||e.reason||"").slice(0,120));});
@@ -10916,7 +10920,7 @@ function ecFogCanvas(st,V,forDm){const c=st.carte,W=c.w,H=c.h,cv=document.create
 // Un rendu = un canvas + son état ; la boucle anime tous les rendus présents dans la page.
 // Appareils à peu de mémoire (tablette de 4 Go : la carte faisait planter l'onglet, qui se rechargeait en boucle) : carte dessinée en plus basse définition.
 // Activé d'office sous 4 Go, ou dès qu'un canevas de carte est perdu (le réglage reste sur l'appareil).
-function ecLowMem(){try{if(localStorage.getItem("rdv-lowmem")==="1")return true;}catch(e){}return (navigator.deviceMemory||8)<=4;}
+function ecLowMem(){try{if(localStorage.getItem("rdv-lowmem")==="1"||sessionStorage.getItem("rdv-lowmem-s")==="1")return true;}catch(e){}return (navigator.deviceMemory||8)<=4;}
 function ecBind(id,mode){sprGo();const cv=document.getElementById(id);if(!cv){delete ecRenderers[id];return null;}let r=ecRenderers[id];if(!r||r.cv!==cv){r=ecRenderers[id]={cv,mode,key:"",A:null,st:null,stat:null,img:null,fog:null,fogKey:""};}if(!ecRaf)ecRaf=requestAnimationFrame(ecLoop);return r;}
 function ecSet(r,st){r.st=st;try{diceFromState(r,st);}catch(e){console.error(e);}}
 // Partie visible de la carte (en cases) pour le rendu en cours : on ne dessine pas les arbres hors de l'écran (la télé et les téléphones n'en montrent qu'un morceau)
@@ -10931,7 +10935,7 @@ function ecFogBlur(r,c,s){const sc=Math.min(Math.pow(2,Math.round(Math.log2(Math
 // Au repos (personne ne touche l'écran depuis 2 s), sur les appareils modestes seulement (tablette, téléphone, 4 Go), la carte vivante s'anime à 30 images/s au lieu de 60 : l'œil ne voit pas la différence sur des flammes ou des passants,
 // mais l'appareil travaille deux fois moins. Dès qu'on touche, glisse ou zoome, elle repasse à 60.
 let EC_INPUT=0,ecLastDraw=0;["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{EC_INPUT=performance.now();},{passive:true,capture:true}));
-function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;if(ecLiteDev()&&performance.now()-EC_INPUT>2000&&ts-ecLastDraw<30)return;ecLastDraw=ts;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(150,Math.min(1500,cost*3)):cost>30?ts+Math.min(1500,cost):0;}}}
+function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;if(ecLiteDev()&&performance.now()-EC_INPUT>2000&&ts-ecLastDraw<30)return;ecLastDraw=ts;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(33,Math.min(1500,cost*2)):cost>30?ts+Math.min(1500,cost):0;}}}
 function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts;const t=ts/1000;
   Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){delete ecRenderers[id];return;}
     // carte hors de l'écran (le DM a fait défiler la page jusqu'au journal) : on garde la dernière image, sans la redessiner
@@ -13415,7 +13419,7 @@ document.addEventListener("change",e=>{
   if(e.target.id==="fd-col"){fdSet("col",e.target.value);return;}
   if(e.target.id==="fd-open"){try{localStorage.setItem("rdv-fdopen",e.target.checked?"1":"0");}catch(e2){}const st=document.getElementById("fd-open-st");if(st)st.textContent="";return;}
   if(e.target.id==="fd-pref"){try{localStorage.setItem("rdv-dice3d",e.target.value);}catch(e2){}DICE3D_FAIL=false;render();return;}
-  if(e.target.id==="fd-lowmem"){try{if(e.target.checked)localStorage.setItem("rdv-lowmem","1");else localStorage.removeItem("rdv-lowmem");}catch(e2){}location.reload();return;}
+  if(e.target.id==="fd-lowmem"){try{if(e.target.checked){localStorage.setItem("rdv-lowmem","1");localStorage.setItem("rdv-lowmem-manuel","1");}else{localStorage.removeItem("rdv-lowmem");localStorage.removeItem("rdv-lowmem-manuel");sessionStorage.removeItem("rdv-lowmem-s");}}catch(e2){}location.reload();return;}
   if(e.target.id==="fd-who"){fdSet("who",e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-rev")!=null){const k=e.target.getAttribute("data-rev");ui.revOff=ui.revOff||{};ui.revOn=ui.revOn||{};if(e.target.getAttribute("data-vu")==="1")ui.revOff[k]=!e.target.checked;else ui.revOn[k]=e.target.checked;return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-fsimg")!=null){const i=+e.target.getAttribute("data-fsimg"),aid=e.target.getAttribute("data-aid"),f=e.target.files&&e.target.files[0];if(!f||!ui.feu)return;feuRead();const x=((ui.feu.formes||{}).liste||[])[i];if(!x)return;if(!x.id)x.id=ptUid();const fid=String(x.id).slice(0,20);
