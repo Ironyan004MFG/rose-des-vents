@@ -11393,7 +11393,7 @@ function ptSaveBonus(t,car){if(!t||!car)return null;if(t.kind==="pj"){const v=pt
 function ptActOf(c){if(!c||!((c.kind==="pj"&&c.ref)||c.inv))return null;const P=ui.pt;for(const u of Object.keys(ptActs)){const A=(ptActs[u]||{}).act;if(A&&!A.done&&(c.inv?A.cid===c.cid:(A.a===c.ref&&!A.inv))&&A.k!=="fin"&&P.combat&&A.r>=((P.round||1)-1))return Object.assign({},A,{uid:u});}return null;}
 function ptActCard(c){const A=ptActOf(c);if(!A)return "";const S=(ui.ptAS&&ui.ptAS.id===A.id)?ui.ptAS:null,isAtk=(A.k==="atk"||A.k==="catk")||(A.k==="sort"&&A.jet==="att"),isSav=!!(A.dd&&A.car),eff=A.eff?(A.eff==="txt"?A.efx:(PT_COND[A.eff]||[])[1]):"";
   const tg=A.tgt&&ptC(A.tgt.cid),sg=tg?ptAtkSug(A,tg):null;let h='<div class="ptjact"><div class="ptacth">📣 <strong>'+esc(c.nom)+'</strong> : '+esc(A.n)+(A.f?' <span class="desc">'+esc(A.f)+'</span>':'')+'</div>'+(A.tgt?'<div class="desc">🎯 Cible : <strong>'+esc(tg?tg.nom:A.tgt.n)+'</strong>'+(tg&&A.hit?' · '+A.hit.tot+' contre CA '+esc(tg.ca===""?"?":tg.ca)+(sg?' → <strong>'+esc((PT_RES.find(r=>r[0]===sg)||[])[1]||"")+'</strong>':''):'')+'</div>':'')+(A.hit||A.dmg?'<div class="desc">'+tbRollTxt(A)+'</div>':'')+(eff?'<div class="ptacteff"><span class="ccat">Effet : '+esc(eff)+(A.dur?' · '+A.dur+' rounds':'')+(A.conc?' · concentration':'')+'</span></div>':'');
-  if(isAtk)return h+'<div class="ptbtns"><button class="btn gold sm" data-a="pt-actatk" data-id="'+c.cid+'" data-v="'+esc(A.id)+'">🎯 Choisir la cible</button><button class="btn ghost sm" data-a="pt-actok" data-id="'+c.cid+'" data-v="'+esc(A.id)+'">Conclure sans cible</button></div></div>';
+  if(isAtk)return h+(A.tgt&&A.hit?ptAutoBox():'')+'<div class="ptbtns"><button class="btn gold sm" data-a="pt-actatk" data-id="'+c.cid+'" data-v="'+esc(A.id)+'">🎯 Choisir la cible</button><button class="btn ghost sm" data-a="pt-actok" data-id="'+c.cid+'" data-v="'+esc(A.id)+'">Conclure sans cible</button></div></div>';
   if(isSav||(A.k==="sort"&&eff)){const me=ptCamp(c),others=ptOrder().filter(x=>x.cid!==c.cid&&(x.pv>0||x.kind==="pj")).sort((x,y)=>(ptCamp(x)===me)-(ptCamp(y)===me)),T=(S&&S.t)||{};
     h+='<p class="desc">'+(isSav?'Chaque cible fait une sauvegarde de <strong>'+esc(CAR_L[A.car]||"")+'</strong> contre <strong>DD '+esc(A.dd)+'</strong>. ':'')+'Choisis les cibles'+(isSav?', puis réussi ou échoué':'')+'.</p><div class="pttgt">'+others.map(x=>{const on=T[x.cid]!==undefined,sb=isSav?ptSaveBonus(x,A.car):null;
       return '<div class="ptsav'+(on?' on':'')+'"><button class="ptadd tgt'+(on?' on':'')+'" data-a="pt-actt" data-id="'+c.cid+'" data-v="'+x.cid+'" aria-pressed="'+on+'">'+esc(x.nom)+(ptCamp(x)===me?' <span class="desc">(allié)</span>':'')+(isSav?' <span class="desc">'+esc(CAR_L[A.car].slice(0,3))+' '+(sb==null?'?':feuSg(sb))+'</span>':'')+'</button>'+
@@ -11567,7 +11567,7 @@ function diceRead(pre){const el=document.getElementById(pre+"-f"),f=el?el.value:
 function diceKeep(el){const m=/^(pt-ec-dice|tb-dice|fd)-f$/.exec(el&&el.id||"");if(!m)return false;ui.diceSel=ui.diceSel||{};ui.diceSel[m[1]]={f:el.value};return true;}
 let ptActQ=null,ptActUnsub=null,ptActs={},ptDesUnsub=null;
 function ptActListen(qid){if(!isAdmin||ui.ptInfoOnly||ptActQ===qid)return;if(ptActUnsub){try{ptActUnsub();}catch(e){}}ptActQ=qid;ptActs={};
-  const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();render();},e=>console.error(e));ptActUnsub=un;
+  const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();ptActAuto();render();},e=>console.error(e));ptActUnsub=un;
   if(ptDesUnsub){try{ptDesUnsub();}catch(e){}}ptDesUnsub=onSnap(collection(db,"table",qid,"des"),snap=>{snap.docs.forEach(d=>{const R=(d.data()||{}).r;if(!R||!R.id||!Array.isArray(R.d))return;const k="in|"+R.id;if(DICE_SEEN.has(k))return;DICE_SEEN.add(k);if(Math.abs(Date.now()-(+R.ms||0))>45000)return;diceDmAdd(R);});},e=>console.error(e));}
 function ptIniPend(P){const D=P&&P.initDem;if(!D||!P.combat)return [];return (D.l||[]).filter(x=>{const c=P.liste.find(y=>y.kind==="pj"&&y.ref===x.a);return c&&(c.init===""||c.init==null);});}
 function ptIniApply(){const P=ui.pt,D=P&&P.initDem;if(!D||!P.combat||P.id!==ptActQ)return false;let ch=false;
@@ -12098,6 +12098,15 @@ function ptMonOfC(t){if(!t)return null;if(t.kind==="monstre")return monstres.fin
 function ptMonAtks(c){const m=ptMonOfC(c);if(!m)return [];const L=[];String(m.actions||"").replace(/\r/g,"").split(/\n\s*\n|(?=\*\*[^*]+\.\*\*)/).forEach(b=>{const n=(b.match(/^\s*\*\*([^*]+?)\.?\*\*/)||[])[1];if(!n)return;
     const t=b.replace(/\*/g,""),hm=t.match(/(?:Jet d'attaque[^:]*|Corps à corps|À distance|Attack Roll|Melee[^:]*|Ranged[^:]*)\s*:\s*([+−-]\s*\d+)/i);if(!hm)return;
     const dm=t.match(/(?:Touché|Hit)\s*:\s*([^.]*)/i),D=dm?tbDmgF(dm[1]):null;L.push({n:n.trim().slice(0,40),hb:+hm[1].replace(/[−\s]/g,x=>x==="−"?"-":""),hf:D&&D.f?D.f:"",fl:D&&D.flat!=null?D.flat:null});});return L;}
+// Mode automatique : une attaque lancée aux dés virtuels s'applique et se conclut toute seule
+function ptAutoOn(){try{return localStorage.getItem("rdv-ptauto")!=="0";}catch(e){return true;}}
+function ptAutoBox(){const on=ptAutoOn();return '<label class="ptchk ptauto" title="Les attaques lancées aux dés virtuels appliquent les dégâts et se concluent toutes seules"><input type="checkbox" data-a="pt-auto"'+(on?' checked':'')+'><span>⚡ Automatique</span></label>';}
+const PT_AUTO_FAKE={getAttribute:()=>""},ptAutoSeen=new Set();
+function ptAutoDone(A){setTimeout(()=>{if(ui.ptA!==A||!A.res)return;partyAction("pt-atkdone",A.from,PT_AUTO_FAKE,null).catch(e=>console.error(e));},1600);}
+function ptActAuto(){if(!ptAutoOn()||!isAdmin||!ui.pt||ui.ptA)return;const P=ui.pt;if(!P.combat||P.combat.phase!=="combat")return;
+  for(const c of (P.liste||[])){const A=ptActOf(c);if(!A||!A.tgt||!A.hit||ptAutoSeen.has(A.id))continue;const t=ptC(A.tgt.cid);if(!t||t.cid===c.cid)continue;const sg=ptAtkSug(A,t);if(!sg)continue;
+    if((sg==="hit"||sg==="crit")&&A.hf&&!A.dmg)continue;ptAutoSeen.add(A.id);
+    const X={from:c.cid,to:t.cid,res:sg,dmg:0,act:A};if((sg==="hit"||sg==="crit")&&A.dmg)X.dmg=Math.max(0,+A.dmg.tot||0);ui.ptAtkOpen=c.cid;ui.ptA=X;ptAutoDone(X);return true;}}
 function ptAtkRollTxt(A,t){const X=A&&A.roll;if(!X)return "";const sg=ptAtkSug({hit:X},t);return '<div class="desc">🎲 <strong>'+X.tot+'</strong> pour toucher <span class="desc">(d20 : '+X.nat+')</span>'+(t?' contre CA '+esc(t.ca===""?"?":t.ca):'')+(sg?' → <strong>'+esc((PT_RES.find(r=>r[0]===sg)||[])[1]||"")+'</strong>':'')+(A.rd!=null?' · 💥 <strong>'+A.rd+'</strong> dégât'+(A.rd>1?'s':''):'')+'</div>';}
 function ptAtkPicker(c){
   const A=ui.ptA&&ui.ptA.from===c.cid?ui.ptA:null;
@@ -12105,7 +12114,7 @@ function ptAtkPicker(c){
   const btn=x=>{const on=A&&A.to===x.cid;let h='<button class="ptadd tgt'+(on?' on':'')+'" data-a="pt-atkto" data-id="'+c.cid+'" data-v="'+x.cid+'"'+(A&&A.res&&!on?' disabled':'')+' aria-pressed="'+(on?'true':'false')+'">'+esc(x.nom)+' <span class="desc">'+x.pv+'/'+(x.pvMax||"?")+' · 🛡 '+esc(x.ca===""?"—":x.ca)+'</span></button>';
     if(on)h+='<div class="atkpanel">'+ptAtkRollTxt(A,x)+(A.res?ptAtkResult(c,x):(!A.roll&&c.kind!=="pj"&&!A.act&&ptMonAtks(c).length?'<div class="atkopts">'+ptMonAtks(c).map((w,i)=>'<button class="atkopt" data-a="pt-atkroll" data-id="'+c.cid+'" data-v="'+i+'">🎲 '+esc(w.n)+' <span class="desc">'+(w.hb>=0?'+':'')+w.hb+(w.hf?' · '+esc(w.hf):w.fl!=null?' · '+w.fl:'')+'</span></button>').join("")+'</div>':'')+'<div class="atkopts">'+PT_RES.map(r=>'<button class="atkopt r-'+r[0]+'" data-a="pt-atkres" data-id="'+c.cid+'" data-v="'+r[0]+'">'+r[1]+'</button>').join("")+'</div><button class="ptadd" data-a="pt-atkun" data-id="'+c.cid+'">Changer de cible</button>')+'</div>';
     return h;};
-  return '<div class="ptpick"><strong>Qui '+esc(c.nom)+' attaque-t-il ?</strong>'+(grp("adv").length?'<div class="pttgt"><span class="ptlbl">Adversaires</span>'+grp("adv").map(btn).join("")+'</div>':'')+(grp("ami").length?'<div class="pttgt"><span class="ptlbl">Ses alliés</span>'+grp("ami").map(btn).join("")+'</div>':'')+(A&&A.res?'':'<button class="ptadd" data-a="pt-atkx">Fermer</button>')+'</div>';
+  return '<div class="ptpick"><strong>Qui '+esc(c.nom)+' attaque-t-il ?</strong> '+ptAutoBox()+(grp("adv").length?'<div class="pttgt"><span class="ptlbl">Adversaires</span>'+grp("adv").map(btn).join("")+'</div>':'')+(grp("ami").length?'<div class="pttgt"><span class="ptlbl">Ses alliés</span>'+grp("ami").map(btn).join("")+'</div>':'')+(A&&A.res?'':'<button class="ptadd" data-a="pt-atkx">Fermer</button>')+'</div>';
 }
 function ptRow(c,hist){
   const P=ui.pt,cur=P.cur===c.cid,dead=c.kind!=="pj"&&c.pv<=0,down=c.kind==="pj"&&c.pv<=0,fight=!!(P.combat&&P.combat.phase==="combat"),camp=ptCamp(c);
@@ -12725,7 +12734,9 @@ async function partyAction(a,id,b,e){
   else if(a==="pt-atkroll"&&c){const A=ui.ptA,t=A&&ptC(A.to),w=ptMonAtks(c)[+v];if(!A||!t||!w||A.res||A.roll)return;
     const R1=diceRoll("1d20"+(w.hb?(w.hb>0?"+":"")+w.hb:""),c.nom,"#ff6b3d");if(!R1)return;R1.f=w.n+" · "+R1.f;diceDmAdd(R1);const nat=R1.d[0];A.roll={tot:R1.tot,nat,crit:nat===20,fum:nat===1};A.res=ptAtkSug({hit:A.roll},t);
     if(A.res==="hit"||A.res==="crit"){if(w.hf){const R2=diceRoll(A.res==="crit"?tbCritF(w.hf):w.hf,c.nom,"#ff6b3d");if(R2){R2.f=(A.res==="crit"?"Dégâts critiques":"Dégâts")+" · "+R2.f;diceDmAdd(R2);A.rd=Math.max(0,R2.tot);}}else if(w.fl!=null)A.rd=w.fl;}
+    if(ptAutoOn()&&A.res){if(A.rd!=null&&(A.res==="hit"||A.res==="crit"))ptAtkSet(A,t,A.rd);ptAutoDone(A);}
     ch=false;}
+  else if(a==="pt-auto"){try{localStorage.setItem("rdv-ptauto",ptAutoOn()?"0":"1");}catch(e2){}if(ptActAuto())render();ch=false;}
   else if(a==="pt-atkback"){if(ui.ptA){ui.ptA.res=null;ui.ptA.dmg=0;delete ui.ptA.roll;delete ui.ptA.rd;}ch=false;}
   else if(a==="pt-atkapply"){const A=ui.ptA,t=A&&ptC(A.to),el=document.getElementById("atk-dmg"),raw=el?String(el.value).trim():"",n=Math.max(0,Math.round(+raw||0));if(!t||raw==="")return;if(el)el.value="";ptAtkSet(A,t,n);}
   else if(a==="pt-atkdone"){const A=ui.ptA,f=A&&ptC(A.from),t=A&&ptC(A.to);if(!f||!t)return;const txt=id2=>{const el=document.getElementById(id2);return el?String(el.value).trim().slice(0,300):"";};
