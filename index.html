@@ -11314,7 +11314,7 @@ function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):
 function tbCompOf(T){const a=aventuriers.find(x=>x.id===T.a),cp=a&&T.cp&&(a.compagnons||[]).find(x=>String(x.id)===String(T.cp));return cp||null;}
 function tbCompAtk(cp){const P=cp&&cp.st?fsParse(cp.st):{sb:{}};return ((P.sb||{}).att||[]).filter(w=>w.n).map(w=>({n:w.n,f:[w.att,w.deg].filter(Boolean).join(" · ")}));}
 function tbCompCaps(cp){const P=cp&&cp.st?fsParse(cp.st):{sb:{}};return fsCapItems((P.sb||{}).cap||"");}
-function ptTourSync(q){const P=ui.pt;if(!isAdmin||ui.ptInfoOnly||!P||P.id!==q.id)return;const T=ptTourNow(P),k=T?T.a+"|"+T.cid+"|"+T.r:"";if(k===ptTourK)return;ptTourK=k;setDoc(doc(db,"table",q.id),{tour:T},{merge:true}).catch(e=>console.error(e));}
+function ptTourSync(q){const P=ui.pt;if(!isAdmin||ui.ptInfoOnly||!P||P.id!==q.id)return;const T=ptTourNow(P),k=T?T.a+"|"+T.cid+"|"+T.r:"";if(k===ptTourK)return;ptTourK=k;setDoc(doc(db,"table",q.id),{tour:T},{mergeFields:["tour"]}).catch(e=>console.error(e));}
 // Joueur : sa fiche joueur (armes, sorts, objets) lue depuis la carte
 let tbFeuA=null,tbFeuUn=null,tbFeuD=null;
 function tbMyAid(qid){const mine=myChars().map(a=>a.id),sg=signupsFor(qid).find(x=>user&&x.uid===user.uid&&x.statut!=="refusee"&&mine.indexOf(x.aventurier)>=0);return sg?sg.aventurier:(mine.length===1?mine[0]:"");}
