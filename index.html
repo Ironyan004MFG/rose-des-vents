@@ -7049,8 +7049,8 @@ function dynSerre(x,g,s,t,dt,A,c){const TT=Date.now()/1000,b=g.box,P=g.pond;{con
   x.save();x.beginPath();x.rect(b.x0*s,b.y0*s,(b.x1-b.x0)*s,(b.y1-b.y0)*s);x.clip();for(let k=0;k<3;k++){const X=b.x0+((TT*0.6+k*9)%(b.x1-b.x0+12))-6;x.fillStyle="rgba(255,255,230,.08)";x.beginPath();x.moveTo(X*s,b.y0*s);x.lineTo((X+3)*s,b.y0*s);x.lineTo((X-3)*s,b.y1*s);x.lineTo((X-6)*s,b.y1*s);x.closePath();x.fill();}x.restore();
   (A.bf=A.bf||Array.from({length:4},()=>({p:Math.random()*6,c:["#f3e9a6","#e7a3c4","#a6c8f3"][Math.floor(Math.random()*3)]}))).forEach((f,i)=>{const X=b.x0+(b.x1-b.x0)*(0.5+0.4*Math.sin(TT*0.2+f.p)),Y=b.y0+(b.y1-b.y0)*(0.5+0.35*Math.cos(TT*0.17+f.p*2)),w=Math.abs(Math.sin(TT*14+i));x.fillStyle=f.c;x.beginPath();x.ellipse((X-0.05)*s,Y*s,0.06*s*w+0.01*s,0.08*s,0,0,6.283);x.ellipse((X+0.05)*s,Y*s,0.06*s*w+0.01*s,0.08*s,0,0,6.283);x.fill();});}
 
-Object.assign(EC_MAPS,{navire:{l:"Navire en mer",g:"ext"},abordage:{l:"Abordage (deux navires)",g:"ext"},campement:{l:"Campement",g:"ext"},cimetiere:{l:"Cimetière",g:"ext"},ruines:{l:"Ruines",g:"ext"},serre:{l:"Serre",g:"int"}});
-Object.assign(EC_GEN,{navire:{geo:geoNavire,stat:statNavire,dyn:dynNavire,floors:true,niv:{min:-3,max:0}},abordage:{geo:geoNavire,stat:statNavire,dyn:dynNavire,floors:true,niv:{min:-3,max:0}},serre:{geo:geoSerre,stat:statSerre,dyn:dynSerre},
+Object.assign(EC_MAPS,{plan:{l:"Plan dessiné (extérieur)",g:"ext"},planint:{l:"Plan dessiné (intérieur)",g:"int"},navire:{l:"Navire en mer",g:"ext"},abordage:{l:"Abordage (deux navires)",g:"ext"},campement:{l:"Campement",g:"ext"},cimetiere:{l:"Cimetière",g:"ext"},ruines:{l:"Ruines",g:"ext"},serre:{l:"Serre",g:"int"}});
+Object.assign(EC_GEN,{plan:{geo:geoPlan,stat:statBureau,dyn:dynPlan},planint:{geo:geoPlan,stat:statBureau,dyn:dynPlan},navire:{geo:geoNavire,stat:statNavire,dyn:dynNavire,floors:true,niv:{min:-3,max:0}},abordage:{geo:geoNavire,stat:statNavire,dyn:dynNavire,floors:true,niv:{min:-3,max:0}},serre:{geo:geoSerre,stat:statSerre,dyn:dynSerre},
   campement:{geo:geoCamp,stat:statCamp,dyn:dynCamp},cimetiere:{geo:geoCimetiere,stat:statCimetiere,dyn:dynCimetiere},ruines:{geo:geoRuines,stat:statRuines,dyn:dynRuines}});
 
 /* ---------- Bureaux de la Guilde : plans dessinés à la main (un par comptoir), avec étages ---------- */
@@ -7081,13 +7081,23 @@ const BUR_V=4,BUR_OUT=" _,:~=%;";
 // Densité urbaine autour de chaque bureau : les cités sont bondées (maisons serrées, rues étroites, foule), les bourgs plus aérés
 const BUR_TIER={waterdeep:"cite","baldurs-gate":"cite",luskan:"cite",neverwinter:"cite",mirabar:"cite",silverymoon:"ville",daggerford:"ville",triboar:"ville"},BUR_DENSE={waterdeep:3,"baldurs-gate":3,luskan:2.5,neverwinter:2.5,mirabar:2,silverymoon:1.5,daggerford:1,triboar:0.8};
 function burP(b){return EC_BURP[b]||EC_BURP.waterdeep;}
+/* ---------- Plans de scène : dessinés à la main au format des bureaux, rangés dans le scénario (champ plans), voyagent avec la carte ---------- */
+// plan = {floors,names,rugs,deco, style:{floor,wall,out,floorIn}, houses:{"0":[{X,Y,w,h,type,mat,col,ch,worn}]}, props:{"0":[{t,x,y,...}]}, tier, auto, autoHouses, village, boats, calme}
+function planKey(c){const P=c&&c.plan;if(!P||!P.floors||!P.floors["0"])return "waterdeep";const key="p|"+(c.opt||c.seed||"")+"|"+ecSeed(JSON.stringify(P)).toString(36);
+  if(!EC_BURP[key]){EC_BURP[key]=P;const S=P.style||{};EC_BUR[key]={n:c.nom||"Plan",floor:S.floor||"bois",floorIn:S.floorIn||null,wall:Array.isArray(S.wall)&&S.wall.length===2?S.wall:["#58606a","#7a848f"],out:S.out||"pave"};
+    if(P.tier)BUR_TIER[key]=P.tier;if(P.dense!=null)BUR_DENSE[key]=+P.dense;}return key;}
+function geoPlan(c,R){const k=planKey(c),P=EC_BURP[k],g=geoBureau(Object.assign({},c,{bureau:k}),R);if(P.calme){g.people=[];g.seats=[];g.hall=[];g.spots={p:[]};}if(P.boats&&P.boats.length)g.boats=P.boats;return g;}
+function dynPlan(x,g,s,t,dt,A,c,st){const TT=Date.now()/1000,P=g.e?[]:(g.boats||[]);
+  P.forEach(b=>{if(b.k==="ship"||b.k==="barge")portShip(x,b,s,TT,false);else portBoat(x,b,s,TT);});
+  dynBureau(x,g,s,t,dt,A,c,st);
+  if(TOP90){P.forEach(b=>{if(b.k==="ship")V34LATE.push(()=>portShip90(x,b,s,TT,"rig"));});P.forEach(b=>{if(b.k==="ship"||b.k==="barge")portCrew90(x,b,s,TT);});}}
 function burPlan(b,e){const P=burP(b);return P.floors[String(e||0)]||P.floors["0"];}
 function burFloors(b){return Object.keys(burP(b).floors).map(Number).sort((a,c)=>a-c);}
 function burDims(b){const r=burPlan(b,0);return [r[0].length,r.length];}
 // Étages : liste des niveaux d'une carte et leur nom
-function ecFloors(c){if(!c)return [0];if(c.type==="bureau")return burFloors(c.bureau);if(c.type==="maison")return burFloors(maisonPlan(c));if(c.type==="entrepot")return burFloors(entrepotPlan(c));const G=EC_GEN[c.type];if(G&&G.floors){const n=ecNiv(c);const a=[];for(let i=n.min;i<=n.max;i++)a.push(i);return a;}return [0];}
+function ecFloors(c){if(!c)return [0];if(c.type==="bureau")return burFloors(c.bureau);if(c.type==="plan"||c.type==="planint")return burFloors(planKey(c));if(c.type==="maison")return burFloors(maisonPlan(c));if(c.type==="entrepot")return burFloors(entrepotPlan(c));const G=EC_GEN[c.type];if(G&&G.floors){const n=ecNiv(c);const a=[];for(let i=n.min;i<=n.max;i++)a.push(i);return a;}return [0];}
 function ecNiv(c){const d=(EC_GEN[c.type]||{}).niv||{min:0,max:0};return {min:c.niv&&c.niv.min!=null?+c.niv.min:d.min,max:c.niv&&c.niv.max!=null?+c.niv.max:d.max};}
-function ecFloorName(c,n){if(c&&(c.type==="navire"||c.type==="abordage")&&NAV_DECKS[String(Math.max(-3,Math.min(0,n)))])return NAV_DECKS[String(Math.max(-3,Math.min(0,n)))];if(c&&(c.type==="bureau"||c.type==="maison"||c.type==="entrepot")){const N=burP(c.type==="maison"?maisonPlan(c):c.type==="entrepot"?entrepotPlan(c):c.bureau).names||{};if(N[String(n)])return N[String(n)];}
+function ecFloorName(c,n){if(c&&(c.type==="navire"||c.type==="abordage")&&NAV_DECKS[String(Math.max(-3,Math.min(0,n)))])return NAV_DECKS[String(Math.max(-3,Math.min(0,n)))];if(c&&(c.type==="bureau"||c.type==="maison"||c.type==="entrepot"||c.type==="plan"||c.type==="planint")){const N=burP(c.type==="maison"?maisonPlan(c):c.type==="entrepot"?entrepotPlan(c):c.type==="plan"||c.type==="planint"?planKey(c):c.bureau).names||{};if(N[String(n)])return N[String(n)];}
   return n===0?(c&&c.type==="donjon"?"Niveau d'entrée":"Rez-de-chaussée"):n>0?(n===1?"1er étage":n+"e étage"):(n===-1?"Sous-sol":"Sous-sol "+(-n));}
 function ecFloorShort(n){return n===0?"RDC":n>0?(n===1?"1er":n+"e"):"S"+(-n);}
 
@@ -7112,7 +7122,7 @@ function burAnnexRoofs(x,g,s,W,H){const A=g._ann,seen=new Set(),B=EC_BUR[g.bid]|
     x.fillStyle="rgba(0,0,0,.18)";x.fillRect(x0*s,y0*s,w*s,h*s);x.restore();});}
 function geoBureau(c,R){const bid=EC_BURP[c.bureau]?c.bureau:"waterdeep",B=EC_BUR[bid],e=+c.etage||0,rows=burPlan(bid,e),r0=burPlan(bid,0),pw=rows[0].length,ph=rows.length,W=c.w,H=c.h;
   const ox=Math.max(0,Math.floor((W-pw)/2)),oy=Math.max(0,Math.floor((H-ph)/2)),G=gGrid(W,H,".");
-  const g={G,bid,e,furn:[],fires:[],lights:[],floor:e<0?"pierre":B.floor,spots:{p:[]},people:[],steam:[],extra:[],stairs:[],ox,oy,pw,ph,rows,r0,hall:[],mats:[],seats:[]};
+  const g={G,bid,e,furn:[],fires:[],lights:[],floor:e<0?(B.floorIn||"pierre"):B.floor,spots:{p:[]},people:[],steam:[],extra:[],stairs:[],ox,oy,pw,ph,rows,r0,hall:[],mats:[],seats:[]};
   const at=(px,py)=>px<0||py<0||px>=pw||py>=ph?" ":rows[py][px];g.at=at;
   for(let py=0;py<ph;py++)for(let px=0;px<pw;px++){const ch=rows[py][px],X=px+ox,Y=py+oy;if(X>=W||Y>=H)continue;G[Y*W+X]=ch==="#"?"W":ch==="+"||ch==="E"?"D":BUR_OUT.indexOf(ch)>=0?".":"F";}
   // Objets : composantes de cases de même lettre (rectangles)
@@ -7381,6 +7391,9 @@ function gDecoB(x,d,s,ox,oy,R){const k=d[0],X=d[1]+ox,Y=d[2]+oy;
     x.fillStyle="#9a958a";x.fillRect((X-0.08)*s,(Ys-0.75)*s,0.16*s,0.75*s);x.fillStyle="#b8b2a4";x.beginPath();x.ellipse(X*s,(Ys-0.75)*s,0.34*s,0.12*s,0,0,6.283);x.fill();x.fillStyle="#6a9aba";x.beginPath();x.ellipse(X*s,(Ys-0.76)*s,0.26*s,0.08*s,0,0,6.283);x.fill();
     x.strokeStyle="rgba(200,230,250,.8)";x.lineWidth=Math.max(1,s*0.025);for(const dx of [-0.3,0.3]){x.beginPath();x.moveTo((X+dx)*s,(Ys-0.74)*s);x.quadraticCurveTo((X+dx*1.6)*s,(Ys-0.55)*s,(X+dx*1.7)*s,(Ys-0.05)*s);x.stroke();}}
   else if(k==="trough"){gRect(x,X,Y,2,0.6,s,"#6b4a2b","#3e2a16");x.fillStyle="#4a7a9a";x.fillRect((X+0.1)*s,(Y+0.1)*s,1.8*s,0.4*s);}
+  else if(k==="fence"&&TOP90&&d[4]==="v"){const L=d[3]||8,X2=X+0.5,Y0=Y+0.95;// clôture verticale (plans de scène)
+    x.fillStyle="rgba(0,0,0,.22)";x.fillRect((X2+0.04)*s,(Y0+0.05)*s,0.16*s,L*s);x.fillStyle="#6b4a2b";x.fillRect((X2-0.1)*s,Y0*s,0.07*s,L*s);x.fillRect((X2+0.04)*s,Y0*s,0.07*s,L*s);x.fillStyle="#8a6a44";x.fillRect((X2-0.1)*s,Y0*s,0.025*s,L*s);
+    for(let i=0;i<=L;i++){x.fillStyle="rgba(0,0,0,.3)";x.beginPath();x.arc((X2+0.06)*s,(Y0+i+0.04)*s,0.09*s,0,6.283);x.fill();x.fillStyle="#5a3a1e";x.beginPath();x.arc(X2*s,(Y0+i)*s,0.09*s,0,6.283);x.fill();x.fillStyle="#8a6a44";x.beginPath();x.arc((X2-0.02)*s,(Y0+i-0.02)*s,0.04*s,0,6.283);x.fill();}}
   else if(k==="fence"&&TOP90){const L=d[3]||18,Y2=Y+0.95+0.5;// clôture vue de dessus : deux lisses et des poteaux, ombre au sol
     x.fillStyle="rgba(0,0,0,.22)";x.fillRect((X+0.05)*s,(Y2-0.02)*s,L*s,0.16*s);x.fillStyle="#6b4a2b";x.fillRect(X*s,(Y2-0.1)*s,L*s,0.07*s);x.fillRect(X*s,(Y2+0.04)*s,L*s,0.07*s);x.fillStyle="#8a6a44";x.fillRect(X*s,(Y2-0.1)*s,L*s,0.025*s);
     for(let i=0;i<=L;i++){x.fillStyle="rgba(0,0,0,.3)";x.beginPath();x.arc((X+i+0.04)*s,(Y2+0.06)*s,0.09*s,0,6.283);x.fill();x.fillStyle="#5a3a1e";x.beginPath();x.arc((X+i)*s,Y2*s,0.09*s,0,6.283);x.fill();x.fillStyle="#8a6a44";x.beginPath();x.arc((X+i-0.02)*s,(Y2-0.02)*s,0.04*s,0,6.283);x.fill();}}
@@ -7391,7 +7404,7 @@ const BUR_ELFTREE=[["#c9a3bd","#ecd2e2","#fff6fb"],["#5f8577","#93b8aa","#dff0e8
 // plates-bandes et arbres, caisses, tonneaux, charrettes, étals à auvent rayé et lanternes. Rien ne bloque les portes.
 function burSurround(x,g,s,c,OT,SA){const W=c.w,H=c.h,R=ecRng(ecSeed(c.seed+"|abords|"+g.bid)),G=g.G,occ=new Uint8Array(W*H),dist=new Float32Array(W*H).fill(1e9),q=[];
   // maison aux abords choisis : les rues et chemins tracés restent libres (ni maison, ni caisse, ni potager dessus)
-  const ENV=maisonEnv(c),ENT=c.type==="entrepot"||c.type==="port",NOD=ENV&&!ENV.decor,RD=new Uint8Array(W*H),HMAX=ENV?{cite:null,ville:32,village:6,hameau:3,isole:2}[ENV.taille]:null;
+  const ENV=maisonEnv(c),ENT=c.type==="entrepot"||c.type==="port",NOD=(ENV&&!ENV.decor)||(EC_BURP[g.bid]||{}).auto===false,RD=new Uint8Array(W*H),HMAX=ENV?{cite:null,ville:32,village:6,hameau:3,isole:2}[ENV.taille]:null;
   if(ENV)((EC_BURP[g.bid]||{}).roads||[]).forEach(([a,b,w,h])=>{for(let y=b+(g.oy||0);y<b+(g.oy||0)+h;y++)for(let x=a+(g.ox||0);x<a+(g.ox||0)+w;x++)if(x>=0&&y>=0&&x<W&&y<H)RD[y*W+x]=1;});
   const street=v=>v===" "||v==="_"||v===";"||((g.bid==="daggerford"||(TOP90&&g.bid==="triboar")||ENV)&&v===":"),out=i=>OT[i]!=null&&OT[i]!=="%";
   for(let i=0;i<W*H;i++)if(OT[i]==null){dist[i]=0;q.push(i);}
@@ -7408,10 +7421,17 @@ function burSurround(x,g,s,c,OT,SA){const W=c.w,H=c.h,R=ecRng(ecSeed(c.seed+"|ab
   {const L=spLayer(x);L.fillStyle="#000";for(let i=0;i<W*H;i++)if(OT[i]==null){const X=i%W,Y=(i/W)|0;L.fillRect((X+0.7)*s,(Y+0.9)*s,s+1,s+1);}x.save();x.globalAlpha=0.28;x.filter="blur("+Math.max(1,Math.round(s*0.25))+"px)";x.drawImage(L.canvas,0,0);x.restore();}
   for(let i=0;i<W*H;i++)if(OT[i]==null)occ[i]=1;
   // arbres, buissons et fontaine du plan : aucune maison ni décor posé dessus
-  {const PD=((EC_BURP[g.bid]||{}).deco||{})["0"]||[];PD.forEach(d=>{if(d[0]==="fence"){const fy=Math.floor(d[2]+(g.oy||0)),fx=Math.floor(d[1]+(g.ox||0));for(let xx=fx;xx<fx+(d[3]||18);xx++)if(xx>=0&&fy>=0&&xx<W&&fy<H)occ[fy*W+xx]=1;return;}/* clôture : comme un mur */if(d[0]==="wagon"||d[0]==="horse"||d[0]==="trough"){const cx=d[1]+(g.ox||0),cy=d[2]+(g.oy||0),a=d[0]==="wagon"?[-2.3,-1.2,2.3,0.6]:d[0]==="horse"?[-1,-0.6,1.1,0.5]:[-0.4,-0.5,1.6,0.8];for(let yy=Math.floor(cy+a[1]);yy<=Math.floor(cy+a[3]);yy++)for(let xx=Math.floor(cx+a[0]);xx<=Math.floor(cx+a[2]);xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)occ[yy*W+xx]=1;return;}
+  {const PD=((EC_BURP[g.bid]||{}).deco||{})["0"]||[];PD.forEach(d=>{if(d[0]==="fence"&&d[4]==="v"){const fy=Math.floor(d[2]+(g.oy||0)),fx=Math.floor(d[1]+(g.ox||0));for(let yy=fy;yy<fy+(d[3]||8);yy++)if(fx>=0&&yy>=0&&fx<W&&yy<H)occ[yy*W+fx]=1;return;}if(d[0]==="fence"){const fy=Math.floor(d[2]+(g.oy||0)),fx=Math.floor(d[1]+(g.ox||0));for(let xx=fx;xx<fx+(d[3]||18);xx++)if(xx>=0&&fy>=0&&xx<W&&fy<H)occ[fy*W+xx]=1;return;}/* clôture : comme un mur */if(d[0]==="wagon"||d[0]==="horse"||d[0]==="trough"){const cx=d[1]+(g.ox||0),cy=d[2]+(g.oy||0),a=d[0]==="wagon"?[-2.3,-1.2,2.3,0.6]:d[0]==="horse"?[-1,-0.6,1.1,0.5]:[-0.4,-0.5,1.6,0.8];for(let yy=Math.floor(cy+a[1]);yy<=Math.floor(cy+a[3]);yy++)for(let xx=Math.floor(cx+a[0]);xx<=Math.floor(cx+a[2]);xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)occ[yy*W+xx]=1;return;}
     const rr=d[0]==="tree"?(d[4]?Math.ceil(d[4]):2):d[0]==="fountain"?2:d[0]==="bush"?1:0;if(!rr)return;const cx=d[1]+(g.ox||0),cy=d[2]+(g.oy||0)+(d[0]==="fountain"?0.6:0);for(let yy=Math.floor(cy-rr);yy<=Math.ceil(cy+rr);yy++)for(let xx=Math.floor(cx-rr);xx<=Math.ceil(cx+rr);xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)occ[yy*W+xx]=1;});}
-  const ELF=g.bid==="silverymoon"||g.cult==="elfique",DAG=g.bid==="daggerford"||(TOP90&&g.bid==="triboar")||(ENV&&ENV.decor&&(ENV.taille==="village"||ENV.taille==="hameau"||ENV.taille==="isole"));/* Triboar : village de terre battue et de prés, comme Daggerford */
+  const ELF=g.bid==="silverymoon"||g.cult==="elfique",DAG=g.bid==="daggerford"||!!(EC_BURP[g.bid]||{}).village||(TOP90&&g.bid==="triboar")||(ENV&&ENV.decor&&(ENV.taille==="village"||ENV.taille==="hameau"||ENV.taille==="isole"));/* Triboar : village de terre battue et de prés, comme Daggerford */
   const HS=g.hs=new Uint8Array(W*H);g.houses=[];g.props=[];g.beds=null;g.hcache=null;
+  // plan de scène : maisons et accessoires placés à la main (toits fermés), pas de maisons au hasard
+  const PLx=String(g.bid||"").startsWith("p|")?EC_BURP[g.bid]:null;
+  if(PLx){const ke=String(g.e||0),ox0=g.ox||0,oy0=g.oy||0;((PLx.houses||{})[ke]||[]).forEach((q,i)=>{const X=q.X+ox0,Y=q.Y+oy0,w=Math.max(2,q.w|0),h=Math.max(2,q.h|0),ty=q.type||"colombage";
+      take(X-1,Y-1,w+2,h+2);for(let yy=Y;yy<Y+h;yy++)for(let xx=X;xx<X+w;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)HS[yy*W+xx]=1;
+      g.houses.push({_L:g.houses,X,Y,w,h,col:q.col||["#7a4a3a","#5e5a55","#6b4a32","#8a5a3a","#55606a"][i%5],hz:q.hz!=null?!!q.hz:(ty==="pignon"?false:w>=h),ch:q.ch===0?null:(q.ch||0.5),sd:(X*131+Y*71+i)>>>0,type:ty,F:q.F||(ty==="chaumiere"||ty==="etable"?1.2:h>=4&&ty!=="pierre"?1.55:1.3),
+        mat:q.mat||(ty==="chaumiere"?"chaume":ty==="pierre"?"ardoise":"tuile"),dorm:!!q.dorm,door:q.door!=null?q.door:null,sign:q.sign||null,worn:!!q.worn,dag:q.dag?1:0,elf:q.elf?1:0});});
+    ((PLx.props||{})[ke]||[]).forEach(p=>{const o=Object.assign({},p,{x:p.x+ox0,y:p.y+oy0});g.props.push(o);take(Math.floor(o.x-0.5),Math.floor(o.y-0.5),Math.ceil(o.w||1),Math.ceil(o.h||1));});}
   // Silverymoon : esprit elfique. Jardin d'entrée (2 rangs entre la façade et le trottoir) : arche fleurie sur l'allée, statue au croissant de lune,
   // massifs espacés, bancs ; lampadaires d'argent le long des trottoirs ; feux follets dans les jardins.
   if(ELF){const dB=doors.slice().sort((a,b)=>b[1]-a[1])[0],grs=v=>v===",";
@@ -7442,7 +7462,7 @@ function burSurround(x,g,s,c,OT,SA){const W=c.w,H=c.h,R=ecRng(ecSeed(c.seed+"|ab
   // dans une cité, les maisons se touchent (rangées), mordent sur les bords de la carte et ne laissent que des rues étroites autour du bureau
   // cité : maisons serrées en rangées ; ville : un peu plus d'espace ; village : quelques chaumières
   const hOk=v=>ENV&&ENV.taille==="ville"&&DAG?v===","||v===":":ELF||DAG?v===",":street(v)||v===",",RUR=ENV&&vill,pad=ENV&&!city?(DAG&&!(ENV.taille==="ville")?2:1):city||ELF||DAG?0:vill?2:1,ring=city?2:vill?4:3;
-  for(let k=0;k<(NOD?0:city||ELF||DAG||ENV?900:vill?60:260);k++){if(HMAX!=null&&g.houses.length>=HMAX)break;const w=ENV||ENT?(city?5+Math.floor(R()*5):6+Math.floor(R()*5)):3+Math.floor(R()*(city?4:vill?2:3)),h=ENV||ENT?5+Math.floor(R()*3):3+Math.floor(R()*(vill?2:3)),X=Math.floor(R()*(W+4))-2,Y=Math.floor(R()*(H+4))-2;if(!free(X-pad,Y-pad,w+pad*2,h+pad*2,ring,hOk,true))continue;
+  for(let k=0;k<(NOD||PLx&&!PLx.autoHouses?0:city||ELF||DAG||ENV?900:vill?60:260);k++){if(HMAX!=null&&g.houses.length>=HMAX)break;const w=ENV||ENT?(city?5+Math.floor(R()*5):6+Math.floor(R()*5)):3+Math.floor(R()*(city?4:vill?2:3)),h=ENV||ENT?5+Math.floor(R()*3):3+Math.floor(R()*(vill?2:3)),X=Math.floor(R()*(W+4))-2,Y=Math.floor(R()*(H+4))-2;if(!free(X-pad,Y-pad,w+pad*2,h+pad*2,ring,hOk,true))continue;
     if(city&&R()<0.25){// ruelle : on laisse parfois une case libre d'un côté
       if(!free(X-1,Y,1,h,ring,hOk,true))continue;}
     take(X-pad,Y-pad,w+pad*2,h+pad*2);for(let yy=Y;yy<Y+h;yy++)for(let xx=X;xx<X+w;xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)HS[yy*W+xx]=1;
@@ -7666,6 +7686,18 @@ function statBureau(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA
         if(dx>0){const sg=x.createLinearGradient(ex*s,0,(ex+0.45)*s,0);sg.addColorStop(0,"rgba(0,20,25,.4)");sg.addColorStop(1,"rgba(0,20,25,0)");x.fillStyle=sg;x.fillRect(ex*s,Y*s,0.45*s,s+1);}
         if(!TOP90&&Y%2===0){const hx=ex+dx*0.02;x.fillStyle="#2e1e0e";x.beginPath();x.ellipse(hx*s,(Y+0.5)*s,0.1*s,0.06*s,0,0,6.283);x.fill();x.fillStyle="#6a4a2a";x.beginPath();x.ellipse(hx*s,(Y+0.48)*s,0.08*s,0.045*s,0,0,6.283);x.fill();
           x.strokeStyle="rgba(220,250,250,.45)";x.lineWidth=Math.max(1,s*0.02);x.beginPath();x.ellipse((hx+dx*0.06)*s,(Y+0.58)*s,0.12*s,0.035*s,0,0,6.283);x.stroke();}}}}
+  // Plan de scène : zones de sol aux contours libres (chemins, éboulis, roche, mares), peintes par-dessus la grille avec les mêmes textures
+  {const PL=String(g.bid||"").startsWith("p|")?EC_BURP[g.bid]:null,PA=PL&&(PL.paint||{})[String(g.e||0)];
+    if(PA&&PA.length)PA.forEach(z=>{const P=(z.poly||[]).map(q=>[q[0]+ox,q[1]+oy]),t=z.t||":";if(P.length<3||z.over)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;P.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
+      const sp=()=>{x.beginPath();const n=P.length,m=(i)=>[(P[i%n][0]+P[(i+1)%n][0])/2,(P[i%n][1]+P[(i+1)%n][1])/2];let a0=m(n-1);x.moveTo(a0[0]*s,a0[1]*s);for(let i=0;i<n;i++){const b=m(i);x.quadraticCurveTo(P[i][0]*s,P[i][1]*s,b[0]*s,b[1]*s);}x.closePath();};
+      x.save();sp();x.clip();for(let Y=Math.max(0,Math.floor(y0)-1);Y<=Math.min(H-1,Math.ceil(y1));Y++)for(let X=Math.max(0,Math.floor(x0)-1);X<=Math.min(W-1,Math.ceil(x1));X++)ground(X,Y,t);
+      if(t===","){for(let Y=Math.max(0,Math.floor(y0));Y<=Math.min(H-1,Math.ceil(y1));Y++)for(let X=Math.max(0,Math.floor(x0));X<=Math.min(W-1,Math.ceil(x1));X++)for(let k=0;k<2;k++){const bx=(X+gHash(X,Y,k+3))*s,by=(Y+gHash(X,Y,k+6))*s,sz=s*(0.14+gHash(X,Y,k+12)*0.12);x.strokeStyle=spMix(grass[0],k?0.14:-0.16);x.lineWidth=Math.max(1,s*0.03);x.beginPath();x.moveTo(bx-sz*0.4,by);x.lineTo(bx,by-sz);x.lineTo(bx+sz*0.4,by);x.stroke();}}
+      if(z.tint){x.fillStyle=z.tint;x.fillRect(x0*s-s,y0*s-s,(x1-x0+2)*s,(y1-y0+2)*s);}
+      if(z.furrow){const F=z.furrow,an=F.a||0,sp=(F.sp||0.4)*s,ca=Math.cos(an),sa=Math.sin(an),cx=(x0+x1)/2*s,cy=(y0+y1)/2*s,R0=Math.hypot(x1-x0,y1-y0)*s;x.strokeStyle=F.c||"rgba(80,55,25,.45)";x.lineWidth=Math.max(1,s*0.06);
+        for(let u=-R0;u<=R0;u+=sp){x.beginPath();x.moveTo(cx+ca*u-sa*R0,cy+sa*u+ca*R0);x.lineTo(cx+ca*u+sa*R0,cy+sa*u-ca*R0);x.stroke();}
+        if(F.c2){x.strokeStyle=F.c2;x.lineWidth=Math.max(1,s*0.03);for(let u=-R0+sp/2;u<=R0;u+=sp){x.beginPath();x.moveTo(cx+ca*u-sa*R0,cy+sa*u+ca*R0);x.lineTo(cx+ca*u+sa*R0,cy+sa*u-ca*R0);x.stroke();}}}
+      x.restore();
+      const ed={"~":"rgba(20,40,40,.45)","%":"rgba(10,8,6,.55)",":":"rgba(70,50,30,.25)",",":"rgba(40,70,20,.25)","=":"rgba(35,20,8,.6)"}[t];if(z.edge!==false&&ed){x.save();sp();x.strokeStyle=z.edge||ed;x.lineWidth=Math.max(1,s*(t==="%"?0.12:0.06));x.stroke();if(t==="%"){x.clip();x.strokeStyle="rgba(255,240,220,.08)";x.lineWidth=s*0.5;x.stroke();}x.restore();}});}
   // Étage d'une maison : le voisinage reste le même qu'au rez-de-chaussée (mêmes maisons, mêmes passants)
   const MUP=g.e>0&&(/^[me]\|/.test(String(g.bid))||(TOP90&&c.type==="bureau"));/* vue de dessus : depuis l'étage d'un Bureau, on voit aussi la rue en bas */if(MUP){g.mup=1;for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){const t0=tAt(X,Y,g.r0);OT[Y*W+X]=BUR_OUT.indexOf(t0)>=0?t0:null;}}
   if(g.e===0||MUP)burSurround(x,g,s,c,OT,SA);
@@ -7679,6 +7711,10 @@ function statBureau(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA
     if(d[0]==="banner"||d[0]==="trophy"||d[0]==="shield"){const hit=X=>g.furn.some(o=>((V34H[o.k]||0)>=0.3||o.k==="Q"||o.k==="G")&&X+0.5>o.x-0.2&&X-0.5<o.x+(o.w||1)+0.2&&Math.floor(o.y)>=Math.floor(d[2]+oy)&&Math.floor(o.y)<=Math.floor(d[2]+oy)+2);
       if(hit(d[1]+ox)){const alt=[1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7].map(k=>d[1]+k).find(X=>!hit(X+ox)&&gAt(g.G,Math.floor(X+ox),Math.floor(d[2]+oy))==="W"&&gAt(g.G,Math.floor(X+ox-0.35),Math.floor(d[2]+oy)+1)!=="W"&&gAt(g.G,Math.floor(X+ox+0.35),Math.floor(d[2]+oy)+1)!=="W");if(alt==null)return;d=[d[0],alt].concat(d.slice(2));}}
     gDecoB(x,d,s,ox,oy,R);});x.restore();
+  // Plan de scène : eau par-dessus le sol et les meubles (salle inondée), en voile translucide avec des rides
+  {const PL=String(g.bid||"").startsWith("p|")?EC_BURP[g.bid]:null,PA=PL&&(PL.paint||{})[String(g.e||0)];if(PA)PA.filter(z=>z.over).forEach(z=>{const P=(z.poly||[]).map(q=>[q[0]+ox,q[1]+oy]);if(P.length<3)return;
+    x.save();x.beginPath();const n=P.length,m=i=>[(P[i%n][0]+P[(i+1)%n][0])/2,(P[i%n][1]+P[(i+1)%n][1])/2];let a0=m(n-1);x.moveTo(a0[0]*s,a0[1]*s);for(let i=0;i<n;i++){const b=m(i);x.quadraticCurveTo(P[i][0]*s,P[i][1]*s,b[0]*s,b[1]*s);}x.closePath();x.clip();
+    x.fillStyle=z.tint||"rgba(40,95,100,.55)";x.fillRect(0,0,W*s,H*s);x.strokeStyle="rgba(220,250,250,.22)";x.lineWidth=Math.max(1,s*0.03);for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){if(gHash(X,Y,77)<0.5)continue;const yy=(Y+0.3+gHash(X,Y,78)*0.4)*s;x.beginPath();x.moveTo((X+0.1)*s,yy);x.quadraticCurveTo((X+0.4)*s,yy-s*0.08,(X+0.7)*s,yy);x.stroke();}x.restore();});}
   g.mats.forEach(m=>{x.fillStyle="#1d3a4a";x.fillRect((m.x+0.1)*s,(m.y+0.1)*s,0.8*s,0.8*s);x.fillStyle="#d8b45e";x.beginPath();x.arc((m.x+0.5)*s,(m.y+0.5)*s,0.15*s,0,6.283);x.fill();});}
 // Navigation dans un bureau : cases de sol libres de meubles (et rues si ext), chemin le plus court lissé en lignes droites
 // Zone publique d'un bureau : là où les visiteurs ont le droit d'aller. On part de l'entrée sans franchir les portes intérieures (« + »),
@@ -9538,6 +9574,28 @@ function burProp90(x,p,s,TT){const X=p.x,Y=p.y,E=(cx,cy,rx,ry,c,r)=>{x.fillStyle
     x.fillStyle="#5a3e22";x.fillRect((X-r-0.05)*s,(Y-0.05)*s,(2*r+0.1)*s,0.1*s);x.fillStyle="#3a2814";[X-r-0.02,X+r+0.02].forEach(px=>{x.fillRect((px-0.07)*s,(Y-0.07)*s,0.14*s,0.14*s);});E(X+0.12,Y+0.12,0.1,0.1,"#6a4a2a");E(X+0.12,Y+0.12,0.07,0.07,"#2a3a44");return true;}
   if(p.t==="signpost"){sh(X,Y,0.08,0.08);E(X,Y,0.07,0.07,"#5a3e22");[[0.5,-0.05,1],[-0.4,0.12,-1]].forEach(([dx,dy,d])=>{x.save();x.translate(X*s,(Y+dy)*s);x.fillStyle="rgba(0,0,0,.25)";x.fillRect(0.05*s,0.06*s,dx*s,0.16*s);x.fillStyle="#8a6a44";x.beginPath();x.moveTo(0,0);x.lineTo(dx*s,0);x.lineTo((dx+d*0.1)*s,0.08*s);x.lineTo(dx*s,0.16*s);x.lineTo(0,0.16*s);x.closePath();x.fill();x.strokeStyle="#4a3018";x.lineWidth=1;x.stroke();x.restore();});E(X,Y,0.05,0.05,"#7a5a32");return true;}
   if(p.t==="lantern"){if(!isFinite(X)||!isFinite(Y))return true;const fl=0.8+0.2*Math.sin(TT*6+X*3);sh(X,Y,0.12,0.12);const g2=x.createRadialGradient(X*s,Y*s,0,X*s,Y*s,0.7*s);g2.addColorStop(0,"rgba(255,210,120,"+(0.35*fl)+")");g2.addColorStop(1,"rgba(255,180,90,0)");x.fillStyle=g2;x.beginPath();x.arc(X*s,Y*s,0.7*s,0,6.283);x.fill();E(X,Y,0.13,0.13,"#2a2420");E(X,Y,0.08,0.08,"rgb(255,"+Math.round(190+40*fl)+",110)");E(X,Y,0.035,0.035,"#fff6d8");return true;}
+  // Plans de scène : étal de marché, tronc couché ou poutre calcinée, ossements, flaque, pierre tombale, statue, cage
+  if(p.t==="etal"){const w=p.w||2.6,h=p.h||1.6,c1=p.c||"#b03a2e",c2=p.c2||"#efe6cf",x0=X,y0=Y,R=ecRng(p.sd||7);x.fillStyle="rgba(0,0,0,.25)";x.fillRect((x0+0.2)*s,(y0+0.3)*s,w*s,h*s);
+    x.fillStyle="#6b4a2b";x.fillRect(x0*s,(y0+h*0.55)*s,w*s,h*0.45*s);x.fillStyle="#8a6a44";x.fillRect(x0*s,(y0+h*0.55)*s,w*s,0.05*s);
+    const G=p.goods||["#c8382a","#e0a030","#7aa040","#d8c088","#8a4a8a"];for(let i=0;i<w*5;i++){x.fillStyle=G[Math.floor(R()*G.length)];x.beginPath();x.arc((x0+0.15+R()*(w-0.3))*s,(y0+h*0.62+R()*h*0.3)*s,(0.06+R()*0.05)*s,0,6.283);x.fill();}
+    const n=Math.max(3,Math.round(w/0.33));for(let i=0;i<n;i++){x.fillStyle=i%2?c2:c1;x.fillRect((x0+i*w/n)*s,y0*s,(w/n+0.01)*s,h*0.5*s);}
+    x.fillStyle="rgba(0,0,0,.12)";x.fillRect(x0*s,(y0+h*0.25)*s,w*s,h*0.25*s);x.strokeStyle="rgba(40,25,10,.6)";x.lineWidth=Math.max(1,s*0.02);x.strokeRect(x0*s,y0*s,w*s,h*0.5*s);
+    for(let i=0;i<n;i++){x.fillStyle=i%2?c2:c1;x.beginPath();x.moveTo((x0+i*w/n)*s,(y0+h*0.5)*s);x.lineTo((x0+(i+0.5)*w/n)*s,(y0+h*0.58)*s);x.lineTo((x0+(i+1)*w/n)*s,(y0+h*0.5)*s);x.fill();}return true;}
+  if(p.t==="trunk"){const L=p.L||3,a=p.a||0,r=p.r||0.28,burnt=!!p.burnt;x.save();x.translate(X*s,Y*s);x.rotate(a);x.fillStyle="rgba(0,0,0,.28)";x.fillRect((-L/2+0.06)*s,(-r+0.1)*s,L*s,r*2*s);
+    x.fillStyle=burnt?"#2a201a":(p.c?spMix(p.c,-0.25):"#5a3e26");x.fillRect(-L/2*s,-r*s,L*s,r*2*s);x.fillStyle=burnt?"#3e3026":(p.c||"#7a5634");x.fillRect(-L/2*s,-r*s,L*s,r*0.6*s);
+    x.strokeStyle=burnt?"rgba(10,8,6,.7)":"rgba(40,25,12,.5)";x.lineWidth=Math.max(1,s*0.02);for(let u=-L/2+0.2;u<L/2;u+=0.35){x.beginPath();x.moveTo(u*s,-r*0.8*s);x.lineTo((u+0.15)*s,r*0.8*s);x.stroke();}
+    if(burnt){x.fillStyle="rgba(255,120,40,.35)";for(let u=-L/2+0.3;u<L/2;u+=0.9){x.beginPath();x.arc(u*s,0,0.06*s,0,6.283);x.fill();}}
+    x.fillStyle=burnt?"#1a1410":"#c8a878";x.beginPath();x.ellipse(L/2*s,0,0.08*s,r*s,0,0,6.283);x.fill();if(!burnt){x.strokeStyle="rgba(90,60,30,.6)";x.beginPath();x.ellipse(L/2*s,0,0.04*s,r*0.55*s,0,0,6.283);x.stroke();}x.restore();return true;}
+  if(p.t==="bones"){const R=ecRng(p.sd||3),n=p.n||5;x.strokeStyle="#e0d8c4";x.lineCap="round";for(let i=0;i<n;i++){const a=R()*3.14,bx=X+(R()-0.5)*(p.w||1),by=Y+(R()-0.5)*(p.h||1),L=0.18+R()*0.2;x.lineWidth=Math.max(1.5,s*0.06);x.beginPath();x.moveTo((bx-Math.cos(a)*L)*s,(by-Math.sin(a)*L)*s);x.lineTo((bx+Math.cos(a)*L)*s,(by+Math.sin(a)*L)*s);x.stroke();}
+    if(p.skull){x.fillStyle="#e8e0cc";x.beginPath();x.arc(X*s,Y*s,0.14*s,0,6.283);x.fill();x.fillStyle="#2a2018";x.beginPath();x.arc((X-0.05)*s,(Y-0.01)*s,0.03*s,0,6.283);x.arc((X+0.05)*s,(Y-0.01)*s,0.03*s,0,6.283);x.fill();}x.lineCap="butt";return true;}
+  if(p.t==="puddle"){x.fillStyle=p.c||"rgba(60,80,90,.5)";x.beginPath();x.ellipse(X*s,Y*s,(p.w||0.8)*s/2,(p.h||0.5)*s/2,p.a||0,0,6.283);x.fill();x.fillStyle="rgba(255,255,255,.12)";x.beginPath();x.ellipse((X-0.1)*s,(Y-0.05)*s,(p.w||0.8)*s/6,(p.h||0.5)*s/8,0,0,6.283);x.fill();return true;}
+  if(p.t==="grave"){x.fillStyle="rgba(0,0,0,.25)";x.fillRect((X-0.25)*s,(Y-0.05)*s,0.6*s,0.3*s);x.fillStyle=p.c||"#9a948a";x.fillRect((X-0.3)*s,(Y-0.15)*s,0.6*s,0.25*s);x.fillStyle="rgba(255,255,255,.15)";x.fillRect((X-0.3)*s,(Y-0.15)*s,0.6*s,0.06*s);
+    if(p.mound!==false){x.fillStyle="rgba(80,60,40,.55)";x.beginPath();x.ellipse(X*s,(Y+0.55)*s,0.32*s,0.45*s,0,0,6.283);x.fill();}if(p.fl){x.fillStyle=p.fl;for(let i=0;i<4;i++){x.beginPath();x.arc((X-0.15+i*0.1)*s,(Y+0.3)*s,0.04*s,0,6.283);x.fill();}}return true;}
+  if(p.t==="statue"){const r=p.r||0.45;x.fillStyle="rgba(0,0,0,.3)";x.fillRect((X-r+0.1)*s,(Y-r+0.12)*s,r*2*s,r*2*s);x.fillStyle="#6d675e";x.fillRect((X-r)*s,(Y-r)*s,r*2*s,r*2*s);x.fillStyle="#8a847a";x.fillRect((X-r)*s,(Y-r)*s,r*2*s,r*0.4*s);
+    x.fillStyle=p.c||"#b8b2a6";x.beginPath();x.arc(X*s,Y*s,r*0.62*s,0,6.283);x.fill();x.fillStyle="rgba(255,255,255,.25)";x.beginPath();x.arc((X-r*0.2)*s,(Y-r*0.2)*s,r*0.25*s,0,6.283);x.fill();
+    if(p.wings){x.fillStyle=p.c||"#b8b2a6";x.beginPath();x.ellipse((X-r*0.75)*s,Y*s,r*0.45*s,r*0.2*s,-0.4,0,6.283);x.ellipse((X+r*0.75)*s,Y*s,r*0.45*s,r*0.2*s,0.4,0,6.283);x.fill();}return true;}
+  if(p.t==="cage"){const w=p.w||1.4,h=p.h||1.4;x.fillStyle="rgba(0,0,0,.25)";x.fillRect((X+0.08)*s,(Y+0.1)*s,w*s,h*s);x.fillStyle="rgba(30,25,20,.35)";x.fillRect(X*s,Y*s,w*s,h*s);
+    x.strokeStyle=p.c||"#6a4a2a";x.lineWidth=Math.max(1.5,s*0.045);x.strokeRect(X*s,Y*s,w*s,h*s);x.lineWidth=Math.max(1,s*0.025);for(let u=0.2;u<w;u+=0.2){x.beginPath();x.moveTo((X+u)*s,Y*s);x.lineTo((X+u)*s,(Y+h)*s);x.stroke();}return true;}
   if(p.t==="camptent"){// tente de toile vue de dessus : deux pans, faîtage, piquets et cordes, rabat ouvert
     const x0=X,y0=Y,w=p.w,h=p.h,hz=p.hz,c=p.c;x.fillStyle="rgba(0,0,0,.25)";x.fillRect((x0+0.25)*s,(y0+0.3)*s,(w-0.2)*s,(h-0.2)*s);
     x.strokeStyle="rgba(90,70,40,.7)";x.lineWidth=Math.max(1,s*0.015);const pin=(ax,ay,bx,by)=>{x.beginPath();x.moveTo(ax*s,ay*s);x.lineTo(bx*s,by*s);x.stroke();x.fillStyle="#5a3e22";x.beginPath();x.arc(bx*s,by*s,0.04*s,0,6.283);x.fill();};
@@ -9552,7 +9610,8 @@ function burProp90(x,p,s,TT){const X=p.x,Y=p.y,E=(cx,cy,rx,ry,c,r)=>{x.fillStyle
   if(p.t==="log"){x.save();x.translate(X*s,Y*s);if(!p.hz)x.rotate(Math.PI/2);x.fillStyle="rgba(0,0,0,.25)";x.fillRect(-0.36*s,-0.06*s,0.8*s,0.24*s);x.fillStyle="#6a4426";x.fillRect(-0.4*s,-0.1*s,0.8*s,0.2*s);x.fillStyle="#a07a4a";x.beginPath();x.ellipse(-0.4*s,0,0.04*s,0.1*s,0,0,6.283);x.ellipse(0.4*s,0,0.04*s,0.1*s,0,0,6.283);x.fill();x.restore();return true;}
   if(p.t==="anvil"){sh(X,Y,0.32,0.18);E(X,Y,0.24,0.24,"#6a4a2a");x.fillStyle="#3a3a40";x.beginPath();x.moveTo((X-0.32)*s,(Y-0.1)*s);x.lineTo((X+0.18)*s,(Y-0.1)*s);x.quadraticCurveTo((X+0.36)*s,Y*s,(X+0.18)*s,(Y+0.1)*s);x.lineTo((X-0.32)*s,(Y+0.1)*s);x.closePath();x.fill();x.fillStyle="#6a6a72";x.fillRect((X-0.3)*s,(Y-0.06)*s,0.42*s,0.05*s);return true;}
   return false;}
-function burProps(x,g,s,TT){if(!isFinite(TT))TT=Date.now()/1000;(g.props||[]).forEach(p=>{const X=p.x,Y=p.y;if(TOP90&&burProp90(x,p,s,TT))return;
+const FARM_PT=new Set(["billot","botte","brouette","buches","charrue","chevalet","enclos","epouvantail","faux","fourche","meule","rateau","seau"]);
+function burProps(x,g,s,TT){if(!isFinite(TT))TT=Date.now()/1000;(g.props||[]).forEach(p=>{const X=p.x,Y=p.y;if(TOP90&&burProp90(x,p,s,TT))return;if(FARM_PT.has(p.t)){farmProp(x,p,s,TT);return;}
   if(p.t==="boulder"){v34Defer(x,(Y+0.05)*s,()=>{x.save();const r=p.r||0.4,R2=ecRng((p.sd||1)*53+3);x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse((X+0.08)*s,(Y+0.03)*s,r*1.2*s,r*0.35*s,0,0,6.283);x.fill();
       const pts=[];for(let i=0;i<8;i++){const a=Math.PI+i/7*Math.PI,rr=r*(0.8+R2()*0.35);pts.push([X+Math.cos(a)*rr*1.15,Y-0.02+Math.sin(a)*rr*1.3]);}x.fillStyle="#6e6a62";x.beginPath();x.moveTo(pts[0][0]*s,Y*s);pts.forEach(q=>x.lineTo(q[0]*s,q[1]*s));x.lineTo(pts[7][0]*s,Y*s);x.closePath();x.fill();
       x.fillStyle="rgba(255,250,240,.18)";x.beginPath();x.ellipse((X-r*0.3)*s,(Y-r*0.9)*s,r*0.55*s,r*0.3*s,-0.3,0,6.283);x.fill();x.fillStyle="rgba(20,18,16,.3)";x.beginPath();x.ellipse((X+r*0.35)*s,(Y-r*0.3)*s,r*0.5*s,r*0.35*s,0,0,6.283);x.fill();
@@ -11191,7 +11250,7 @@ function ecOpenBureau(E,b,e){const tv=(ecDoc&&ecDoc.tv)||{cols:40,rows:22},id="b
   k.vie=ptUid();E.active=id;return k;}
 // Étage d'une carte générée (donjon, tour, château) : une carte sœur par niveau, même graine
 function ecFloorCard(E,c,n){const base=c.base||c.id,id=n===0?base:base+"@"+n;E.cartes=E.cartes||[];let k=E.cartes.find(x=>x.id===id);
-  if(!k){const b0=E.cartes.find(x=>x.id===base)||c,nm=String(b0.nom||"").replace(/ · .*$/,"");k={id,base,nom:nm+(n?" · "+ecFloorName(c,n):""),type:c.type,seed:c.seed,w:c.w,h:c.h,url:"",niv:c.niv||null,etage:n,tokens:[],vu:"",cam:Object.assign({},c.cam||{x:0,y:0}),vie:ptUid(),gone:[],scene:c.scene};E.cartes.push(k);}
+  if(!k){const b0=E.cartes.find(x=>x.id===base)||c,nm=String(b0.nom||"").replace(/ · .*$/,"");k={id,base,nom:nm+(n?" · "+ecFloorName(c,n):""),type:c.type,seed:c.seed,w:c.w,h:c.h,url:"",niv:c.niv||null,etage:n,plan:c.plan||null,opt:c.opt||"",tokens:[],vu:"",cam:Object.assign({},c.cam||{x:0,y:0}),vie:ptUid(),gone:[],scene:c.scene};E.cartes.push(k);}
   if(n===0&&!k.base)k.base=base;return k;}
 function ecCard(){const E=ecP();return (E.cartes||[]).find(c=>c.id===E.active)||null;}
 // Carte défilante : la télé suit le groupe (centre des PJ), sinon le cadre placé par le DM.
@@ -11204,7 +11263,7 @@ function ecState(){const E=ecP(),c=ecCard(),q=ui.pt;if(!c)return null;
   let ordre=null;if(E.ordre&&E.ordre.mode==="combat"&&q.combat&&q.combat.phase==="combat"){ordre={titre:"Ordre de combat · round "+(q.round||1),liste:ptOrder().filter(x=>!(x.kind!=="pj"&&x.pv<=0)&&!x.cache).map(x=>({n:x.nom,k:x.kind==="pj"?"pj":"en",cur:x.cid===q.cur}))};}
   else if(E.ordre&&E.ordre.mode==="parole"&&ptParActive()){ordre={titre:"Ordre de parole",liste:ptParNames().map(o=>({n:o.n,k:"pj",cur:o.cur}))};}
   else if(E.ordre&&E.ordre.mode==="parole"){const L=String(E.ordre.parole||"").split("\n").map(x=>x.trim()).filter(Boolean),i=(E.ordre.idx||0)%Math.max(1,L.length);ordre={titre:"Ordre de parole",liste:L.map((n,j)=>({n,k:"pj",cur:j===i}))};}
-  return {vie:Date.now(),qid:q.id,jk:(monde&&monde.teleKey)||"",carte:{id:c.id,nom:c.nom,type:c.type,seed:c.seed,w:c.w,h:c.h,url:c.url||"",gone:c.gone||[],back:c.back||{},vie:c.vie||"",bureau:c.bureau||"",etage:+c.etage||0,niv:c.niv||null,ouv:c.ouv||[],don:c.don||null,env:c.env||null,opt:c.opt||"",kraken:!!c.kraken,off:c.off||[],vm:c.vm||""},cb:!!(q.combat&&q.combat.phase==="combat"),cam:ecCam(E,c),tokens:c.tokens||[],fog:{on:E.fog!==false,vu:c.vu||""},lum:E.lum||"jour",meteo:(c.abri||ecIndoor(c.type))?"clair":(E.meteo||"clair"),date:calLabel(calNow()),jour:E.jour||1,grid:ecGridOn(E),info:E.info||"",ordre,figs:tbFigList(tbQuest(),c),dessins:desList(tbDesDM,c.id),dessinsDM:c.des||[],trait:ui.ecTrait||null,calib:(ecDoc&&ecDoc.calib)||{},rolls:(ui.diceRolls||[]).slice(-6),diceClr:ui.diceClr||0,ms:Date.now()};}
+  return {vie:Date.now(),qid:q.id,jk:(monde&&monde.teleKey)||"",carte:{id:c.id,nom:c.nom,type:c.type,seed:c.seed,w:c.w,h:c.h,url:c.url||"",gone:c.gone||[],back:c.back||{},vie:c.vie||"",bureau:c.bureau||"",etage:+c.etage||0,niv:c.niv||null,ouv:c.ouv||[],don:c.don||null,env:c.env||null,opt:c.opt||"",plan:c.plan||null,kraken:!!c.kraken,off:c.off||[],vm:c.vm||""},cb:!!(q.combat&&q.combat.phase==="combat"),cam:ecCam(E,c),tokens:c.tokens||[],fog:{on:E.fog!==false,vu:c.vu||""},lum:E.lum||"jour",meteo:(c.abri||ecIndoor(c.type))?"clair":(E.meteo||"clair"),date:calLabel(calNow()),jour:E.jour||1,grid:ecGridOn(E),info:E.info||"",ordre,figs:tbFigList(tbQuest(),c),dessins:desList(tbDesDM,c.id),dessinsDM:c.des||[],trait:ui.ecTrait||null,calib:(ecDoc&&ecDoc.calib)||{},rolls:(ui.diceRolls||[]).slice(-6),diceClr:ui.diceClr||0,ms:Date.now()};}
 /* ---------- Table virtuelle : l'écran de table, ouvert à distance par les inscrits d'une quête en cours ----------
    Comme à la table : chaque joueur à distance pose UNE figurine virtuelle (pion plein, à l'image de son personnage) et la déplace.
    Elle ne donne aucune vision : c'est le DM qui ajuste l'anneau du personnage dessous, comme sous une figurine posée sur l'écran.
@@ -11950,7 +12009,7 @@ async function ecAction(a,id,b,v,q){const E=ecP(),c=ecCard();
   if(a==="pt-ec-scene"){const m=scMaps((id&&questById(id))||q)[+v];if(!m)return false;
     if(m.type==="bureau"){const qq=(id&&questById(id))||q,bb=EC_BURP[m.opt]?m.opt:EC_BURP[qq&&qq.bureau]?qq.bureau:"waterdeep";ecOpenBureau(E,bb,0);E.lum=m.lum||"jour";E.meteo="clair";ui.ecSel=null;ecPush(true);return true;}E.cartes=E.cartes||[];let k=E.cartes.find(x=>x.id===m.id);const tv=(ecDoc&&ecDoc.tv)||{cols:40,rows:22};
     const big=!ecIndoor(m.type)||["donjon","grotte","mine","egouts","chateau"].indexOf(m.type)>=0;if(!k){k={id:m.id,nom:m.nom,type:m.type,seed:m.seed,w:m.w||Math.min(120,(tv.cols||40)*(big?2:1)),h:m.h||Math.min(120,(tv.rows||22)*(big?2:1)),url:m.url,tokens:[],vu:"",cam:{x:0,y:0},scene:true};k.cam={x:Math.max(0,Math.round((k.w-(tv.cols||40))/2)),y:Math.max(0,Math.round((k.h-(tv.rows||22))/2))};E.cartes.push(k);}
-    Object.assign(k,{nom:m.nom,type:m.url?"image":m.type,url:m.url||"",seed:m.seed,vie:ptUid(),gone:[]});if(m.env)k.env=m.env;k.opt=m.opt||"";E.active=k.id;E.lum=m.lum;E.meteo=ecIndoor(m.type)?"clair":ecSeasonize(m.meteo,ecSaison());ui.ecMetRoll=null;ui.ecSel=null;ecReveal(k);const sent=ecPushSent();ecPush(true);await sent;return true;}
+    Object.assign(k,{nom:m.nom,type:m.url?"image":m.type,url:m.url||"",seed:m.seed,vie:ptUid(),gone:[]});if(m.env)k.env=m.env;k.opt=m.opt||"";if(m.type==="plan"||m.type==="planint"){const qq=(id&&questById(id))||q;k.plan=((scenarios[qq&&qq.id]||{}).plans||{})[m.opt]||null;}E.active=k.id;E.lum=m.lum;E.meteo=ecIndoor(m.type)?"clair":ecSeasonize(m.meteo,ecSaison());ui.ecMetRoll=null;ui.ecSel=null;ecReveal(k);const sent=ecPushSent();ecPush(true);await sent;return true;}
   if(a==="pt-ec-bureau"){const b=EC_BURP[v]?v:"waterdeep";ecOpenBureau(E,b,0);E.lum="jour";E.meteo="clair";ui.ecSel=null;ecPush(true);return true;}
   if(a==="pt-ec-floor"){const c=ecCard();if(!c)return false;const n=+v,cur=+c.etage||0;if(n===cur)return false;
     const k=c.type==="bureau"?ecOpenBureau(E,c.bureau,n):ecFloorCard(E,c,n);
@@ -12067,7 +12126,7 @@ function calForm(){const c=calNow(),x=calParts(c.an,c.j);
 function scTrajet(q){const t=String((scenarios[q.id]||{}).trajet||"").trim();if(!t)return {a:0,r:0};const m=t.split(/[\/|,]/).map(x=>Math.max(0,Math.min(30,parseInt(x)||0)));return {a:m[0],r:m.length>1?m[1]:m[0]};}
 // Cartes des scènes du scénario : une ligne « Nom | type | heure | météo | taille | URL » (carte fixe : la graine vient de la quête et du nom).
 function scMaps(q){const t=String((scenarios[q.id]||{}).cartes||"");return t.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(x=>x[0]).map((x,i)=>{const tp0=(x[1]||"route").toLowerCase().split("/"),tp=tp0[0],envT=tp==="maison"&&tp0[1]?tp0[1]:"",sz=String(x[4]||"").match(/(\d+)\s*[x×]\s*(\d+)/);
-  return {id:"sc"+i+"-"+ecSeed(x[0]).toString(36),nom:x[0],type:(EC_MAPS[tp]||tp==="chemin"||tp==="bureau")?tp:"route",lum:EC_LUM[(x[2]||"").toLowerCase()]?(x[2]||"").toLowerCase():"jour",meteo:(x[3]||"clair").toLowerCase(),w:sz?Math.max(8,Math.min(120,+sz[1])):0,h:sz?Math.max(6,Math.min(120,+sz[2])):0,url:x[5]||"",opt:tp==="toits"||tp==="marais"||tp==="bureau"?tp0.slice(1).join("/"):"",env:envT?{taille:envT,cult:"standard",decor:true}:null,seed:x[6]?"lieu|"+x[6].toLowerCase():q.id+"|"+x[0]};});}
+  return {id:"sc"+i+"-"+ecSeed(x[0]).toString(36),nom:x[0],type:(EC_MAPS[tp]||tp==="chemin"||tp==="bureau")?tp:"route",lum:EC_LUM[(x[2]||"").toLowerCase()]?(x[2]||"").toLowerCase():"jour",meteo:(x[3]||"clair").toLowerCase(),w:sz?Math.max(8,Math.min(120,+sz[1])):0,h:sz?Math.max(6,Math.min(120,+sz[2])):0,url:x[5]||"",opt:tp==="toits"||tp==="marais"||tp==="bureau"||tp==="plan"||tp==="planint"?tp0.slice(1).join("/"):"",env:envT?{taille:envT,cult:"standard",decor:true}:null,seed:x[6]?"lieu|"+x[6].toLowerCase():q.id+"|"+x[0]};});}
 function scDuree(q){const d=parseInt((scenarios[q.id]||{}).duree);return d>=0?d:1;}
 // La saison globale ajuste une météo prédéfinie qui ne lui convient pas.
 const EC_SEASONIZE={hiver:{pluie:"neige",orage:"neige",chaleur:"clair"},ete:{neige:"pluie",froid:"clair",brouillard:"brume"},printemps:{neige:"pluie",froid:"nuageux",chaleur:"clair"},automne:{neige:"pluie",froid:"vent",chaleur:"clair"}};
