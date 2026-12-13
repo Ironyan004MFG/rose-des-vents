@@ -2507,7 +2507,17 @@ function fsView(x,a,F,img){const p=fsPal(a),S=x.sb||{},md=v=>v==null||v===""?"":
 function md2(t){return String(t||"").split(/\n+/).filter(l=>l.trim()).map(l=>{l=l.trim();const hd=l.replace(/\*\*/g,"").match(/^#*\s*(Traits?|Actions? bonus|Actions?|R[ée]actions?)\s*:?\s*$/i);if(hd)return '<p class="fssec">'+esc(hd[1])+'</p>';const m=l.replace(/^[-•*]\s*/,"").replace(/\*\*/g,"").match(/^([^.:]{2,60})([.:])\s*(.*)$/);return '<p>'+(m?'<strong>'+esc(m[1])+m[2]+'</strong> '+esc(m[3]):esc(l))+'</p>';}).join("");}
 function feuFormeAct(a,F){const id=a&&a.forme;if(!id)return null;return (((F||{}).formes||{}).liste||[]).find(x=>x&&x.id===id)||null;}
 function feuChk(f,on,lbl){return '<input type="checkbox" data-f="'+f+'"'+(on?' checked':'')+(lbl?' aria-label="'+esc(lbl)+'"':'')+'>';}
-function feuView(id){
+// Jets depuis la fiche joueur : d20 + le bonus affiché ; visibles par la table si une partie est ouverte
+function feuRB(k,lab){return '<button type="button" class="feuroll" data-a="feu-roll" data-k="'+esc(k)+'" data-l="'+esc(lab)+'" title="Lancer : '+esc(lab)+'" aria-label="Lancer : '+esc(lab)+'">🎲</button>';}
+function feuRollCss(){if(document.getElementById("feuroll-css"))return;const st=document.createElement("style");st.id="feuroll-css";st.textContent=".feuroll{border:1px solid #b8955a;background:#f4ead0;border-radius:6px;padding:0 4px;margin-left:4px;cursor:pointer;font-size:13px;line-height:20px}.feuroll:hover{background:#e8d29a}.feucar>.feuroll{display:block;margin:2px auto 4px}.feuadv{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.feuadv .tbtourb{display:flex;gap:6px;flex-wrap:wrap}#feu-roll-t{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:80;background:rgba(20,16,10,.92);color:#ffe9a8;border:2px solid #d8b45e;border-radius:12px;padding:10px 16px;font-size:16px;max-width:92vw;box-shadow:0 6px 24px rgba(0,0,0,.4)}#feu-roll-t .tot{font-size:22px;font-weight:700;color:#fff}";document.head.appendChild(st);}
+function feuRollQid(){if(tbSubQ)return tbSubQ;try{const o=JSON.parse(localStorage.getItem("rdv-tbq")||"null");if(o&&o.q&&Date.now()-o.ms<12*3600e3)return o.q;}catch(e){}return "";}
+function feuRoll(b){const fm=document.getElementById("feuform"),aid=fm&&fm.getAttribute("data-id"),a=aventuriers.find(x=>x.id===aid);if(!a||!user)return;const k=b.getAttribute("data-k"),lab=b.getAttribute("data-l")||"Jet",el=fm.querySelector('[data-calc="'+k+'"]');
+  let bon=el?parseInt(String(el.textContent).replace(/[−–]/g,"-").replace(/\s/g,""),10):NaN;if(isNaN(bon)){const C=feuCalcs(a,ui.feu||feuBlank()),p=k.split(".");bon=p.length>1?((C[p[0]]||{})[p[1]]||0):(+C[k]||0);}
+  const R=diceD20(bon,a.nom,"#d8b45e",ui.feuAdv||"",lab);ui.feuAdv="";if(!R)return;R.ms=Date.now();feuRollCss();
+  let t=document.getElementById("feu-roll-t");if(!t){t=document.createElement("div");t.id="feu-roll-t";t.setAttribute("role","status");document.body.appendChild(t);}t.innerHTML=diceBanTxt(R)+(R.kh?'':R.nat===20?' ✨':R.nat===1?' 💀':'');clearTimeout(t._h);t._h=setTimeout(()=>t.remove(),7000);
+  const q=feuRollQid();if(q){if(ecRenderers["ec-pl"]){DICE_SEEN.add("joueur|"+R.id);diceShowIn(ecRenderers["ec-pl"].cv,R);}setDoc(doc(db,"table",q,"des",user.uid),{r:R,ms:Date.now()}).catch(e=>console.warn("Jet non partagé",e));}
+  const fx=document.querySelectorAll('#feuform [data-a="feu-adv"]');fx.forEach(x=>{const on=(x.getAttribute("data-v")||"")==="";x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});}
+function feuView(id){feuRollCss();
   const a=aventuriers.find(x=>x.id===id);
   if(!loaded.a)return '<p class="hint">Chargement…</p>';
   if(!a)return '<p class="empty">Ce personnage n\'existe pas.</p>';
@@ -2526,7 +2536,7 @@ function feuView(id){
   // combat
   h+='<section class="feubox feucombat"><h3>Combat</h3><div class="feustats">'+
     feuCaBox(F)+
-    '<div class="feustat big"><span>Initiative</span><strong data-calc="init">'+feuSg(R.init)+'</strong></div>'+
+    '<div class="feustat big"><span>Initiative</span><strong data-calc="init">'+feuSg(R.init)+'</strong>'+feuRB("init","Initiative")+'</div>'+
     '<label class="feustat">Vitesse'+feuIn("vitesse",F.vitesse,' maxlength="20"')+'</label>'+
     '<label class="feustat">Taille'+feuIn("taille",F.taille,' maxlength="20"')+'</label>'+
     '<div class="feustat"><span>Perception passive</span><strong data-calc="pp">'+R.pp+'</strong></div>'+
@@ -2535,10 +2545,10 @@ function feuView(id){
     '<fieldset class="feupv"><legend>Dés de vie</legend><label>Total'+feuIn("dv.total",F.dv.total,' maxlength="20" placeholder="ex. 3d8"')+'</label><label>Dépensés'+feuIn("dv.util",F.dv.util,' type="number" min="0" max="40" inputmode="numeric"')+'</label></fieldset>'+
     '<fieldset class="feumort"><legend>Jets contre la mort</legend><span>Réussites '+[0,1,2].map(i=>feuChk("mort.s."+i,F.mort.s[i],"Réussite "+(i+1))).join("")+'</span><span>Échecs '+[0,1,2].map(i=>feuChk("mort.e."+i,F.mort.e[i],"Échec "+(i+1))).join("")+'</span></fieldset></div></section>';
   // caractéristiques + compétences
-  h+='<section class="feubox"><h3>Caractéristiques, sauvegardes et compétences</h3><div class="feucars">'+FEU_CAR.map(c=>{const k=c[0];
-    return '<div class="feucar"><label class="feucarv"><span>'+c[2]+'</span><strong data-calc="mod.'+k+'">'+feuSg(R.mod[k])+'</strong>'+feuIn("car."+k,F.car[k],' type="number" min="1" max="30" inputmode="numeric" aria-label="Valeur de '+c[2]+'"')+'</label>'+
-      '<label class="feuline">'+feuChk("sauv."+k,F.sauv[k],"Maîtrise : sauvegarde de "+c[2])+'<span>Sauvegarde</span><b data-calc="sauv.'+k+'">'+feuSg(R.sauv[k])+'</b></label>'+
-      FEU_COMP.filter(x=>x[1]===k).map(x=>{const lv=+F.comp[x[0]]||0;return '<label class="feuline"><select data-f="comp.'+x[0]+'" class="feulv" aria-label="Maîtrise : '+x[0]+'"><option value="0"'+(lv===0?' selected':'')+'>○</option><option value="1"'+(lv===1?' selected':'')+'>●</option><option value="2"'+(lv===2?' selected':'')+'>◉</option></select><span>'+x[0]+'</span><b data-calc="comp.'+x[0]+'">'+feuSg(R.comp[x[0]])+'</b></label>';}).join("")+'</div>';}).join("")+
+  h+='<section class="feubox"><h3>Caractéristiques, sauvegardes et compétences</h3><div class="feuadv"><span class="desc">🎲 Jets :</span>'+advBox(ui.feuAdv,"feu-adv")+'</div><div class="feucars">'+FEU_CAR.map(c=>{const k=c[0];
+    return '<div class="feucar"><label class="feucarv"><span>'+c[2]+'</span><strong data-calc="mod.'+k+'">'+feuSg(R.mod[k])+'</strong>'+feuIn("car."+k,F.car[k],' type="number" min="1" max="30" inputmode="numeric" aria-label="Valeur de '+c[2]+'"')+'</label>'+feuRB("mod."+k,"Test de "+c[2])+
+      '<label class="feuline">'+feuChk("sauv."+k,F.sauv[k],"Maîtrise : sauvegarde de "+c[2])+'<span>Sauvegarde</span><b data-calc="sauv.'+k+'">'+feuSg(R.sauv[k])+'</b>'+feuRB("sauv."+k,"Sauvegarde de "+c[2])+'</label>'+
+      FEU_COMP.filter(x=>x[1]===k).map(x=>{const lv=+F.comp[x[0]]||0;return '<label class="feuline"><select data-f="comp.'+x[0]+'" class="feulv" aria-label="Maîtrise : '+x[0]+'"><option value="0"'+(lv===0?' selected':'')+'>○</option><option value="1"'+(lv===1?' selected':'')+'>●</option><option value="2"'+(lv===2?' selected':'')+'>◉</option></select><span>'+x[0]+'</span><b data-calc="comp.'+x[0]+'">'+feuSg(R.comp[x[0]])+'</b>'+feuRB("comp."+x[0],x[0])+'</label>';}).join("")+'</div>';}).join("")+
     '</div><p class="desc">○ aucune · ● maîtrise · ◉ expertise (double maîtrise)</p></section>';
   // armes
   {const hand=F.inv.filter(x=>x.eq==="md"||x.eq==="mg"||x.eq==="2m");const FA=feuFormeAct(a,F);h+='<section class="feubox"><h3>Armes et sorts offensifs</h3>'+(FA?'<div class="fsact">🐾 <strong>Transformé en '+esc(FA.n||"bête")+'</strong>'+(fsHasPal(FA)?' · Palier d\'éveil '+FS_PAL[fsPal(a)]:'')+(FA.ca!==""&&FA.ca!=null?' · CA '+esc(fsCA(FA,F)||FA.ca):'')+(FA.pv&&!fsMoon(F)?' · PV '+esc(FA.pv):'')+(FA.vit?' · '+esc(FA.vit):'')+(fsAtt(FA,fsPal(a)).length?'<ul>'+fsAtt(FA,fsPal(a)).map(w=>'<li><strong>'+esc(w.n)+'</strong> '+esc([w.att,w.deg].filter(Boolean).join(" · "))+'</li>').join("")+'</ul>':'')+((FA.sb||{}).cap?'<p>'+esc(FA.sb.cap).replace(/\n/g,"<br>")+'</p>':'')+'</div>':'')+(hand.length?'<p class="feuhand">En main : '+hand.map(x=>'<strong>'+esc(x.n||"?")+'</strong> <span class="desc">('+esc(FEU_EQL[x.eq].toLowerCase())+')</span>').join(" · ")+'</p>':'');}
@@ -11595,6 +11605,7 @@ function tbMinOn(){try{return localStorage.getItem("rdv-tbmin")==="1";}catch(e){
 function tbView(qid){const app=document.getElementById("app");if(!document.getElementById("ec-pl"))app.innerHTML=tbShell(qid);
   if(!user||user.isAnonymous){tbUnsub();document.getElementById("pl-msg").textContent="Connecte-toi pour ouvrir la carte de la partie.";return;}
   {const tf=document.getElementById("tb-fiche"),h=tbFicheLink(qid);if(tf&&tf.innerHTML!==h)tf.innerHTML=h;}
+  try{localStorage.setItem("rdv-tbq",JSON.stringify({q:qid,ms:Date.now()}));}catch(e){}
   tbSub(qid);tbUpdate();}
 // Ma figurine sur la carte affichée : la position déposée, ou celle que je suis en train de glisser.
 function tbMyFig(st,r){if(r.drag)return {x:r.drag[0],y:r.drag[1]};if(tbMine&&st.carte&&tbMine.carte===st.carte.id)return {x:+tbMine.x,y:+tbMine.y};return null;}
@@ -13122,6 +13133,8 @@ document.addEventListener("click",async e=>{
   else if(a==="feu-givec-ok"){const f=document.getElementById("feuform");await feuGiveCoinsOk(f?f.getAttribute("data-id"):feuId);return;}
   else if(a==="feu-give-ok"){const f=document.getElementById("feuform");await feuGiveOk(f?f.getAttribute("data-id"):feuId);return;}
   else if(a==="feu-del"&&b.getAttribute("data-arm")!=="1"){const o=b.textContent,os=b.getAttribute("style")||"";b.setAttribute("data-arm","1");b.textContent="Supprimer ?";b.setAttribute("style","background:#9b2b1e;color:#fff;border-color:#9b2b1e;white-space:nowrap");setTimeout(()=>{if(b.isConnected&&b.getAttribute("data-arm")==="1"){b.removeAttribute("data-arm");b.textContent=o;b.setAttribute("style",os);}},3500);return;}
+  else if(a==="feu-roll"){feuRoll(b);return;}
+  else if(a==="feu-adv"){ui.feuAdv=b.getAttribute("data-v")||"";document.querySelectorAll('#feuform [data-a="feu-adv"]').forEach(x=>{const on=(x.getAttribute("data-v")||"")===ui.feuAdv;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});return;}
   else if(a==="feu-add"||a==="feu-del"){if(!ui.feu)return;feuRead();const k=b.getAttribute("data-k");if(k==="formes.liste"){ui.feu.formes=ui.feu.formes||{max:0,u:[],liste:[]};ui.feu.formes.liste=ui.feu.formes.liste||[];}const L=k==="armes"?(ui.feu.armes=ui.feu.armes||[]):k==="inv"?(ui.feu.inv=ui.feu.inv||[]):k==="formes.liste"?ui.feu.formes.liste:(ui.feu.sorts.liste=ui.feu.sorts.liste||[]);
     if(a==="feu-add")L.push(k==="formes.liste"?{id:ptUid(),n:"",fp:"",ca:"",pv:"",vit:"",notes:""}:k==="armes"?{n:"",att:"",deg:"",notes:""}:k==="inv"?{n:"",qte:1,valeur:"",notes:""}:{niv:1,n:"",prep:false,notes:""});else L.splice(+b.getAttribute("data-v"),1);feuSaveSoon();render();const ins=document.querySelectorAll('#feuform [data-f^="'+k+'."]');if(a==="feu-add"&&ins.length){const r=ins[ins.length-1].closest("tr");const f=r&&r.querySelector('input:not([type=number]):not([type=checkbox])');if(f)f.focus();}return;}
   else if(a==="ql-all"){const q=questById(id),to=(document.getElementById("ql-all")||{}).value;if(!q||!to||!qlCanEdit(q))return;const E=((ui.qlEdit=ui.qlEdit||{})[id]=ui.qlEdit[id]||{});qlList(q).forEach(x=>{const cur=E[x.id]!==undefined?E[x.id]:(x.pour||"");if(!cur)E[x.id]=to;});}
