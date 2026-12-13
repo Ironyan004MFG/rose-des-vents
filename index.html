@@ -11330,7 +11330,7 @@ function tbAtkList(F,a){const FA=feuFormeAct(a,F);if(FA){const L=fsAtt(FA,fsPal(
   const m=R.mod.for;L.push({n:"Frappe à mains nues",f:feuSg(m+R.pb)+" · "+Math.max(1,1+m)+" contondant"+(1+m>1?"s":""),a:feuSg(m+R.pb),dg:String(Math.max(1,1+m))});return L;}
 // Jets d'attaque du joueur : bonus pour toucher et formule de dégâts lus dans le texte de l'arme
 function tbHitBon(s){s=String(s||"").replace(/−/g,"-");if(!s||/\bDD\b/i.test(s))return null;const m=s.match(/^\s*([+-]?\s*\d+)/)||s.match(/([+-]\s*\d+)/);return m?(+m[1].replace(/\s/g,"")):null;}
-function tbDmgF(s){s=String(s||"").toLowerCase().replace(/−/g,"-");{const av=s.match(/^\s*\d+\s*\(([^)]*\dd\d[^)]*)\)/);s=av?av[1]+s.slice(av[0].length):s;}s=s.split(/[(\/]/)[0];const G=[],re=/(\d*)\s*d\s*(\d+)(\s*[+-]\s*\d+(?!\s*d))?/g;let m,fl=0;while((m=re.exec(s))){G.push((m[1]||"1")+"d"+m[2]);if(m[3])fl+=+m[3].replace(/\s/g,"");}
+function tbDmgF(s){s=String(s||"").toLowerCase().replace(/−/g,"-");{const av=s.match(/^\s*\d+\s*\(([^)]*\dd\d[^)]*)\)/);s=av?av[1]+s.slice(av[0].length):s;}s=s.split(/[(\/]/)[0];const G=[],re=/(\d*)\s*d\s*(\d+)(\s*[+-]\s*\d+(?!\d|\s*d\s*\d))?/g;let m,fl=0;while((m=re.exec(s))){G.push((m[1]||"1")+"d"+m[2]);if(m[3])fl+=+m[3].replace(/\s/g,"");}
   if(!G.length){const n=s.match(/^\s*(\d+)/);return n?{flat:+n[1]}:null;}const f=G.join("+")+(fl?(fl>0?"+":"")+fl:"");return diceParse(f)?{f}:null;}
 function tbCritF(f){return String(f).replace(/(\d*)d(\d+)/g,(x,n,t)=>(2*(+n||1))+"d"+t);}
 function tbRollMap(f,label){const r=ecRenderers["ec-pl"],qid=tbSubQ,T=tbDoc&&tbDoc.tour,av=T&&aventuriers.find(x=>x.id===T.a),me=r&&r.st&&(r.st.figs||[]).find(x=>x.u===user.uid);
@@ -11373,7 +11373,7 @@ async function tbActSend(b){const T=tbDoc&&tbDoc.tour,qid=tbSubQ;if(!T||!user)re
   if(k==="catk"){const x=tbCompAtk(tbCompOf(T))[i];if(!x)return;A.n=T.n+" : attaque avec "+x.n;A.f=x.f||"";tbAtkRaw(A,x.a,x.dg);}
   else if(k==="ccap"){const x=tbCompCaps(tbCompOf(T))[i];if(!x)return;A.n=T.n+" : "+x.n;A.f=String(x.t||"").slice(0,160);const dd=(x.t.match(/DD\s*(\d+)/)||[])[1];if(dd)A.dd=+dd;}
   else if(k==="atk"){const x=tbAtkList(F,a)[i];if(!x)return;A.n="Attaque avec "+x.n;A.f=x.f||"";tbAtkRaw(A,x.a,x.dg);}
-  else if(k==="sort"){const x=F.sorts.liste[i],R=feuCalcs(a,F),lv=+b.getAttribute("data-n")||0;if(!x)return;A.n="Lance "+x.n+(lv?" (niv. "+lv+")":"");A.jet=x.jet||"";if(x.jet==="att"){A.f="Attaque "+(R.att==null?"?":feuSg(R.att));if(R.att!=null)A.hb=Math.round(+R.att)||0;const D=tbDmgF((String(x.notes||"").match(/\d*\s*d\s*\d+(\s*[+-]\s*\d+(?!\s*d))?/i)||[""])[0]);if(D&&D.f)A.hf=D.f;}if(x.jet&&x.jet!=="att"){A.dd=R.dd;A.car=x.jet;A.f="DD "+(R.dd==null?"?":R.dd)+" "+CAR_L[x.jet];}
+  else if(k==="sort"){const x=F.sorts.liste[i],R=feuCalcs(a,F),lv=+b.getAttribute("data-n")||0;if(!x)return;A.n="Lance "+x.n+(lv?" (niv. "+lv+")":"");A.jet=x.jet||"";if(x.jet==="att"){A.f="Attaque "+(R.att==null?"?":feuSg(R.att));if(R.att!=null)A.hb=Math.round(+R.att)||0;const D=tbDmgF((String(x.notes||"").match(/\d*\s*d\s*\d+(\s*[+-]\s*\d+(?!\d|\s*d\s*\d))?/i)||[""])[0]);if(D&&D.f)A.hf=D.f;}if(x.jet&&x.jet!=="att"){A.dd=R.dd;A.car=x.jet;A.f="DD "+(R.dd==null?"?":R.dd)+" "+CAR_L[x.jet];}
     if(x.eff){A.eff=x.eff;if(x.eff==="txt")A.efx=x.efx||x.n;}if(x.dur)A.dur=x.dur;if(x.conc)A.conc=true;A.sp=x.n;if(x.notes)A.f=[A.f,x.notes].filter(Boolean).join(" · ");
     if(lv>0){const e=F.sorts.empl[lv]||{},u=(e.u||[]).slice(),j=u.indexOf(false);if(j>=0){u[j]=true;const S=feuClean(F).sorts;S.empl[lv]=Object.assign({},S.empl[lv]||{max:u.length},{u});await setDoc(doc(db,"feuilles",T.a),{sorts:S},{mergeFields:["sorts"]}).catch(e=>console.error(e));}}}
   else if(k==="obj"){const x=F.inv[i];if(!x)return;A.n="Utilise "+x.n;A.obj=x.n;}
@@ -12084,7 +12084,7 @@ const PT_RES=[["fumble","💀 Échec critique"],["miss","Raté"],["hit","Touché
 // Résultat suggéré d'un jet d'attaque de joueur contre la CA de la cible
 function ptAtkSug(A,t){if(!A||!A.hit)return null;if(A.hit.crit)return "crit";if(A.hit.fum)return "fumble";const ca=parseInt(String(t&&t.ca!=null?t.ca:""),10);return isNaN(ca)?null:(A.hit.tot>=ca?"hit":"miss");}
 function ptAtkResult(c,t){const A=ui.ptA,lab=(PT_RES.find(r=>r[0]===A.res)||[])[1]||"";
-  const dmg='<div class="hpsec dmg"><label for="atk-dmg">Dégâts totaux de l\'attaque</label><div><input type="number" min="0" inputmode="numeric" id="atk-dmg" placeholder="0"'+(()=>{const J=ptActOf(c);return J&&J.dmg&&!A.dmg&&(A.res==="hit"||A.res==="crit")?' value="'+(+J.dmg.tot||0)+'"':'';})()+'><button data-a="pt-atkapply" data-id="'+c.cid+'">Appliquer</button></div>'+'</div>';
+  const dmg='<div class="hpsec dmg"><label for="atk-dmg">Dégâts totaux de l\'attaque</label><div><input type="number" min="0" inputmode="numeric" id="atk-dmg" placeholder="0"'+(()=>{const J=ptActOf(c);const v=J&&J.dmg?+J.dmg.tot||0:A.rd!=null?A.rd:null;return v!=null&&!A.dmg&&(A.res==="hit"||A.res==="crit")?' value="'+v+'"':'';})()+'><button data-a="pt-atkapply" data-id="'+c.cid+'">Appliquer</button></div>'+'</div>';
   const pv=ptAtkPreview(t,A.dmg||0),pct=t.pvMax>0?Math.max(0,Math.min(100,Math.round(100*pv.pv/t.pvMax))):0,hc=pct>50?"ok":pct>25?"mid":"low";
   const tgt='<div class="atktgt"><div class="atktn">🎯 <strong>'+esc(t.nom)+'</strong>'+(pv.pv<=0?' <em class="muted">(tomberait à 0 PV)</em>':'')+'</div><div class="pthp"><span class="bar"><span class="'+hc+'" style="width:'+pct+'%"></span></span><span class="num">'+pv.pv+' / '+(t.pvMax||"?")+' PV'+(pv.tmp>0?' <em>+'+pv.tmp+' temp.</em>':'')+'</span></div>'+(A.dmg?'<span class="desc">Aperçu : sa fiche passe de '+t.pv+' à '+pv.pv+' PV en concluant.</span>':'')+'</div>'+
     (A.dmg?'<div class="atkdone" title="Total de cette attaque">Total : '+A.dmg+' dégât'+(A.dmg>1?'s':'')+'</div>':'');
@@ -12093,11 +12093,17 @@ function ptAtkResult(c,t){const A=ui.ptA,lab=(PT_RES.find(r=>r[0]===A.res)||[])[
   if(A.res==="crit")h+='<label for="atk-desc">Description du coup critique<textarea id="atk-desc" rows="2" maxlength="300" placeholder="Ex. Tranche la queue du rat-garou"></textarea></label>';
   if(A.res==="hit"||A.res==="crit")h+=tgt+dmg;
   return h+'<div class="ptbtns"><button class="btn gold sm" data-a="pt-atkdone" data-id="'+c.cid+'">Conclure</button>'+'<button class="btn ghost sm" data-a="pt-atkback" data-id="'+c.cid+'">Annuler</button>'+'</div></div>';}
+// Attaques d'un monstre (ou d'un PNJ lié à un monstre), lues dans ses actions : bonus pour toucher et dégâts
+function ptMonOfC(t){if(!t)return null;if(t.kind==="monstre")return monstres.find(x=>x.id===t.ref)||null;if(t.kind==="pnj"){const pn=pnjs.find(x=>x.id===t.ref);return monstres.find(x=>x.id===((pn&&pn.monstre)||t.mon))||null;}return null;}
+function ptMonAtks(c){const m=ptMonOfC(c);if(!m)return [];const L=[];String(m.actions||"").replace(/\r/g,"").split(/\n\s*\n|(?=\*\*[^*]+\.\*\*)/).forEach(b=>{const n=(b.match(/^\s*\*\*([^*]+?)\.?\*\*/)||[])[1];if(!n)return;
+    const t=b.replace(/\*/g,""),hm=t.match(/(?:Jet d'attaque[^:]*|Corps à corps|À distance|Attack Roll|Melee[^:]*|Ranged[^:]*)\s*:\s*([+−-]\s*\d+)/i);if(!hm)return;
+    const dm=t.match(/(?:Touché|Hit)\s*:\s*([^.]*)/i),D=dm?tbDmgF(dm[1]):null;L.push({n:n.trim().slice(0,40),hb:+hm[1].replace(/[−\s]/g,x=>x==="−"?"-":""),hf:D&&D.f?D.f:"",fl:D&&D.flat!=null?D.flat:null});});return L;}
+function ptAtkRollTxt(A,t){const X=A&&A.roll;if(!X)return "";const sg=ptAtkSug({hit:X},t);return '<div class="desc">🎲 <strong>'+X.tot+'</strong> pour toucher <span class="desc">(d20 : '+X.nat+')</span>'+(t?' contre CA '+esc(t.ca===""?"?":t.ca):'')+(sg?' → <strong>'+esc((PT_RES.find(r=>r[0]===sg)||[])[1]||"")+'</strong>':'')+(A.rd!=null?' · 💥 <strong>'+A.rd+'</strong> dégât'+(A.rd>1?'s':''):'')+'</div>';}
 function ptAtkPicker(c){
   const A=ui.ptA&&ui.ptA.from===c.cid?ui.ptA:null;
   const me=ptCamp(c),others=ptOrder().filter(x=>x.cid!==c.cid&&(x.pv>0||x.kind==="pj"||(A&&A.to===x.cid))),grp=k=>others.filter(x=>k==="adv"?ptCamp(x)!==me:ptCamp(x)===me);
   const btn=x=>{const on=A&&A.to===x.cid;let h='<button class="ptadd tgt'+(on?' on':'')+'" data-a="pt-atkto" data-id="'+c.cid+'" data-v="'+x.cid+'"'+(A&&A.res&&!on?' disabled':'')+' aria-pressed="'+(on?'true':'false')+'">'+esc(x.nom)+' <span class="desc">'+x.pv+'/'+(x.pvMax||"?")+' · 🛡 '+esc(x.ca===""?"—":x.ca)+'</span></button>';
-    if(on)h+='<div class="atkpanel">'+(A.res?ptAtkResult(c,x):'<div class="atkopts">'+PT_RES.map(r=>'<button class="atkopt r-'+r[0]+'" data-a="pt-atkres" data-id="'+c.cid+'" data-v="'+r[0]+'">'+r[1]+'</button>').join("")+'</div><button class="ptadd" data-a="pt-atkun" data-id="'+c.cid+'">Changer de cible</button>')+'</div>';
+    if(on)h+='<div class="atkpanel">'+ptAtkRollTxt(A,x)+(A.res?ptAtkResult(c,x):(!A.roll&&c.kind!=="pj"&&!A.act&&ptMonAtks(c).length?'<div class="atkopts">'+ptMonAtks(c).map((w,i)=>'<button class="atkopt" data-a="pt-atkroll" data-id="'+c.cid+'" data-v="'+i+'">🎲 '+esc(w.n)+' <span class="desc">'+(w.hb>=0?'+':'')+w.hb+(w.hf?' · '+esc(w.hf):w.fl!=null?' · '+w.fl:'')+'</span></button>').join("")+'</div>':'')+'<div class="atkopts">'+PT_RES.map(r=>'<button class="atkopt r-'+r[0]+'" data-a="pt-atkres" data-id="'+c.cid+'" data-v="'+r[0]+'">'+r[1]+'</button>').join("")+'</div><button class="ptadd" data-a="pt-atkun" data-id="'+c.cid+'">Changer de cible</button>')+'</div>';
     return h;};
   return '<div class="ptpick"><strong>Qui '+esc(c.nom)+' attaque-t-il ?</strong>'+(grp("adv").length?'<div class="pttgt"><span class="ptlbl">Adversaires</span>'+grp("adv").map(btn).join("")+'</div>':'')+(grp("ami").length?'<div class="pttgt"><span class="ptlbl">Ses alliés</span>'+grp("ami").map(btn).join("")+'</div>':'')+(A&&A.res?'':'<button class="ptadd" data-a="pt-atkx">Fermer</button>')+'</div>';
 }
@@ -12714,9 +12720,13 @@ async function partyAction(a,id,b,e){
   else if(a==="pt-edel"&&c){const e=(c.effets||[]).find(x=>x.id===v);c.effets=(c.effets||[]).filter(x=>x.id!==v);if(e){ptLog(e.nom+" ("+c.nom+") prend fin.");if(e.conc&&!c.effets.some(x=>x.conc))c.conc=false;}}
   else if(a==="pt-atk"){if(ui.ptAtkOpen===id&&!(ui.ptA&&ui.ptA.res)){ui.ptAtkOpen=null;ui.ptA=null;}else{ui.ptAtkOpen=id;ui.ptA={from:id,to:null,res:null,dmg:0};}ch=false;}
   else if(a==="pt-atkx"){ui.ptAtkOpen=null;ui.ptA=null;ch=false;}
-  else if(a==="pt-atkun"){if(ui.ptA){ui.ptA.to=null;ui.ptA.res=null;}ch=false;}
+  else if(a==="pt-atkun"){if(ui.ptA){ui.ptA.to=null;ui.ptA.res=null;delete ui.ptA.roll;delete ui.ptA.rd;}ch=false;}
   else if(a==="pt-atkres"){if(ui.ptA&&ui.ptA.to)ui.ptA.res=v;ch=false;}
-  else if(a==="pt-atkback"){if(ui.ptA){ui.ptA.res=null;ui.ptA.dmg=0;}ch=false;}
+  else if(a==="pt-atkroll"&&c){const A=ui.ptA,t=A&&ptC(A.to),w=ptMonAtks(c)[+v];if(!A||!t||!w||A.res||A.roll)return;
+    const R1=diceRoll("1d20"+(w.hb?(w.hb>0?"+":"")+w.hb:""),c.nom,"#ff6b3d");if(!R1)return;R1.f=w.n+" · "+R1.f;diceDmAdd(R1);const nat=R1.d[0];A.roll={tot:R1.tot,nat,crit:nat===20,fum:nat===1};A.res=ptAtkSug({hit:A.roll},t);
+    if(A.res==="hit"||A.res==="crit"){if(w.hf){const R2=diceRoll(A.res==="crit"?tbCritF(w.hf):w.hf,c.nom,"#ff6b3d");if(R2){R2.f=(A.res==="crit"?"Dégâts critiques":"Dégâts")+" · "+R2.f;diceDmAdd(R2);A.rd=Math.max(0,R2.tot);}}else if(w.fl!=null)A.rd=w.fl;}
+    ch=false;}
+  else if(a==="pt-atkback"){if(ui.ptA){ui.ptA.res=null;ui.ptA.dmg=0;delete ui.ptA.roll;delete ui.ptA.rd;}ch=false;}
   else if(a==="pt-atkapply"){const A=ui.ptA,t=A&&ptC(A.to),el=document.getElementById("atk-dmg"),raw=el?String(el.value).trim():"",n=Math.max(0,Math.round(+raw||0));if(!t||raw==="")return;if(el)el.value="";ptAtkSet(A,t,n);}
   else if(a==="pt-atkdone"){const A=ui.ptA,f=A&&ptC(A.from),t=A&&ptC(A.to);if(!f||!t)return;const txt=id2=>{const el=document.getElementById(id2);return el?String(el.value).trim().slice(0,300):"";};
     if(!A.act){const J=ptActOf(f);if(J&&(J.k==="atk"||J.k==="catk"||(J.k==="sort"&&J.jet==="att")))A.act=J;}
