@@ -812,7 +812,16 @@ a.lchip:hover,a.lchip:focus-visible{background:#2a2219;color:var(--parch)}
 .dossier h2{font-family:var(--display)}
 .dmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
 .dmcard{background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:12px 14px}
-.qplist,.ptrevlist{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.qplist,.fdwrap{max-width:900px;margin:0 auto}
+.fdopts{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
+.fdopts label{display:flex;gap:6px;align-items:center}
+.fdtray{height:min(56vh,520px);min-height:300px;margin:10px 0;border-radius:12px;border:2px solid #6b4a24;background:radial-gradient(ellipse at 50% 40%,#2f5a3a 0%,#1d3a26 70%,#142a1b 100%);box-shadow:inset 0 0 40px rgba(0,0,0,.55)}
+.fdh{margin:14px 0 6px}
+.fdhist{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:4px}
+.fdhist li{display:flex;align-items:center;gap:8px;background:#f7f1e1;border:1px solid #d9c9a0;border-radius:6px;padding:4px 10px}
+.fdhist .tot{font-weight:700}
+.fdc{flex:none;width:14px;height:14px;border-radius:50%;border:1px solid #6b4a24}
+.ptrevlist{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
 .ptrevlist .pickrow{display:flex;flex-direction:row;align-items:center;gap:10px;text-transform:none;letter-spacing:normal;font-family:var(--body);font-size:16px;color:var(--ink);background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:6px 12px;cursor:pointer}
 .ptrevlist .pickrow input{flex:none;width:18px;height:18px;margin:0;padding:0;color-scheme:light;accent-color:#7a2e2e}
 .ptrevimg{flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 15%;border:1px solid #c9b58a;background:#e8dcc0;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
@@ -1860,6 +1869,7 @@ function mapView(){
   h+='<a class="office regl" href="#boutique"><span class="nm">Boutique de la Guilde<span class="tag">Intendance, services, dépôt, Trésor de la Rose</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#personnages"><span class="nm">Mes personnages<span class="tag">Ta fiche d\'aventurier</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#chroniques"><span class="nm">Chroniques de la Guilde<span class="tag">Les missions en cours et accomplies</span></span><span aria-hidden="true">→</span></a>';
+  h+='<a class="office regl" href="#des"><span class="nm">Table de dés<span class="tag">Rouler des dés hors partie</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#wiki"><span class="nm">Wiki des règles maison<span class="tag">Outerworlders, Supercharged, renommée…</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#renommee"><span class="nm">Registre de renommée<span class="tag">Qui est connu, respecté… ou recherché</span></span><span aria-hidden="true">→</span></a>';
   h+='</div><p class="hint">'+(loaded.q?total+' quête'+(total>1?'s':'')+' ouverte'+(total>1?'s':'')+' sur la côte. Choisis un comptoir pour voir son babillard.':'Chargement des quêtes…')+'</p></nav>'+gazette()+'</div>';
@@ -3586,7 +3596,7 @@ function render(){
   try{rdModeSeen("page");}catch(e){}
   document.body.classList.remove("ecmode");
   const wk=!!ui.office&&(ui.office==="wiki"||ui.office.indexOf("wiki-")===0);
-  if(ui.office&&ui.office!=="renommee"&&ui.office!=="chroniques"&&ui.office!=="expeditions"&&ui.office!=="personnages"&&ui.office!=="aventuriers"&&ui.office!=="dm"&&ui.office!=="mini"&&ui.office!=="compendium"&&ui.office!=="boutique"&&ui.office!=="ecran"&&ui.office.indexOf("compendium-")!==0&&ui.office.indexOf("perso-")!==0&&ui.office.indexOf("feuille-")!==0&&ui.office.indexOf("partie-")!==0&&ui.office.indexOf("rapport-")!==0&&ui.office.indexOf("butin-")!==0&&ui.office.indexOf("stats-")!==0&&!wk&&loaded.b&&!office(ui.office))ui.office=null;
+  if(ui.office&&ui.office!=="renommee"&&ui.office!=="chroniques"&&ui.office!=="expeditions"&&ui.office!=="personnages"&&ui.office!=="aventuriers"&&ui.office!=="dm"&&ui.office!=="mini"&&ui.office!=="compendium"&&ui.office!=="boutique"&&ui.office!=="des"&&ui.office!=="ecran"&&ui.office.indexOf("compendium-")!==0&&ui.office.indexOf("perso-")!==0&&ui.office.indexOf("feuille-")!==0&&ui.office.indexOf("partie-")!==0&&ui.office.indexOf("rapport-")!==0&&ui.office.indexOf("butin-")!==0&&ui.office.indexOf("stats-")!==0&&!wk&&loaded.b&&!office(ui.office))ui.office=null;
   const reg=ui.office==="renommee";
   const chr=ui.office==="chroniques",exp=ui.office==="expeditions";
   const feuP=!!ui.office&&ui.office.indexOf("feuille-")===0,perso=!!ui.office&&(ui.office.indexOf("perso-")===0||feuP);
@@ -3595,12 +3605,13 @@ function render(){
   const dms=ui.office==="dm",mini=ui.office==="mini";
   const pty=!!ui.office&&ui.office.indexOf("partie-")===0;
   const rap=!!ui.office&&ui.office.indexOf("rapport-")===0,btp=!!ui.office&&ui.office.indexOf("butin-")===0,qst=!!ui.office&&ui.office.indexOf("stats-")===0;
-  const gsh=ui.office==="boutique";
+  const gsh=ui.office==="boutique",dz=ui.office==="des";
+  if(!dz)fdHide();
   const comp=ui.office==="compendium",compE=!!ui.office&&ui.office.indexOf("compendium-")===0;
   const b=ui.office&&!reg?office(ui.office):null;
   let h='<div class="wrap'+(!ui.office?' home':'')+'">';
   h+='<header><a class="homelogo" href="#carte" aria-label="Accueil : la carte" title="Accueil"><svg width="72" height="72" viewBox="-110 -110 220 220" aria-hidden="true"><circle r="80" fill="none" stroke="#d8b45e" stroke-width="3" opacity=".6"></circle>'+rose(104,'#0e1b20')+'</svg></a>';
-  h+='<div class="head-txt"><span class="eyebrow">Grande Guilde de la Rose des Vents · West Marches</span><h1>'+(pty?'Mode Partie':mini?'La Mini Guilde':dms?'Espace DM':gsh?'Boutique de la Guilde':comp||compE?'Compendium de la Guilde':gal?'Les aventuriers de la Guilde':mes?'Mes personnages':perso?(feuP?'Fiche joueur':'Fiche de personnage'):rap?'Rapport de quête':btp?'Butin de la quête':qst?'Statistiques de quête':chr?'Chroniques de la Guilde':exp?'Expéditions':wk?'Wiki de la Guilde':reg?'Registre de renommée':b?'Babillard des quêtes':'Les comptoirs de la Guilde')+'</h1><span class="sub">'+(mini?'Les petites quêtes de Pax, à Waterdeep':dms?'Le bureau secret du Maître de la Guilde':gsh?'Intendance, services, dépôt et Trésor de la Rose':comp||compE?'Le savoir partagé des aventuriers':gal?'Tous les membres inscrits au registre':mes?'Tes aventuriers sur la Sword Coast':perso?'Registre de la Guilde de la Rose des Vents':chr?'Les missions en cours et accomplies par les aventuriers':exp?'Les groupes qui se forment sur la Sword Coast':wk?'Les règles maison de la campagne':reg?'Comment la Sword Coast voit ses aventuriers':b?'Comptoir de '+esc(b.nom)+(b.siege?' · Siège de la Guilde':''):'Un comptoir dans chaque grande ville de la Sword Coast')+'</span></div>'+dmPill()+statusPill()+'</header>';
+  h+='<div class="head-txt"><span class="eyebrow">Grande Guilde de la Rose des Vents · West Marches</span><h1>'+(pty?'Mode Partie':dz?'Table de dés':mini?'La Mini Guilde':dms?'Espace DM':gsh?'Boutique de la Guilde':comp||compE?'Compendium de la Guilde':gal?'Les aventuriers de la Guilde':mes?'Mes personnages':perso?(feuP?'Fiche joueur':'Fiche de personnage'):rap?'Rapport de quête':btp?'Butin de la quête':qst?'Statistiques de quête':chr?'Chroniques de la Guilde':exp?'Expéditions':wk?'Wiki de la Guilde':reg?'Registre de renommée':b?'Babillard des quêtes':'Les comptoirs de la Guilde')+'</h1><span class="sub">'+(mini?'Les petites quêtes de Pax, à Waterdeep':dms?'Le bureau secret du Maître de la Guilde':gsh?'Intendance, services, dépôt et Trésor de la Rose':comp||compE?'Le savoir partagé des aventuriers':gal?'Tous les membres inscrits au registre':mes?'Tes aventuriers sur la Sword Coast':perso?'Registre de la Guilde de la Rose des Vents':chr?'Les missions en cours et accomplies par les aventuriers':exp?'Les groupes qui se forment sur la Sword Coast':wk?'Les règles maison de la campagne':reg?'Comment la Sword Coast voit ses aventuriers':b?'Comptoir de '+esc(b.nom)+(b.siege?' · Siège de la Guilde':''):'Un comptoir dans chaque grande ville de la Sword Coast')+'</span></div>'+dmPill()+statusPill()+'</header>';
   if(pty){const pq=ptQuest();h+=pq&&pq.libre?'<a class="back" href="#dm"><span aria-hidden="true">←</span> Cartes de l\'Espace DM</a>':'<a class="back" href="#'+(pq?esc(pq.bureau):'carte')+'"><span aria-hidden="true">←</span> Retour au babillard</a>';}
   else if(mini)h+='<a class="back" href="#dm"><span aria-hidden="true">←</span> Espace DM</a>';
   else if(compE)h+='<a class="back" href="#compendium"><span aria-hidden="true">←</span> Compendium</a>';
@@ -3611,10 +3622,10 @@ function render(){
   else if(perso){// Retour vers la page d'où l'on vient (aventuriers, mes personnages, un comptoir…), sinon le registre de renommée.
     const fr=ui.persoFrom||"",bo=fr&&office(fr),L={aventuriers:"Les aventuriers de la Guilde",personnages:"Mes personnages",renommee:"Registre de renommée",expeditions:"Expéditions",chroniques:"Chroniques de la Guilde",dm:"Espace DM"},lb=L[fr]||(bo?bo.nom:fr==="partie-libre"||fr.indexOf("partie-")===0?"Mode Partie":"");
     h+=lb?'<a class="back" href="#'+esc(fr)+'"><span aria-hidden="true">←</span> '+esc(lb)+'</a>':'<a class="back" href="#renommee"><span aria-hidden="true">←</span> Registre de renommée</a>';}
-  else if(b||reg||wk||chr||exp||mes||gal||comp||dms||gsh)h+='<a class="back" href="#carte"><span aria-hidden="true">←</span> Retour à la carte</a>';
+  else if(b||reg||wk||chr||exp||mes||gal||comp||dms||gsh||dz)h+='<a class="back" href="#carte"><span aria-hidden="true">←</span> Retour à la carte</a>';
   if(ui.authMsg)h+='<div class="dmbar"><span class="msg">'+esc(ui.authMsg)+'</span><button class="btn board" data-a="auth-ok">OK</button>'+(user&&!user.isAnonymous&&!isAdmin?'<button class="btn board" data-a="logout">Déconnexion</button>':'')+'</div>';
   if(ui.dm&&!pty&&!mini)h+=dmPanel(b);
-  h+=pty?partyView():mini?miniView():dms?dmSpaceView():gsh?gsView():comp?compendiumView():compE?compEntryView(ui.office.slice(11)):gal?galleryView():mes?myCharsView():perso?(feuP?feuView(ui.office.slice(8)):sheetView(ui.office.slice(6))):rap?rapportView(ui.office.slice(8)):btp?butinView(ui.office.slice(6)):qst?statsView(ui.office.slice(6)):chr?chroniclesView():exp?expeditionsView():wk?wikiView():reg?renownView():b?boardView()+boardNews(b.id)+reputationSection(b.id,b.nom):mapView();
+  h+=pty?partyView():dz?freeDiceView():mini?miniView():dms?dmSpaceView():gsh?gsView():comp?compendiumView():compE?compEntryView(ui.office.slice(11)):gal?galleryView():mes?myCharsView():perso?(feuP?feuView(ui.office.slice(8)):sheetView(ui.office.slice(6))):rap?rapportView(ui.office.slice(8)):btp?butinView(ui.office.slice(6)):qst?statsView(ui.office.slice(6)):chr?chroniclesView():exp?expeditionsView():wk?wikiView():reg?renownView():b?boardView()+boardNews(b.id)+reputationSection(b.id,b.nom):mapView();
   const signed=user&&!user.isAnonymous;
   h+='<footer><span>Pour partir en mission : choisis une quête, appuie sur « Je veux y aller » et choisis ton personnage. Le DM confirme les inscriptions.</span>'+
     '<span class="who">'+(signed?'Connecté : '+esc(user.displayName||user.email||"aventurier")+' · <a href="#personnages">Mes personnages</a> · <button class="linkbtn" data-a="logout">Déconnexion</button>':'<button class="linkbtn" data-a="login">Se connecter</button>')+
@@ -11404,6 +11415,27 @@ function diceFromState(r,st){if(!r||!st||r.mode==="dm")return;if(r.diceClr==null
 function diceDmAdd(R){ui.diceRolls=(ui.diceRolls||[]).concat([R]).slice(-6);const r=ecRenderers["ec-dm"];if(r){DICE_SEEN.add("dm|"+R.id);diceShowIn(r.cv,R);}try{if(ui.pt)ptLog("🎲 "+diceTxt(R));}catch(e){console.error(e);}try{ptSave();}catch(e){}try{ecPush(true);}catch(e){console.error(e);}
   /* le journal et l'historique se mettent à jour tout de suite (les dés sont dans une couche à part : le redessin ne les efface pas) */try{render();}catch(e){console.error(e);}}
 function diceBar(pre){const f=((ui.diceSel||{})[pre]||{}).f||"";return '<div class="dicebar"><strong>🎲 Dés</strong>'+DICE_T.map(t=>'<button class="btn sm dq" data-a="'+pre+'-add" data-v="'+t+'" title="Ajouter un d'+t+'">d'+t+'</button>').join("")+'<label class="sr" for="'+pre+'-f">Formule</label><input id="'+pre+'-f" maxlength="40" placeholder="ex. 2d6+1d4+3" value="'+esc(f)+'" autocomplete="off"><button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
+// Table de dés hors partie (#des) : chacun lance pour soi, sur son appareil ; rien n'est envoyé aux autres
+const FD_COLS=[["#d8b45e","Or"],["#b23a2e","Rouge"],["#2f6db5","Bleu"],["#2e8b57","Vert"],["#7b4bb3","Violet"],["#222222","Noir"],["#f2efe6","Blanc"],["#e07b1f","Orange"]];
+function fdGet(k,d){try{return localStorage.getItem("rdv-fd-"+k)||d;}catch(e){return d;}}
+function fdSet(k,v){try{localStorage.setItem("rdv-fd-"+k,v);}catch(e){}}
+function fdWho(){const mc=(typeof myChars==="function"&&user)?myChars():[],w=fdGet("who","");return mc.find(a=>a.id===w)||mc[0]||null;}
+function fdHistHtml(){const L=(ui.fdHist||[]).slice().reverse();return L.length?'<ol class="fdhist">'+L.map(R=>'<li><span class="fdc" style="background:'+esc(R.c)+'"></span>'+diceBanTxt(R)+'</li>').join("")+'</ol>':'<p class="desc">Tes lancers apparaîtront ici.</p>';}
+function freeDiceView(){diceCss();const mc=user?myChars():[],who=fdWho(),col=fdGet("col","#d8b45e");
+  let h='<section class="fdwrap" aria-label="Table de dés"><p class="desc">Lance des dés quand tu veux, hors partie : pour une fiche, un test entre deux sessions, ou juste pour le plaisir. Ces lancers restent sur ton appareil, personne d\'autre ne les voit.</p>';
+  h+='<div class="fdopts">'+(mc.length>1?'<label>Personnage <select id="fd-who">'+mc.map(a=>'<option value="'+esc(a.id)+'"'+(who&&who.id===a.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'')+
+    '<label>Couleur des dés <select id="fd-col">'+FD_COLS.map(c=>'<option value="'+c[0]+'"'+(c[0]===col?' selected':'')+'>'+c[1]+'</option>').join("")+'</select></label></div>';
+  h+=diceBar("fd")+'<div id="fd-tray" class="fdtray" aria-hidden="true"></div><h3 class="fdh">Derniers lancers</h3><div id="fd-hist">'+fdHistHtml()+'</div></section>';
+  setTimeout(fdPlaceAll,0);return h;}
+function fdHosts(){const L=[];Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf("fd-tray|")===0&&DICE2D_HOST[k])L.push(DICE2D_HOST[k]);});const B=DICE3D_HOST["fd-tray"];if(B&&B.host)L.push(B.host);return L;}
+function fdPlaceAll(){const t=document.getElementById("fd-tray");if(!t)return;fdHosts().forEach(el=>{if(el.isConnected&&el.style.display!=="none")dicePlace(el,t);});}
+function fdHide(){fdHosts().forEach(el=>{el.style.display="none";});}
+function fdRoll(){const el=document.getElementById("fd-f"),t=document.getElementById("fd-tray");if(!el||!t)return;const who=fdWho(),R=diceRoll(el.value,who?who.nom:((user&&user.displayName)||"Moi"),fdGet("col","#d8b45e"));
+  if(!R){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);return;}
+  diceRead("fd");fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);ui.fdHist=(ui.fdHist||[]).concat([R]).slice(-12);const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();}
+addEventListener("scroll",fdPlaceAll,{passive:true});
+// Entrée dans une formule de dés = Lancer
+addEventListener("keydown",e=>{if(e.key!=="Enter")return;const m=/^(fd|tb-dice|pt-ec-dice)-f$/.exec((e.target&&e.target.id)||"");if(!m)return;e.preventDefault();const b=document.querySelector('[data-a="'+m[1]+'-go"]');if(b)b.click();});addEventListener("resize",fdPlaceAll);
 // Bouton d4, d6… : ajoute un dé à la formule (d6 puis d6 → 2d6 ; puis d4 → 2d6+1d4)
 function diceAdd(pre,t){const el=document.getElementById(pre+"-f");if(!el)return;const P=diceParse(el.value)||{g:[],m:0},g=P.g.find(x=>x.t===+t);if(g)g.n=Math.min(20,g.n+1);else P.g.push({n:1,t:+t});const G=DICE_T.filter(x=>P.g.some(y=>y.t===x)).map(x=>P.g.find(y=>y.t===x));
   el.value=G.map(x=>x.n+"d"+x.t).join("+")+(P.m?(P.m>0?"+":"")+P.m:"");ui.diceSel=ui.diceSel||{};ui.diceSel[pre]={f:el.value};}
@@ -11411,7 +11443,7 @@ function diceAdd(pre,t){const el=document.getElementById(pre+"-f");if(!el)return
 function diceClearLocal(){document.querySelectorAll(".dicehost").forEach(h=>{if(h.id&&h.id.indexOf("dice3d-")===0)h.style.display="none";else h.remove();});Object.keys(DICE2D_HOST).forEach(k=>{delete DICE2D_HOST[k];});Object.keys(DICE3D_HOST).forEach(k=>{const B=DICE3D_HOST[k];if(!B)return;B.n=0;try{B.box.clearDice();}catch(e){}});}
 // Lit la formule ; après un lancer, la formule est vidée pour le jet suivant
 function diceRead(pre){const el=document.getElementById(pre+"-f"),f=el?el.value:"";ui.diceSel=ui.diceSel||{};ui.diceSel[pre]={f:""};if(el)el.value="";return f;}
-function diceKeep(el){const m=/^(pt-ec-dice|tb-dice)-f$/.exec(el&&el.id||"");if(!m)return false;ui.diceSel=ui.diceSel||{};ui.diceSel[m[1]]={f:el.value};return true;}
+function diceKeep(el){const m=/^(pt-ec-dice|tb-dice|fd)-f$/.exec(el&&el.id||"");if(!m)return false;ui.diceSel=ui.diceSel||{};ui.diceSel[m[1]]={f:el.value};return true;}
 let ptActQ=null,ptActUnsub=null,ptActs={},ptDesUnsub=null;
 function ptActListen(qid){if(!isAdmin||ui.ptInfoOnly||ptActQ===qid)return;if(ptActUnsub){try{ptActUnsub();}catch(e){}}ptActQ=qid;ptActs={};
   const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();render();},e=>console.error(e));ptActUnsub=un;
@@ -12851,6 +12883,9 @@ document.addEventListener("click",async e=>{
   if(a==="tb-dice"){const h=document.getElementById("pl-hint");if(h){diceCss();h.innerHTML=diceBar("tb-dice");}return;}
   if(a==="tb-dice-clr"){diceClearLocal();return;}
   if(a==="tb-dice-add"){diceAdd("tb-dice",b.getAttribute("data-v"));return;}
+  if(a==="fd-add"){diceAdd("fd",b.getAttribute("data-v"));return;}
+  if(a==="fd-go"){fdRoll();return;}
+  if(a==="fd-clr"){diceClearLocal();ui.fdHist=[];const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();return;}
   if(a==="tb-dice-go"){const r=ecRenderers["ec-pl"],qid=tbSubQ;if(!r||!qid||!user)return;const me=r.st&&(r.st.figs||[]).find(f=>f.u===user.uid),mc=myChars(),ins=signupsFor(qid).filter(x=>x.uid===user.uid&&x.statut!=="refusee").map(x=>x.aventurier),av=mc.find(a=>ins.indexOf(a.id)>=0)||mc[0];
     const el=document.getElementById("tb-dice-f"),R=diceRoll(el?el.value:"",(me&&me.n)||(av&&av.nom)||user.displayName||"Joueur",(me&&me.c)||"#d8b45e"),h=document.getElementById("pl-hint");
     if(!R){if(el){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);}return;}diceRead("tb-dice");DICE_SEEN.add("joueur|"+R.id);diceShowIn(r.cv,R);
@@ -13112,6 +13147,8 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.matches&&d.matches("details.cart"))ui.cartOpen=d.open;if(d&&d.matches&&d.matches("details.shop")){const S=((ui.pt&&ui.pt.boutiques)||[]).find(x=>x.id===d.getAttribute("data-shopid"));if(S)S.ouvert=d.open;}},true);
 document.addEventListener("change",e=>{
+  if(e.target.id==="fd-col"){fdSet("col",e.target.value);return;}
+  if(e.target.id==="fd-who"){fdSet("who",e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-rev")!=null){const k=e.target.getAttribute("data-rev");ui.revOff=ui.revOff||{};ui.revOn=ui.revOn||{};if(e.target.getAttribute("data-vu")==="1")ui.revOff[k]=!e.target.checked;else ui.revOn[k]=e.target.checked;return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-fsimg")!=null){const i=+e.target.getAttribute("data-fsimg"),aid=e.target.getAttribute("data-aid"),f=e.target.files&&e.target.files[0];if(!f||!ui.feu)return;feuRead();const x=((ui.feu.formes||{}).liste||[])[i];if(!x)return;if(!x.id)x.id=ptUid();const fid=String(x.id).slice(0,20);
     (async()=>{let u=await resizeImage(f,900,0.82);if(u.length>380000)u=await resizeImage(f,640,0.75);if(u.length>380000){save={state:"error",msg:"Image de la forme trop lourde, essaie une image plus petite."};render();return;}
