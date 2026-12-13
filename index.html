@@ -641,6 +641,7 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .ptsecchk{position:absolute;left:4px;top:18px}
 .ptfold{position:absolute;right:0;top:14px;border:1px solid #b8955a;background:#f4ead0;color:#5a3d1a;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:13px}.ptfold:hover{background:#e8d29a}
 .ptsec.shut{padding-bottom:2px}.ptsec.shut>.wikibody:first-of-type{opacity:.75}.ptsec.shut>.wikibody:first-of-type h2{font-size:1.05em;margin:.5em 0}.ptsec .wikibody:first-of-type h2{padding-right:70px}
+.cald.deb{outline:2px solid #6b9b3a;outline-offset:-2px}.calbdeb{position:absolute;left:2px;top:0;font-size:10px;font-weight:400}.stamp.st-deb{background:#e3f0d4;color:#2f5a12;border-color:#6b9b3a}
 .ptfoldall{display:flex;gap:6px;justify-content:flex-end;margin:4px 0}
 .ptsecchk input{width:22px;height:22px;cursor:pointer}
 .ptlaunch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.ptmap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px}
@@ -1449,7 +1450,7 @@ const PROMO_DEF = {fer:{m:6,niv:3},argent:{m:12,niv:5},or:{m:24,niv:9},mithral:{
 const MERIT_W = {cuivre:1,fer:2,argent:3,or:5,mithral:8};
 const STATUS = {ouverte:"Ouverte",encours:"En cours",terminee:"Terminée",archivee:"Archivée"};
 const TYPES = ["Contrat","Recherche","Exploration","Prime","Escorte","Rumeur","Examen"];
-const QUEST_KEYS = ["bureau","titre","type","rang","statut","lieu","recompense","niveau","joueurs","joueursMin","joueursMax","supercharged","date","description","maj"];
+const QUEST_KEYS = ["bureau","titre","type","rang","statut","lieu","recompense","niveau","joueurs","joueursMin","joueursMax","supercharged","debutants","date","description","maj"];
 const BASE_CATS = ["PNJ","Créatures","Lieux","Indices & rumeurs","Objets","Factions"];
 const DEFAULT_MEFAITS = {mineur:2,moyen:5,grave:10};
 const DEFAULT_MEFAITS_N = {mineur:1,moyen:2,grave:5};
@@ -1502,7 +1503,7 @@ function normQuest(q){
   ["type","lieu","recompense","niveau","joueurs","date","description","maj"].forEach(k=>{out[k]=String(out[k]==null?"":out[k]);});
   if(out.joueursMin===undefined||out.joueursMax===undefined){const p=parsePlayers(out.joueurs);if(out.joueursMin===undefined)out.joueursMin=p.min;if(out.joueursMax===undefined)out.joueursMax=p.max;}
   ["joueursMin","joueursMax"].forEach(k=>{const v=out[k];out[k]=(v===""||v==null||isNaN(+v))?null:Math.max(0,Math.min(99,Math.round(+v)));});
-  out.supercharged=!!out.supercharged;
+  out.supercharged=!!out.supercharged;out.debutants=!!out.debutants;
   if(!RANKS[out.rang])out.rang="inconnu";
   if(!STATUS[out.statut])out.statut="ouverte";
   return out;
@@ -1705,7 +1706,7 @@ function listen(){
   onSnap(collection(db,"statsQuetes"),snap=>{qsAll={};snap.docs.forEach(d=>{qsAll[d.id]=d.data();});render();},()=>{});
   onSnap(collection(db,"nouvelles"),snap=>{nouvelles=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
   onSnap(collection(db,"planif"),snap=>{planifs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
-  onSnap(doc(db,"calendrier","dm"),sn=>{const d=sn.exists()?sn.data():{};calDM=d.jours||{};calRec=d.rec||{};render();},()=>{});
+  onSnap(doc(db,"calendrier","dm"),sn=>{const d=sn.exists()?sn.data():{};calDM=d.jours||{};calRec=d.rec||{};calDeb=d.deb||{};render();},()=>{});
   onSnap(collection(db,"wiki"),snap=>{
     wikiPages=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>((a.ordre==null?999:a.ordre)-(b.ordre==null?999:b.ordre))||String(a.titre).localeCompare(String(b.titre),"fr"));loaded.w=true;render();
   },onErr);
@@ -1945,7 +1946,7 @@ function planModal(q){
     h+=rows.slice().sort((x,y)=>(y.uid===me)-(x.uid===me)).map(r=>'<tr'+(r.uid===me?' class="merow"':'')+'><th scope="row">'+esc(r.nom)+(r.uid===me?' <em>(toi)</em>':'')+'</th>'+ds.map(p=>cell(p,r.uid,false)).join("")+'</tr>').join("");
     h+='<tr class="tot"><th scope="row">Total</th>'+ds.map(p=>{const y=rows.filter(r=>(p.dispo||{})[r.uid]==="oui").length,m=rows.filter(r=>(p.dispo||{})[r.uid]==="peut").length;return '<td>'+y+' ✓'+(m?' · '+m+' ?':'')+'</td>';}).join("")+'</tr></tbody></table></div>';
   }
-  if(open&&ds.length<6&&!ui.dm){const L=[];calFree().forEach(k=>calSlots(k).forEach(x=>{const ht=calHtxt(x.h);if(!ds.some(p=>p.date===k&&(p.heure||"")===ht)&&!calTaken(k,x.h,q.id))L.push({k,h:ht,raw:x.h});}));h+=L.length?'<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date (disponibilités du DM)<select id="pl-date" required data-plh="1"><option value="">Choisir…</option>'+L.map(x=>'<option value="'+x.k+'|'+esc(x.raw||"")+'">'+esc(fmtPlan({date:x.k}))+(x.h?' · '+esc(x.h):'')+'</option>').join("")+'</select></label><button class="btn" type="submit">Proposer</button><span class="desc">Le créneau choisi est réservé pour cette quête : les autres groupes ne pourront plus le prendre.</span></form>':'<p class="hint">📅 Le DM n\'a pas encore indiqué d\'autres disponibilités. Les dates qu\'il ouvre dans son calendrier apparaîtront ici.</p>';}
+  if(open&&ds.length<6&&!ui.dm){const L=[],okDeb=!!q.debutants&&myDebFor(q);calFree().forEach(k=>calSlots(k).forEach(x=>{const ht=calHtxt(x.h),db=isDebSlot(k,x.h);if(db&&!okDeb)return;if(!ds.some(p=>p.date===k&&(p.heure||"")===ht)&&!calTaken(k,x.h,q.id))L.push({k,h:ht,raw:x.h,db});}));h+=L.length?'<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date (disponibilités du DM)<select id="pl-date" required data-plh="1"><option value="">Choisir…</option>'+L.map(x=>'<option value="'+x.k+'|'+esc(x.raw||"")+'">'+esc(fmtPlan({date:x.k}))+(x.h?' · '+esc(x.h):'')+(x.db?' · 🌱 débutants':'')+'</option>').join("")+'</select></label><button class="btn" type="submit">Proposer</button><span class="desc">Le créneau choisi est réservé pour cette quête : les autres groupes ne pourront plus le prendre.</span></form>':'<p class="hint">📅 Le DM n\'a pas encore indiqué d\'autres disponibilités. Les dates qu\'il ouvre dans son calendrier apparaîtront ici.</p>';}
   else if(open&&ds.length<6)h+='<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date<input id="pl-date" type="date" required min="'+todayIso()+'"></label><label for="pl-heure">Heure (facultatif)<input id="pl-heure" maxlength="30" placeholder="ex. 19 h"></label><button class="btn" type="submit">Proposer</button></form>';
   else if(!open)h+='<p class="hint">'+(user&&!user.isAnonymous?'Inscris-toi à la quête pour proposer des dates et répondre.':'Connecte-toi et inscris-toi à la quête pour participer.')+'</p>';
   return h+'<div class="actions"><button class="btn ghost" type="button" data-a="plan-close">Fermer</button></div></div></div>';
@@ -1953,7 +1954,7 @@ function planModal(q){
 function card(q){
   const ch=charge(q);
   let h='<article id="q-'+esc(q.id)+'" class="note'+(q.statut==="terminee"||q.statut==="archivee"?" done":"")+(ch.level==="super"?" super":"")+'">';
-  h+='<div class="note-top"><div style="display:flex;flex-direction:column;gap:4px">'+rankSeal(q.rang)+'<span class="kind">'+esc(q.type)+'</span></div><div class="stamps"><span class="stamp st-'+esc(q.statut)+'">'+esc(STATUS[q.statut]||q.statut)+'</span>'+(ch.level==="super"?'<span class="stamp st-super">Supercharged</span>':'')+'</div></div>';
+  h+='<div class="note-top"><div style="display:flex;flex-direction:column;gap:4px">'+rankSeal(q.rang)+'<span class="kind">'+esc(q.type)+'</span></div><div class="stamps"><span class="stamp st-'+esc(q.statut)+'">'+esc(STATUS[q.statut]||q.statut)+'</span>'+(ch.level==="super"?'<span class="stamp st-super">Supercharged</span>':'')+(q.debutants?'<span class="stamp st-deb" title="Quête courte réservée aux joueurs débutants">🌱 Débutants</span>':'')+'</div></div>';
   h+='<h2>'+esc(q.titre)+'</h2><p class="desc">'+esc(q.description)+'</p>';
   if(q.maj)h+='<p class="majline"><strong>Mise à jour :</strong> '+esc(q.maj)+'</p>';
   if(ch.level==="super")h+='<p class="superline">Plus d\'aventuriers que prévu : la mission sera plus dangereuse… et plus glorieuse.</p>';
@@ -2000,6 +2001,7 @@ function form(){
     '<label for="f-date">Date prévue<input id="f-date" maxlength="80" placeholder="ex. sam. 22 nov., 19 h" value="'+esc(q.date)+'"></label>'+
     '<label for="f-pts">Multiplicateur de renommée (vide = selon le rang)<input id="f-pts" type="number" step="1" value="'+(priv&&priv.quetes&&typeof priv.quetes[q.id]==="number"?priv.quetes[q.id]:"")+'"></label>'+
     '<label class="check" for="f-super"><input id="f-super" type="checkbox"'+(q.supercharged?" checked":"")+'> Forcer « Supercharged »</label>'+
+    '<label class="check" for="f-deb"><input id="f-deb" type="checkbox"'+(q.debutants?" checked":"")+'> 🌱 Quête « Débutants » (partie courte ; inscription réservée aux joueurs débutants)</label>'+
     '<label class="wide" for="f-desc">Description<textarea id="f-desc" maxlength="4000">'+esc(q.description)+'</textarea></label>'+
     '<label class="wide" for="f-maj">Mise à jour (évolution du monde, facultatif)<input id="f-maj" maxlength="1000" value="'+esc(q.maj||"")+'"></label>'+
     '<div class="actions wide"><button class="btn" type="submit">Enregistrer la quête</button><button class="btn ghost" type="button" data-a="cancel">Annuler</button></div></form>';
@@ -2195,7 +2197,7 @@ function gQuestEnd(bt,a,q,res){
 function gStamp(){return '<svg class="gp-stamp" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="44" fill="none" stroke="currentColor" stroke-width="4"/><circle r="36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3"/><polygon points="0,-26 6,-6 26,0 6,6 0,26 -6,6 -26,0 -6,-6" fill="currentColor"/><circle r="5" fill="none" stroke="currentColor" stroke-width="2"/></svg>';}
 function gPlaque(a){const r=grank(a);return '<div class="gplaque gm-'+r+'" role="img" aria-label="Plaque de Guilde : '+esc(a.nom)+', rang '+esc(GRANK_LBL[r])+'"><span class="gp-rose">'+gRose()+'</span><span class="gp-txt"><span class="gp-g">Guilde de la Rose des Vents</span><span class="gp-name">'+esc(a.nom)+'</span><span class="gp-r">'+(r==="rose"?'Conseil de la Rose':'Rang '+esc(GRANK_LBL[r])+(r==="bois"?' · à l\'essai':''))+(stars(a)?' <span class="gp-stars" aria-label="'+stars(a)+' étoile'+(stars(a)>1?'s':'')+'">'+"★".repeat(stars(a))+'</span>':'')+'</span></span>'+gStamp()+'</div>';}
 // Inscription : rang de la quête ≤ rang du personnage + 1, sinon il faut un chaperon inscrit qui a au moins le rang de la quête.
-function joinCheck(a,q){const qi=gIdx(q.rang);if(qi<0)return {ok:true};const ci=gIdx(grank(a));if(qi<=ci+1)return {ok:true};
+function joinCheck(a,q){if(q.debutants&&a.statutJ!=="debutant")return {ok:false,why:"Quête « Débutants » : réservée aux joueurs qui débutent à D&D."};const qi=gIdx(q.rang);if(qi<0)return {ok:true};const ci=gIdx(grank(a));if(qi<=ci+1)return {ok:true};
   const chap=signupsFor(q.id).filter(s=>s.statut!=="refusee"&&s.aventurier!==a.id).map(s=>aventuriers.find(x=>x.id===s.aventurier)).filter(Boolean).find(x=>gIdx(grank(x))>=qi);
   return chap?{ok:true,chap:chap}:{ok:false,why:"Quête "+GRANK_LBL[q.rang]+" : il faut un chaperon de rang "+GRANK_LBL[q.rang]+" ou plus déjà inscrit."};}
 function matrixTable(dm){const T=titresMap(),N=notoList(),Rl=repuList();
@@ -2299,6 +2301,7 @@ function sheetForm(a){
     (()=>{const S=a.stats||{},f=(k,l,ph,mx,hint)=>'<label for="p-st-'+k+'">'+l+'<input id="p-st-'+k+'" type="number" inputmode="numeric" min="0" max="'+mx+'" placeholder="'+ph+'" value="'+(S[k]==null?'':esc(S[k]))+'">'+(hint?'<span class="desc">'+hint+'</span>':'')+'</label>';
       return '<fieldset class="wide sheetstats"><legend>Statistiques de jeu <span class="desc">(facultatif : le DM les reprend en partie)</span></legend><div class="sheetstats-g">'+f("pv","Points de vie max","ex. 24",999)+f("ca","Classe d'armure (CA)","ex. 15",40)+f("pp","Perception passive","ex. 13",40)+f("dv","Vision dans le noir (pieds)","0 si aucune",300,"Ex. 60 pi pour un elfe ou un nain.")+'</div></fieldset>';})()+sheetCompHtml(a)+
     '<label class="wide" for="p-desc">Description<textarea id="p-desc" maxlength="2000" placeholder="Apparence, personnalité…">'+esc(a.description)+'</textarea></label>'+
+    (ui.dm&&isAdmin&&ui.sheetEdit!=="new"?'<label class="wide" for="p-statj">Statut du joueur <span class="desc">(caché : seul le DM le voit ; « Débutant » ouvre les quêtes et créneaux 🌱)</span><select id="p-statj">'+STATJ.map(o=>'<option value="'+o[0]+'"'+((a.statutJ||"")===o[0]?' selected':'')+'>'+o[1]+'</option>').join("")+'</select></label>':'')+
     (ui.dm&&isAdmin?'<label class="pickrow wide" for="p-pnj"><input type="checkbox" id="p-pnj"'+(a.pnj?' checked':'')+'><span>PNJ de la Guilde : hors classement de renommée et hors galerie (réservé au DM)</span></label>':'')+
     '<label class="wide" for="p-bg">Background (facultatif)<textarea id="p-bg" maxlength="7000" data-count="p-bg-n" placeholder="D\'où vient ton personnage ? Outerworlder ou natif de la Sword Coast ?">'+esc(a.background)+'</textarea><span class="charcount" id="p-bg-n" aria-live="polite">'+(a.background||"").length.toLocaleString("fr-CA")+' / 7\u202f000 caractères</span></label>'+
     '<div class="actions wide"><button class="btn" type="submit">Enregistrer la fiche</button><button class="btn ghost" type="button" data-a="sheet-cancel">Annuler</button></div></form>';
@@ -3277,7 +3280,11 @@ function dmStats(){
 // Cartes prégénérées : bureaux (avec étages), scènes de tous les scénarios, cartes aléatoires. Aperçu vivant ; la télé ne suit qu'après « Montrer aux joueurs ».
 function dmCartes(){ptSync("libre");return '<p class="desc">Ouvre une carte pour la voir vivre ici (vie, météo, lumière, étages). Les cartes s\'ouvrent révélées (sans brouillard) pour que tu puisses les tester ; « Vue joueurs » montre ce que la télé afficherait. Rien ne change sur l\'écran de table tant que tu n\'as pas cliqué « Montrer aux joueurs ». « Créer une partie libre » ouvre le Mode Partie hors quête avec cette carte (combat, dés, règles, boutique) : le brouillard revient et la vue des joueurs suit leurs jetons.</p>'+ecTab(PT_LIBRE);}
 /* ---------- Calendrier du DM : ses disponibilités (avec l'heure et des récurrences) ; les joueurs ne proposent que ces dates ---------- */
-let calDM={},calRec={};
+let calDM={},calRec={},calDeb={};
+// Joueurs débutants : statut caché des personnages (réglé par le DM) et créneaux / quêtes « Débutants »
+const STATJ=[["","—"],["debutant","🌱 Débutant"],["habitue","Habitué"],["veteran","Vétéran"]];
+function isDebSlot(k,h){return !!calDeb[calSlotId(k,h)];}
+function myDebFor(q){if(!user)return false;const s=signupsFor(q.id).find(x=>x.uid===user.uid&&x.statut!=="refusee"),a=s&&aventuriers.find(y=>y.id===s.aventurier);return !!(a&&a.statutJ==="debutant");}
 const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],JOURS=["dimanche","lundi","mardi","mercredi","jeudi","vendredi","samedi"],CAL_FIN="2027-12-31";
 const CAL_FREQ=[["","Aucune (ce jour seulement)"],["s1","Chaque semaine"],["s2","Aux deux semaines"],["mj","Chaque mois, même date"],["mw","Chaque mois, même jour de la semaine"]];
 function isoOf(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0");}
@@ -3301,28 +3308,34 @@ function calExpand(r){const out=[],fin=r.fin&&r.fin<CAL_FIN?r.fin:CAL_FIN,d0=new
 function dmCalendar(){const Y=ui.calY||2026,t=todayIso(),n=calFree().length,R=Object.keys(calRec).map(id=>Object.assign({id},calRec[id]));
   let h='<p class="desc">Touche un jour pour te rendre <strong>disponible</strong> : tu choisis vers quelle heure, et si ça revient (chaque semaine, chaque mois…). Dans la planification des quêtes, les joueurs ne peuvent proposer <strong>que ces dates</strong>.</p>';
   h+='<div class="calbar"><div class="chips">'+[2026,2027].map(y=>'<button class="chip" data-a="dcal-y" data-v="'+y+'" aria-pressed="'+(Y===y)+'">'+y+'</button>').join("")+'</div><span class="desc">'+n+' jour'+(n>1?'s':'')+' disponible'+(n>1?'s':'')+' à venir</span></div>';
-  if(R.length)h+='<ul class="calrecs">'+R.map(r=>'<li>↻ '+esc(calRecTxt(r))+' <button class="mini" data-a="dcal-recdel" data-v="'+esc(r.id)+'">Retirer</button></li>').join("")+'</ul>';
+  h+='<p class="desc">🌱 = créneau <strong>réservé aux débutants</strong> : seul un joueur au statut Débutant peut le proposer, pour une quête marquée « Débutants ».</p>';
+  if(R.length)h+='<ul class="calrecs">'+R.map(r=>'<li>↻ '+esc(calRecTxt(r))+(r.deb?' 🌱':'')+' <button class="mini" data-a="dcal-recdel" data-v="'+esc(r.id)+'">Retirer</button></li>').join("")+'</ul>';
   h+='<div class="calgrid">'+MOIS.map((mn,m)=>{const first=new Date(Y,m,1).getDay(),nd=new Date(Y,m+1,0).getDate(),cells=[];for(let i=0;i<first;i++)cells.push('<span class="calx"></span>');
-    for(let d=1;d<=nd;d++){const k=isoOf(Y,m,d),v=calDM[k],on=!!v,past=k<t,S=calSlots(k),hh=S.map(x=>x.h).filter(Boolean),rc=S.some(x=>x.r),bk=S.some(x=>calTaken(k,x.h,null));cells.push('<button class="cald'+(on?' on':'')+(bk?' bk':'')+(k===t?' today':'')+'" data-a="dcal-d" data-v="'+k+'"'+(past?' disabled':'')+' aria-pressed="'+on+'" aria-label="'+d+' '+mn+' '+Y+(on?', disponible '+hh.map(calHtxt).join(" ou "):'')+'" title="'+(on?esc(hh.map(calHtxt).join(" ou ")||"Disponible")+(rc?" · récurrent":""):'')+'">'+d+(on&&hh.length?'<small>'+esc(hh.map(calHshort).join("·"))+'</small>':'')+(rc?'<i aria-hidden="true">↻</i>':'')+'</button>');}
+    for(let d=1;d<=nd;d++){const k=isoOf(Y,m,d),v=calDM[k],on=!!v,past=k<t,S=calSlots(k),hh=S.map(x=>x.h).filter(Boolean),rc=S.some(x=>x.r),bk=S.some(x=>calTaken(k,x.h,null)),db=S.some(x=>isDebSlot(k,x.h));cells.push('<button class="cald'+(on?' on':'')+(bk?' bk':'')+(db?' deb':'')+(k===t?' today':'')+'" data-a="dcal-d" data-v="'+k+'"'+(past?' disabled':'')+' aria-pressed="'+on+'" aria-label="'+d+' '+mn+' '+Y+(on?', disponible '+hh.map(calHtxt).join(" ou "):'')+'" title="'+(on?esc(hh.map(calHtxt).join(" ou ")||"Disponible")+(rc?" · récurrent":""):'')+'">'+d+(on&&hh.length?'<small>'+esc(hh.map(calHshort).join("·"))+'</small>':'')+(rc?'<i aria-hidden="true">↻</i>':'')+(db?'<b class="calbdeb" aria-label="réservé aux débutants">🌱</b>':'')+'</button>');}
     const cnt=Object.keys(calDM).filter(k=>calDM[k]&&k.indexOf(isoOf(Y,m,1).slice(0,7))===0).length;
     return '<section class="calm"><h4>'+mn.charAt(0).toUpperCase()+mn.slice(1)+(cnt?' <span class="desc">· '+cnt+'</span>':'')+'</h4><div class="calw">'+["D","L","M","M","J","V","S"].map(x=>'<span>'+x+'</span>').join("")+'</div><div class="cald7">'+cells.join("")+'</div></section>';}).join("")+'</div>';
   if(ui.calPop)h+=calPop(ui.calPop);
   return h;}
 function calPop(k){const S=calSlots(k),d=new Date(k+"T12:00:00"),n=Math.ceil(d.getDate()/7),ord=n===1?"1er":n+"e",jw=JOURS[d.getDay()];
   let h='<div class="modal-bg" data-a="dcal-x"><form class="modal calpop" id="dcalform" data-v="'+k+'" role="dialog" aria-modal="true" aria-labelledby="calp-t"><h2 id="calp-t">'+esc(d.toLocaleDateString("fr-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))+'</h2>';
-  h+=S.length?'<ul class="calslots">'+S.map(x=>{const rc=x.r&&calRec[x.r];const tk=calTaken(k,x.h,null),tq=tk&&questById(tk.quete);return '<li><strong>'+esc(calHtxt(x.h)||"Disponible")+'</strong>'+(tk?' <span class="ccat">🔒 Réservé : '+esc(tq?tq.titre:"une quête")+'</span>':'')+(rc?' <span class="desc">↻ '+esc(calRecTxt(Object.assign({},rc)))+'</span>':'')+'<span class="calsb"><button class="mini" type="button" data-a="dcal-slotdel" data-v="'+k+'" data-h="'+esc(x.h)+'">Retirer ce jour</button>'+(rc?'<button class="mini" type="button" data-a="dcal-recdel" data-v="'+esc(x.r)+'">Retirer toute la récurrence</button>':'')+'</span></li>';}).join("")+'</ul>':'<p class="desc">Pas encore disponible ce jour-là.</p>';
+  h+=S.length?'<ul class="calslots">'+S.map(x=>{const rc=x.r&&calRec[x.r];const tk=calTaken(k,x.h,null),tq=tk&&questById(tk.quete);return '<li><strong>'+esc(calHtxt(x.h)||"Disponible")+'</strong>'+(tk?' <span class="ccat">🔒 Réservé : '+esc(tq?tq.titre:"une quête")+'</span>':'')+(rc?' <span class="desc">↻ '+esc(calRecTxt(Object.assign({},rc)))+'</span>':'')+(isDebSlot(k,x.h)?' <span class="ccat">🌱 Débutants</span>':'')+'<span class="calsb"><button class="mini" type="button" data-a="dcal-deb" data-v="'+k+'" data-h="'+esc(x.h)+'">'+(isDebSlot(k,x.h)?'Ouvrir à tous':'🌱 Réserver aux débutants')+'</button>'+(rc?'<button class="mini" type="button" data-a="dcal-recdeb" data-v="'+esc(x.r)+'">'+(rc.deb?'Toute la récurrence : ouvrir à tous':'🌱 Toute la récurrence : débutants')+'</button>':'')+'<button class="mini" type="button" data-a="dcal-slotdel" data-v="'+k+'" data-h="'+esc(x.h)+'">Retirer ce jour</button>'+(rc?'<button class="mini" type="button" data-a="dcal-recdel" data-v="'+esc(x.r)+'">Retirer toute la récurrence</button>':'')+'</span></li>';}).join("")+'</ul>':'<p class="desc">Pas encore disponible ce jour-là.</p>';
   h+='<fieldset class="caladd"><legend>'+(S.length?'Ajouter une autre heure':'Me rendre disponible')+'</legend>';
   h+='<label for="dcal-h">Vers quelle heure (environ)<input type="time" id="dcal-h" step="900" value="'+(S.length?(S.some(x=>x.h==="20:00")?"13:00":"20:00"):"19:00")+'"></label>';
-  h+='<label for="dcal-f">Récurrence<select id="dcal-f">'+CAL_FREQ.map(f=>'<option value="'+f[0]+'">'+esc(f[0]==="mj"?"Chaque mois, le "+d.getDate():f[0]==="mw"?"Chaque mois, le "+ord+" "+jw:f[0]==="s1"?"Chaque "+jw:f[0]==="s2"?"Un "+jw+" sur deux":f[1])+'</option>').join("")+'</select></label><label for="dcal-fin">Jusqu\'au (facultatif)<input type="date" id="dcal-fin" min="'+k+'" max="'+CAL_FIN+'"></label></fieldset>';
+  h+='<label for="dcal-f">Récurrence<select id="dcal-f">'+CAL_FREQ.map(f=>'<option value="'+f[0]+'">'+esc(f[0]==="mj"?"Chaque mois, le "+d.getDate():f[0]==="mw"?"Chaque mois, le "+ord+" "+jw:f[0]==="s1"?"Chaque "+jw:f[0]==="s2"?"Un "+jw+" sur deux":f[1])+'</option>').join("")+'</select></label><label for="dcal-fin">Jusqu\'au (facultatif)<input type="date" id="dcal-fin" min="'+k+'" max="'+CAL_FIN+'"></label><label class="check" for="dcal-deb"><input type="checkbox" id="dcal-deb"> 🌱 Réservé aux débutants</label></fieldset>';
   h+='<div class="actions"><button class="btn gold" type="submit">Ajouter</button><button class="btn ghost" type="button" data-a="dcal-x">Fermer</button></div></form></div>';
   return h;}
 function calPut(J,k,slots){if(slots.length){J[k]={c:slots};calDM[k]={c:slots};}else{J[k]=deleteField();delete calDM[k];}}
-async function calSave(k){const g=id=>document.getElementById(id),hh=String(g("dcal-h").value||"").slice(0,5),f=g("dcal-f").value,fin=g("dcal-fin").value,J={};calDM=Object.assign({},calDM);
-  const add=(x,r)=>calPut(J,x,calSlots(x).filter(y=>y.h!==hh).concat([Object.assign({h:hh},r?{r}:{})]));
-  if(f){const id=Date.now().toString(36),r={debut:k,f,h:hh};if(fin)r.fin=fin;calRec=Object.assign({},calRec,{[id]:r});calExpand(r).forEach(x=>{if(x>=todayIso())add(x,id);});render();
-    return setDoc(doc(db,"calendrier","dm"),{jours:J,rec:{[id]:r},majLe:serverTimestamp()},{merge:true});}
-  add(k,"");render();return setDoc(doc(db,"calendrier","dm"),{jours:J,majLe:serverTimestamp()},{merge:true});}
-async function calSlotDel(k,hh){const J={};calDM=Object.assign({},calDM);calPut(J,k,calSlots(k).filter(y=>y.h!==hh));render();return setDoc(doc(db,"calendrier","dm"),{jours:J,majLe:serverTimestamp()},{merge:true});}
+async function calSave(k){const g=id=>document.getElementById(id),hh=String(g("dcal-h").value||"").slice(0,5),f=g("dcal-f").value,fin=g("dcal-fin").value,deb=!!(g("dcal-deb")&&g("dcal-deb").checked),J={},D={};calDM=Object.assign({},calDM);calDeb=Object.assign({},calDeb);
+  const add=(x,r)=>{calPut(J,x,calSlots(x).filter(y=>y.h!==hh).concat([Object.assign({h:hh},r?{r}:{})]));const sid=calSlotId(x,hh);if(deb){D[sid]=true;calDeb[sid]=true;}else if(calDeb[sid]){D[sid]=deleteField();delete calDeb[sid];}};
+  if(f){const id=Date.now().toString(36),r={debut:k,f,h:hh};if(fin)r.fin=fin;if(deb)r.deb=1;calRec=Object.assign({},calRec,{[id]:r});calExpand(r).forEach(x=>{if(x>=todayIso())add(x,id);});render();
+    return setDoc(doc(db,"calendrier","dm"),{jours:J,rec:{[id]:r},deb:D,majLe:serverTimestamp()},{merge:true});}
+  add(k,"");render();return setDoc(doc(db,"calendrier","dm"),{jours:J,deb:D,majLe:serverTimestamp()},{merge:true});}
+async function calDebToggle(k,hh){const sid=calSlotId(k,hh),on=!calDeb[sid];calDeb=Object.assign({},calDeb);if(on)calDeb[sid]=true;else delete calDeb[sid];render();
+  return setDoc(doc(db,"calendrier","dm"),{deb:{[sid]:on?true:deleteField()},majLe:serverTimestamp()},{merge:true});}
+async function calRecDebToggle(id){const r=calRec[id];if(!r)return;const on=!r.deb,D={};calDeb=Object.assign({},calDeb);Object.keys(calDM).forEach(k=>{if(k<todayIso())return;calSlots(k).forEach(y=>{if(y.r!==id)return;const sid=calSlotId(k,y.h);if(on){D[sid]=true;calDeb[sid]=true;}else{D[sid]=deleteField();delete calDeb[sid];}});});
+  calRec=Object.assign({},calRec,{[id]:Object.assign({},r,{deb:on?1:0})});render();
+  return setDoc(doc(db,"calendrier","dm"),{deb:D,rec:{[id]:{deb:on?1:0}},majLe:serverTimestamp()},{merge:true});}
+async function calSlotDel(k,hh){const J={},sid=calSlotId(k,hh);calDM=Object.assign({},calDM);calPut(J,k,calSlots(k).filter(y=>y.h!==hh));const o={jours:J,majLe:serverTimestamp()};if(calDeb[sid]){calDeb=Object.assign({},calDeb);delete calDeb[sid];o.deb={[sid]:deleteField()};}render();return setDoc(doc(db,"calendrier","dm"),o,{merge:true});}
 async function calRecDel(id){const J={};calDM=Object.assign({},calDM);Object.keys(calDM).forEach(k=>{if(k<todayIso())return;const S=calSlots(k);if(S.some(y=>y.r===id))calPut(J,k,S.filter(y=>y.r!==id));});calRec=Object.assign({},calRec);delete calRec[id];render();
   return setDoc(doc(db,"calendrier","dm"),{jours:J,rec:{[id]:deleteField()},majLe:serverTimestamp()},{merge:true});}
 /* ----- Mouchard de consommation : lectures Firestore (estimées) et latence de l'écran, par appareil et par jour ----- */
@@ -13166,6 +13179,8 @@ document.addEventListener("click",async e=>{
   else if(a==="dcal-y"){ui.calY=+b.getAttribute("data-v")||2026;render();return;}
   else if(a==="dcal-d"){if(!isAdmin)return;const k=b.getAttribute("data-v");if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return;ui.calPop=k;render();const h=document.getElementById("dcal-h");if(h)h.focus();return;}
   else if(a==="dcal-x"){if(e&&e.target!==b)return;ui.calPop=null;render();return;}
+  else if(a==="dcal-deb"){if(!isAdmin)return;calDebToggle(b.getAttribute("data-v"),b.getAttribute("data-h")||"").catch(err=>{save={state:"error",msg:errText(err)};render();});return;}
+  else if(a==="dcal-recdeb"){if(!isAdmin)return;calRecDebToggle(b.getAttribute("data-v")).catch(err=>{save={state:"error",msg:errText(err)};render();});return;}
   else if(a==="dcal-slotdel"){if(!isAdmin)return;calSlotDel(b.getAttribute("data-v"),b.getAttribute("data-h")||"").catch(err=>{save={state:"error",msg:errText(err)};render();});return;}
   else if(a==="dcal-recdel"){if(!isAdmin)return;calRecDel(b.getAttribute("data-v")).catch(err=>{save={state:"error",msg:errText(err)};render();});return;}
   else if(a==="feu-lire"){feuLire(b.getAttribute("data-v"));return;}
@@ -13549,6 +13564,7 @@ document.addEventListener("submit",async e=>{
     {const st={},lim={pv:999,ca:40,pp:40,dv:300};Object.keys(lim).forEach(k=>{const el=document.getElementById("p-st-"+k);if(!el||el.value==="")return;const n=Math.round(+el.value);if(isFinite(n)&&n>=0&&n<=lim[k])st[k]=n;});if(Object.keys(st).length||(cur&&cur.stats))data.stats=st;}
     let compTok=null;if(ui.sheetComp!==undefined){const L=sheetCompsClean();if(L.length||(cur&&cur.compagnons)){const [cl,cm]=jetSplit(L);data.compagnons=cl;compTok=cm;}}ui.sheetComp=undefined;
     const pc=document.getElementById("p-pnj");if(pc&&isAdmin)data.pnj=pc.checked;
+    const sj=document.getElementById("p-statj");if(sj&&isAdmin&&!isNew)data.statutJ=sj.value;
     let id=cur?cur.id:(nom.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"perso").slice(0,40)+"-"+Date.now().toString(36).slice(-4);
     ui.sheetEdit=null;ui.sheetImg=undefined;
     const ok=await run("Fiche",()=>isNew?setDoc(doc(db,"aventuriers",id),Object.assign(data,{proprietaire:user.uid,joueur:String(user.displayName||"").slice(0,60),creeLe:serverTimestamp()})):setDoc(doc(db,"aventuriers",id),data,{merge:true}));
@@ -13750,7 +13766,7 @@ document.addEventListener("submit",async e=>{
     const sup=document.getElementById("f-super");
     const jmin=v("f-jmin"),jmax=v("f-jmax");
     const q=normQuest({bureau:v("f-bureau"),titre:v("f-titre")||"Quête sans titre",type:v("f-type"),rang:v("f-rang"),statut:v("f-statut"),lieu:v("f-lieu"),recompense:v("f-recompense"),niveau:v("f-niveau"),
-      joueursMin:jmin===""?null:+jmin,joueursMax:jmax===""?null:+jmax,supercharged:!!(sup&&sup.checked),date:v("f-date"),description:v("f-desc"),maj:v("f-maj")});
+      joueursMin:jmin===""?null:+jmin,joueursMax:jmax===""?null:+jmax,supercharged:!!(sup&&sup.checked),debutants:!!(document.getElementById("f-deb")||{}).checked,date:v("f-date"),description:v("f-desc"),maj:v("f-maj")});
     const ptsOverride=v("f-pts");
     if(q.joueursMin!=null&&q.joueursMax!=null&&q.joueursMin>q.joueursMax)q.joueursMin=q.joueursMax;
     q.joueurs=q.joueursMin!=null&&q.joueursMax!=null?(q.joueursMin===q.joueursMax?String(q.joueursMin):q.joueursMin+" à "+q.joueursMax):(q.joueursMin!=null?q.joueursMin+" et +":"?");

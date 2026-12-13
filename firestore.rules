@@ -65,7 +65,7 @@ service cloud.firestore {
     // ---------- Quêtes ----------
     function validQuest(d) {
       return d.keys().hasOnly(['bureau', 'titre', 'type', 'rang', 'statut', 'lieu', 'recompense', 'niveau',
-                               'joueurs', 'joueursMin', 'joueursMax', 'supercharged', 'date', 'description',
+                               'joueurs', 'joueursMin', 'joueursMax', 'supercharged', 'debutants', 'date', 'description',
                                'pointsRenommee', 'rapport', 'redacteur', 'rapportBrouillon', 'respButin', 'maj', 'creeLe', 'majLe'])
         && d.keys().hasAll(['bureau', 'titre', 'rang', 'statut'])
         && exists(/databases/$(database)/documents/bureaux/$(d.bureau))
@@ -77,6 +77,7 @@ service cloud.firestore {
         && optStr(d, 'description', 4000) && optStr(d, 'maj', 1000)
         && optCount(d, 'joueursMin') && optCount(d, 'joueursMax')
         && (!('supercharged' in d) || d.supercharged is bool)
+        && (!('debutants' in d) || d.debutants is bool)
         && (!('pointsRenommee' in d) || d.pointsRenommee == null || (d.pointsRenommee is int && d.pointsRenommee >= -1000 && d.pointsRenommee <= 1000))
         && (!('rapport' in d) || d.rapport == null || d.rapport is map);
     }
@@ -123,7 +124,10 @@ service cloud.firestore {
         && request.resource.data.statut == 'attente'
         && request.resource.data.creeLe == request.time
         && exists(/databases/$(database)/documents/quetes/$(request.resource.data.quete))
-        && get(/databases/$(database)/documents/quetes/$(request.resource.data.quete)).data.statut == 'ouverte';
+        && get(/databases/$(database)/documents/quetes/$(request.resource.data.quete)).data.statut == 'ouverte'
+        // quête « Débutants » : seulement un personnage au statut Débutant (réglé par le DM)
+        && (!get(/databases/$(database)/documents/quetes/$(request.resource.data.quete)).data.get('debutants', false)
+            || get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aventurier)).data.get('statutJ', '') == 'debutant');
 
       // Admin : peut ajouter un participant, confirmer, refuser, corriger un nom.
       allow create: if isAdmin() && validSignup(request.resource.data);
@@ -262,7 +266,11 @@ service cloud.firestore {
         // un joueur ne propose que les jours où le DM s'est rendu disponible (Calendrier du DM)
         && request.resource.data.date in get(/databases/$(database)/documents/calendrier/dm).data.jours
         // l'identifiant est le créneau (date + heure du DM) : un créneau déjà pris par une autre quête ne peut pas être repris
-        && id.matches('^c_' + request.resource.data.date + '_[0-9]{0,4}$');
+        && id.matches('^c_' + request.resource.data.date + '_[0-9]{0,4}$')
+        // créneau 🌱 réservé aux débutants : quête « Débutants » et joueur au statut Débutant
+        && (!(id in get(/databases/$(database)/documents/calendrier/dm).data.get('deb', {}))
+            || (get(/databases/$(database)/documents/quetes/$(request.resource.data.quete)).data.get('debutants', false)
+                && get(/databases/$(database)/documents/aventuriers/$(get(/databases/$(database)/documents/inscriptions/$(request.resource.data.quete + '__' + request.auth.uid)).data.aventurier)).data.get('statutJ', '') == 'debutant'));
       allow update: if validPlan(request.resource.data) && planner(resource.data.quete)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dispo'])
         && request.resource.data.dispo.diff(resource.data.dispo).affectedKeys().hasOnly([request.auth.uid])
@@ -431,13 +439,14 @@ service cloud.firestore {
     // ---------- Phase 2 : renommée (lecture publique, écriture admin) ----------
     function validAdv(d) {
       return d.keys().hasOnly(['nom', 'joueur', 'niveaux', 'proprietaire', 'espece', 'classe', 'description',
-                               'background', 'image', 'token', 'tokenCadre', 'don', 'pnj', 'rangGuilde', 'etoiles', 'xp', 'xpLog', 'stats', 'compagnons', 'forme', 'formes', 'creeLe', 'majLe'])
+                               'background', 'image', 'token', 'tokenCadre', 'don', 'pnj', 'rangGuilde', 'etoiles', 'xp', 'xpLog', 'stats', 'compagnons', 'forme', 'formes', 'statutJ', 'creeLe', 'majLe'])
         && str(d.nom, 1, 60)
         && optStr(d, 'joueur', 60) && optStr(d, 'espece', 60) && optStr(d, 'classe', 60)
         && optStr(d, 'description', 2000) && optStr(d, 'background', 7000) && optStr(d, 'don', 500)
         && optStr(d, 'image', 400000) && optStr(d, 'token', 150000)
         && (!('tokenCadre' in d) || (d.tokenCadre is map && d.tokenCadre.keys().hasOnly(['x', 'y', 'z'])))
         && (!('pnj' in d) || d.pnj is bool)
+        && (!('statutJ' in d) || d.statutJ in ['', 'debutant', 'habitue', 'veteran'])
         && (!('rangGuilde' in d) || d.rangGuilde in ['bois', 'cuivre', 'fer', 'argent', 'or', 'mithral', 'rose'])
         && (!('etoiles' in d) || (d.etoiles is int && d.etoiles >= 0 && d.etoiles <= 3))
         && (!('xp' in d) || (d.xp is int && d.xp >= 0 && d.xp <= 999999))
@@ -462,7 +471,7 @@ service cloud.firestore {
       allow create: if realAccount() && validAdv(request.resource.data)
         && request.resource.data.proprietaire == request.auth.uid
         && !('niveaux' in request.resource.data) && !('don' in request.resource.data)
-        && !('pnj' in request.resource.data)
+        && !('pnj' in request.resource.data) && !('statutJ' in request.resource.data)
         && !('rangGuilde' in request.resource.data) && !('etoiles' in request.resource.data)
         && !('xp' in request.resource.data) && !('xpLog' in request.resource.data);
       allow update: if realAccount() && validAdv(request.resource.data)
