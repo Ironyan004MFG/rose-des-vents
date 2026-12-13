@@ -812,7 +812,12 @@ a.lchip:hover,a.lchip:focus-visible{background:#2a2219;color:var(--parch)}
 .dossier h2{font-family:var(--display)}
 .dmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
 .dmcard{background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:12px 14px}
-.qplist,.fdwrap{max-width:900px;margin:0 auto}
+.qplist,.fdwrap{max-width:1200px;margin:0 auto}
+.fdgrid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
+@media (min-width:900px){.fdgrid{grid-template-columns:1fr 300px}.fdside{max-height:min(56vh,520px);overflow:auto;margin-top:10px}}
+.fdside .fdh{margin-top:0}
+.diceov .droll.old{opacity:.5;transform:scale(.8);transform-origin:center}
+.dbans .dban:not(:last-child){opacity:.55;transform:scale(.85)}
 .fdopts{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0}
 .fdopts label{display:flex;gap:6px;align-items:center}
 .fdtray{height:min(56vh,520px);min-height:300px;margin:10px 0;border-radius:12px;border:2px solid #6b4a24;background:radial-gradient(ellipse at 50% 40%,#2f5a3a 0%,#1d3a26 70%,#142a1b 100%);box-shadow:inset 0 0 40px rgba(0,0,0,.55)}
@@ -11400,8 +11405,11 @@ function dicePlace(el,cv){const b=diceRect(cv);el.style.left=b.left+"px";el.styl
 function diceBanTxt(R){return esc(R.n)+' · '+esc(R.f)+' → '+(R.d.length>1||R.m?esc(R.d.join(" + ")+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):""))+' = ':'')+'<span class="tot">'+R.tot+'</span>';}
 // Bandeaux des résultats (3D) : empilés en bas de la carte, les plus récents en dessous
 function diceBanner(cv,R){const key=(cv.id||"cv")+"|ban";let H=DICE2D_HOST[key];if(!H||!H.isConnected){H=DICE2D_HOST[key]=diceHost(cv);H.innerHTML='<div class="diceov"><div class="dbans"></div></div>';}dicePlace(H,cv);
-  const L=H.querySelector(".dbans"),b=document.createElement("div");b.className="dban on";b.style.setProperty("--dc",R.c||"#d8b45e");b.innerHTML=diceBanTxt(R);L.appendChild(b);while(L.children.length>DICE_KEEP)L.firstChild.remove();}
-async function dice3dShow(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
+  const L=H.querySelector(".dbans"),b=document.createElement("div");b.className="dban on";b.style.setProperty("--dc",R.c||"#d8b45e");b.innerHTML=diceBanTxt(R);L.appendChild(b);while(L.children.length>2)L.firstChild.remove();}
+// Un seul lancer 3D à la fois par tapis : un nouveau lancer attend que les dés précédents se posent (avant, il figeait leur mouvement sans lancer les nouveaux)
+const DICE3D_Q={};
+function dice3dShow(cv,R){const key=cv.id||"cv",p=(DICE3D_Q[key]||Promise.resolve()).catch(()=>{}).then(()=>dice3dShow1(cv,R));DICE3D_Q[key]=p;return p;}
+async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){try{B.box.renderer&&B.box.renderer.dispose();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
     const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
@@ -11425,7 +11433,7 @@ function dice2dShow(cv,R){if(!cv||!R||!R.d)return;diceCss();const key=(cv.id||"c
   R.d.forEach((v,i)=>{if(dt0[i]===100){const d=Math.floor(v/10)%10,u=v%10;dt.push("10t",10);fin.push(d===0?"00":String(d*10),String(u));}else{dt.push(dt0[i]);fin.push(String(v));}});
   const rnd=t=>t==="10t"?(diceRand(10)%10===0?"00":String((diceRand(10)%10)*10)):t===10?String(diceRand(10)%10):diceRand(t);
   const ds=Math.max(34,Math.min(72,Math.round(H.clientWidth/(dt.length>6?18:13)))),row=document.createElement("div");row.className="droll";row.setAttribute("role","status");row.setAttribute("aria-live","polite");
-  row.innerHTML='<div class="drow">'+dt.map((t,i)=>'<div class="die d'+(t==="10t"?10:t)+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>DICE_KEEP)ov.firstChild.remove();
+  row.innerHTML='<div class="drow">'+dt.map((t,i)=>'<div class="die d'+(t==="10t"?10:t)+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>3)ov.firstChild.remove();[...ov.children].forEach((c,i,a)=>{c.classList.toggle("old",i<a.length-1);});
   const D=[...row.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach((el,i)=>{el.textContent=rnd(dt[i]);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=fin[i];el.classList.add("done");});
     const b=row.querySelector(".dban");b.innerHTML=diceBanTxt(R);b.classList.add("on");}},70);}
 // Jets reçus avec l'état de la carte (télé, joueurs à distance) : chacun n'est montré qu'une fois, et seulement s'il est récent
@@ -11444,14 +11452,14 @@ function freeDiceView(){diceCss();const mc=user?myChars():[],who=fdWho(),col=fdG
   let h='<section class="fdwrap" aria-label="Table de dés"><p class="desc">Lance des dés quand tu veux, hors partie : pour une fiche, un test entre deux sessions, ou juste pour le plaisir. Ces lancers restent sur ton appareil, personne d\'autre ne les voit.</p>';
   h+='<div class="fdopts">'+(mc.length>1?'<label>Personnage <select id="fd-who">'+mc.map(a=>'<option value="'+esc(a.id)+'"'+(who&&who.id===a.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'')+
     '<label>Couleur des dés <select id="fd-col">'+FD_COLS.map(c=>'<option value="'+c[0]+'"'+(c[0]===col?' selected':'')+'>'+c[1]+'</option>').join("")+'</select></label></div>';
-  h+=diceBar("fd")+'<div id="fd-tray" class="fdtray" aria-hidden="true"></div><h3 class="fdh">Derniers lancers</h3><div id="fd-hist">'+fdHistHtml()+'</div></section>';
+  h+=diceBar("fd")+'<div class="fdgrid"><div id="fd-tray" class="fdtray" aria-hidden="true"></div><aside class="fdside" aria-label="Historique des lancers"><h3 class="fdh">Historique</h3><div id="fd-hist">'+fdHistHtml()+'</div></aside></div></section>';
   setTimeout(fdPlaceAll,0);return h;}
 function fdHosts(){const L=[];Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf("fd-tray|")===0&&DICE2D_HOST[k])L.push(DICE2D_HOST[k]);});const B=DICE3D_HOST["fd-tray"];if(B&&B.host)L.push(B.host);return L;}
 function fdPlaceAll(){const t=document.getElementById("fd-tray");if(!t)return;fdHosts().forEach(el=>{if(el.isConnected&&el.style.display!=="none")dicePlace(el,t);});}
 function fdHide(){fdHosts().forEach(el=>{el.style.display="none";});}
 function fdRoll(){const el=document.getElementById("fd-f"),t=document.getElementById("fd-tray");if(!el||!t)return;const who=fdWho(),R=diceRoll(el.value,who?who.nom:((user&&user.displayName)||"Moi"),fdGet("col","#d8b45e"));
   if(!R){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);return;}
-  diceRead("fd");fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);ui.fdHist=(ui.fdHist||[]).concat([R]).slice(-12);const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();}
+  diceRead("fd");fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);ui.fdHist=(ui.fdHist||[]).concat([R]).slice(-40);const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();}
 addEventListener("scroll",fdPlaceAll,{passive:true});
 // Entrée dans une formule de dés = Lancer
 addEventListener("keydown",e=>{if(e.key!=="Enter")return;const m=/^(fd|tb-dice|pt-ec-dice)-f$/.exec((e.target&&e.target.id)||"");if(!m)return;e.preventDefault();const b=document.querySelector('[data-a="'+m[1]+'-go"]');if(b)b.click();});addEventListener("resize",fdPlaceAll);
