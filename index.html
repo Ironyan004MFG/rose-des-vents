@@ -12909,7 +12909,10 @@ function readStep(){
 }
 document.addEventListener("click",async e=>{
   const ml=e.target.closest&&e.target.closest('a[href^="#man/"]');
-  if(ml){e.preventDefault();const p=ml.getAttribute("href").slice(5).split("/");ui.dmTab="manuel";ui.manSec=p[0];ui.manId=p[1]?decodeURIComponent(p[1]):null;ui.manEdit=null;ui.confirmMan=null;ui.manQ="";
+  if(ml){e.preventDefault();const p=ml.getAttribute("href").slice(5).split("/");
+    // En Mode Partie, un lien vers un PNJ ou un monstre (dans le scénario, les notes…) montre son image aux joueurs (télé et écrans à distance) ; Ctrl+clic ouvre sa fiche comme avant
+    if(ui.office&&ui.office.indexOf("partie-")===0&&(p[0]==="pnj"||p[0]==="monstres")&&!e.ctrlKey&&!e.metaKey){const id=decodeURIComponent(p[1]||""),x=(p[0]==="pnj"?pnjs:monstres).find(y=>y.id===id);
+      if(x&&x.image){ml.style.opacity=".5";try{const hd=await hdGet(p[0],id);await vitShow(x.nom,hd||x.image,"");}finally{ml.style.opacity="";}return;}}ui.dmTab="manuel";ui.manSec=p[0];ui.manId=p[1]?decodeURIComponent(p[1]):null;ui.manEdit=null;ui.confirmMan=null;ui.manQ="";
     if(location.hash!=="#dm"){ui.pendingMan=true;location.hash="#dm";}render();window.scrollTo(0,0);return;}
   const zi=e.target.closest&&e.target.closest("img.zoomable");
   if(zi){e.preventDefault();zoomOpen(zi.getAttribute("src"),zi.getAttribute("data-zn"),zi.getAttribute("data-zc"),zi.getAttribute("data-zi"),zi);return;}
