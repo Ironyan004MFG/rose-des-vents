@@ -342,6 +342,18 @@ service cloud.firestore {
       allow delete: if isAdmin() || (realAccount() && (resource.data.aUid == request.auth.uid || resource.data.deUid == request.auth.uid));
     }
     // Illustrations des formes sauvages : une par forme (id = aventurier__forme), écrites par le propriétaire du personnage
+    // Jetons des formes (f) et des compagnons (c) d'une fiche, rangés à part pour garder la fiche légère : lisibles par tous, comme la fiche ;
+    // seuls le DM et le propriétaire de la fiche les écrivent.
+    match /jetons/{aid} {
+      allow read: if true;
+      allow create, update: if isAdmin() || (signedIn()
+        && request.resource.data.keys().hasOnly(['aid', 'f', 'c', 'majLe'])
+        && request.resource.data.aid == aid
+        && (!('f' in request.resource.data) || (request.resource.data.f is map && request.resource.data.f.size() <= 12))
+        && (!('c' in request.resource.data) || (request.resource.data.c is map && request.resource.data.c.size() <= 8))
+        && get(/databases/$(database)/documents/aventuriers/$(aid)).data.proprietaire == request.auth.uid);
+      allow delete: if isAdmin();
+    }
     match /formesImg/{id} {
       allow read: if signedIn();
       allow create, update: if isAdmin() || (signedIn()
