@@ -1546,11 +1546,11 @@ function butinView(qid){const q=quetes.find(x=>x.id===qid);if(!loaded.q)return '
 // Statistiques de quête pour les joueurs : calculées par l'appli du DM à partir du journal de la partie (privé), publiées dans statsQuetes/<quête> (lecture libre)
 // Stats de fin de quête : chaque ligne du journal est comptée au moment où elle est écrite (P.qs), pour ne rien perdre
 // quand le journal (limité à 300 lignes) se met à couper le début d'une longue partie. Repli : relire le journal.
-const QS_DIST=/bow|arc|arbal[eè]te|crossbow|sling|fronde|dart|fl[eé]chette|javelin|javeline|blowgun|sarbacane|throw|lanc[eé]/i;
+const QS_DIST=/bow|arc|arbal[eè]te|crossbow|sling|fronde|dart|fl[eé]chette|javelin|javeline|blowgun|sarbacane|throw|lanc[eé]|pistol|mousquet|musket|fusil|rifle|gun|tromblon|canon/i,QS_SORT=/eldritch|blast|d[eé]charge|bolt|rayon|\bray\b|toll the dead|glas|sacred flame|flamme sacr|magic missile|projectile magique|chill touch|contact glacial|shocking grasp|poigne [eé]lectrique|produce flame|cr[eé]ation de flammes/i;
 function qsBlank(){return {deg:0,max:0,coups:0,rates:0,crits:0,abattus:0,recus:0,soins:0,donne:0,actions:0,cac:0,dist:0,sort:0,maxSur:""};}
 function qsLine(Z,l,isPc){const get=n=>Z.pc[n]||(Z.pc[n]=qsBlank());let m;
   const hit=(a,t,n,kill)=>{if(isPc(a)){const s=get(a);s.deg+=n;s.coups++;if(a===Z.last&&Z.mode)s[Z.mode]+=n;else s.nc=(s.nc||0)+n;if(n>s.max){s.max=n;s.maxSur=t;}if(kill&&!isPc(t))s.abattus++;}if(isPc(t))get(t).recus+=n;};
-  if((m=l.match(/^📣 (.+?) : (.*)$/))&&isPc(m[1])){Z.last=m[1];get(m[1]).actions++;const a=m[2],w=a.match(/^Attaque avec (.+?) \(/);Z.mode=/^Lance /.test(a)?"sort":w?(QS_DIST.test(w[1])?"dist":"cac"):"";return;}
+  if((m=l.match(/^📣 (.+?) : (.*)$/))&&isPc(m[1])){Z.last=m[1];get(m[1]).actions++;const a=m[2],w=a.match(/^Attaque avec (.+?) \(/);Z.mode=/^Lance /.test(a)||(w&&QS_SORT.test(w[1]))?"sort":w?(QS_DIST.test(w[1])?"dist":"cac"):"";return;}
   if((m=l.match(/^⚔ (.+?) touche (.+?) : (\d+) dégâts \((-?\d+)\//)))return hit(m[1],m[2],+m[3],+m[4]<=0);
   if((m=l.match(/^✨ Coup critique de (.+?) contre (.+?) : (\d+) dégâts \((-?\d+)\//))){if(isPc(m[1]))get(m[1]).crits++;return hit(m[1],m[2],+m[3],+m[4]<=0);}
   if((m=l.match(/^✨ Coup critique de (.+?) contre /))&&isPc(m[1])){get(m[1]).crits++;return;}
