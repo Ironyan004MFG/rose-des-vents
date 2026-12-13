@@ -639,6 +639,9 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .ptsec.done{border-left-color:#a9c9a6}
 .ptsec.done .wikibody{text-decoration:line-through;opacity:.5}
 .ptsecchk{position:absolute;left:4px;top:18px}
+.ptfold{position:absolute;right:0;top:14px;border:1px solid #b8955a;background:#f4ead0;color:#5a3d1a;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:13px}.ptfold:hover{background:#e8d29a}
+.ptsec.shut{padding-bottom:2px}.ptsec.shut>.wikibody:first-of-type{opacity:.75}.ptsec.shut>.wikibody:first-of-type h2{font-size:1.05em;margin:.5em 0}.ptsec .wikibody:first-of-type h2{padding-right:70px}
+.ptfoldall{display:flex;gap:6px;justify-content:flex-end;margin:4px 0}
 .ptsecchk input{width:22px;height:22px;cursor:pointer}
 .ptlaunch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.ptmap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px}
 @media (max-width:560px){.ptact{width:auto}.pteco{grid-template-columns:1fr}.ptmod{margin-left:0}}
@@ -12372,6 +12375,9 @@ function ptSplitSet(f,save){const g=document.querySelector(".ptgrid");const K=g&
   if(!g)return;g.style.setProperty("--ptl",f+"fr");g.style.setProperty("--ptr",(1-f)+"fr");
   const sp=g.querySelector(".ptsplit"),a=g.querySelector(".ptleft")||g.querySelector(".ptcombat");if(sp&&a)sp.style.left=(a.offsetWidth+10)+"px";if(save)try{ecAfter();}catch(e){}}
 window.addEventListener("resize",()=>ptSplitSet());
+// Scènes repliables (tiroirs) : une scène faite se replie toute seule ; mémorisé par quête sur cet appareil
+function ptFoldGet(qid){try{return JSON.parse(localStorage.getItem("rdv-ptfold-"+qid)||"{}")||{};}catch(e){return {};}}
+function ptFoldSet(qid,o){try{localStorage.setItem("rdv-ptfold-"+qid,JSON.stringify(o));}catch(e){}}
 function ptScenario(q){
   const s=scenarios[q.id]||{},txt=String(s.scenario||""),P=ui.pt,faits=P.faits||[],encs=ptEncounters(q),used={};
   const parts=txt.split(/\n(?=##\s)/);let h='';
@@ -12382,10 +12388,12 @@ function ptScenario(q){
   const mapOf=hd=>{const m=hd.match(/🗺️?\s*(?:carte\s*:?\s*)?(?:\d+\.\s*)?([^·|()]+)/i),k=m?norm(m[1]):"";let i=k?SM.findIndex(x=>norm(x.nom)===k||norm(x.nom).indexOf(k)===0||k.indexOf(norm(x.nom))===0):-1;if(i<0&&!m){const H=norm(hd);i=SM.findIndex(x=>norm(x.nom).length>3&&H.indexOf(norm(x.nom))>=0);}return i;};
   const mapBtn=i=>{const m=SM[i],on=m.id===actv;return '<p class="ptmap"><button class="btn sm'+(on?'':' gold')+'" data-a="pt-ec-scene" data-v="'+i+'">'+(on?'✓ À l\'écran : ':'📺 Afficher la carte : ')+esc(m.nom)+'</button> <span class="desc">'+esc(ecMapLbl(m.type))+' · '+esc((EC_LUM[m.lum]||{}).l||m.lum)+'</span></p>';};
   const encBtn=r=>'<button class="btn gold sm" data-a="pt-launch" data-id="'+esc(r.id)+'">⚔ Lancer le combat : '+esc(r.nom)+'</button>';
+  const FO=ptFoldGet(q.id),shutOf=(i,done)=>FO[i]!=null?FO[i]===1:done;
+  if(parts.some(p=>/^##\s/.test(p)))h+='<div class="ptfoldall"><button class="btn sm" data-a="pt-foldall" data-v="1">▸ Tout replier</button><button class="btn sm" data-a="pt-foldall" data-v="0">▾ Tout ouvrir</button></div>';
   parts.forEach((sec,i)=>{const isH=/^##\s/.test(sec);const here=encs.filter(r=>sec.indexOf(r.nom)>=0);here.forEach(r=>{used[r.id]=1;});
     if(!isH){if(sec.trim())h+='<div class="wikibody">'+md(manLinks(sec))+'</div>'+(here.length?'<p class="ptlaunch">'+here.map(encBtn).join("")+'</p>':'');return;}
-    const done=faits.indexOf(i)>=0;
-    h+='<section class="ptsec'+(done?' done':'')+'"><label class="ptsecchk"><input type="checkbox" class="pt-sec" data-i="'+i+'"'+(done?' checked':'')+'><span class="sr">Marquer cette étape comme faite</span></label><div class="wikibody">'+md(manLinks(sec.split("\n")[0]))+'</div>'+(()=>{const mi=mapOf(sec.split("\n")[0]);return mi>=0?mapBtn(mi):'';})()+cueAt(i)+'<div class="wikibody">'+md(manLinks(sec.split("\n").slice(1).join("\n")))+'</div>'+(here.length?'<p class="ptlaunch">'+here.map(encBtn).join("")+'</p>':'')+'</section>';});
+    const done=faits.indexOf(i)>=0,shut=shutOf(i,done);
+    h+='<section class="ptsec'+(done?' done':'')+(shut?' shut':'')+'"><label class="ptsecchk"><input type="checkbox" class="pt-sec" data-i="'+i+'"'+(done?' checked':'')+'><span class="sr">Marquer cette étape comme faite</span></label><button class="ptfold" data-a="pt-fold" data-v="'+i+'" aria-expanded="'+!shut+'" title="'+(shut?'Ouvrir la scène':'Replier la scène')+'">'+(shut?'▸ Ouvrir':'▾ Replier')+'</button><div class="wikibody">'+md(manLinks(sec.split("\n")[0]))+'</div>'+(shut?(here.length?'<p class="ptlaunch">'+here.map(encBtn).join("")+'</p>':'')+'</section>':'')+(shut?'':(()=>{const mi=mapOf(sec.split("\n")[0]);return mi>=0?mapBtn(mi):'';})()+cueAt(i)+'<div class="wikibody">'+md(manLinks(sec.split("\n").slice(1).join("\n")))+'</div>'+(here.length?'<p class="ptlaunch">'+here.map(encBtn).join("")+'</p>':'')+'</section>');});
   const rest=encs.filter(r=>!used[r.id]);
   if(rest.length)h+='<h3>Combats de la quête</h3><p class="ptlaunch">'+rest.map(encBtn).join("")+'</p>';
   return h;
@@ -12760,6 +12768,8 @@ async function partyAction(a,id,b,e){
   else if(a==="pt-atk"){if(ui.ptAtkOpen===id&&!(ui.ptA&&ui.ptA.res)){ui.ptAtkOpen=null;ui.ptA=null;}else{ui.ptAtkOpen=id;ui.ptA={from:id,to:null,res:null,dmg:0};}ch=false;}
   else if(a==="pt-atkx"){ui.ptAtkOpen=null;ui.ptA=null;ch=false;}
   else if(a==="pt-atkun"){if(ui.ptA){ui.ptA.to=null;ui.ptA.res=null;delete ui.ptA.roll;delete ui.ptA.rd;}ch=false;}
+  else if(a==="pt-fold"){const o=ptFoldGet(q.id),i=+v,done=(P.faits||[]).indexOf(i)>=0,cur=o[i]!=null?o[i]===1:done;o[i]=cur?0:1;ptFoldSet(q.id,o);ch=false;}
+  else if(a==="pt-foldall"){const o={},txt=String((scenarios[q.id]||{}).scenario||"");txt.split(/\n(?=##\s)/).forEach((p,i)=>{if(/^##\s/.test(p))o[i]=v==="1"?1:0;});ptFoldSet(q.id,o);ch=false;}
   else if(a==="pt-atkres"){if(ui.ptA&&ui.ptA.to)ui.ptA.res=v;ch=false;}
   else if(a==="pt-atkroll"&&c){const A=ui.ptA,t=A&&ptC(A.to),w=ptMonAtks(c)[+v];if(!A||!t||!w||A.res||A.roll)return;
     const R1=diceD20(w.hb,c.nom,"#ff6b3d",A.adv||"",w.n);if(!R1)return;diceDmAdd(R1);const nat=R1.nat;A.roll={tot:R1.tot,nat,crit:nat===20,fum:nat===1};A.res=ptAtkSug({hit:A.roll},t);
@@ -12903,7 +12913,7 @@ function partyChange(e){
     if(all&&f<0){F.push(i);ptLog("🎯 Objectif rempli : "+o.txt);}else if(!all&&f>=0)F.splice(f,1);
     ptSave();setTimeout(render,0);return true;}
   if(ui.pt&&t.classList&&t.classList.contains("pt-obj")){const i=+t.getAttribute("data-i"),F=ui.pt.objectifs=ui.pt.objectifs||[],k=F.indexOf(i);if(t.checked&&k<0)F.push(i);if(!t.checked&&k>=0)F.splice(k,1);ptLog((t.checked?"🎯 Objectif rempli : ":"Objectif décoché : ")+((objsOf(questById(ui.pt.id)||{id:""})[i]||{}).txt||""));ptSave();setTimeout(render,0);return true;}
-  if(ui.pt&&t.classList&&t.classList.contains("pt-sec")){const i=+t.getAttribute("data-i"),F=ui.pt.faits=ui.pt.faits||[],k=F.indexOf(i);if(t.checked&&k<0)F.push(i);if(!t.checked&&k>=0)F.splice(k,1);ptSave();setTimeout(render,0);return true;}
+  if(ui.pt&&t.classList&&t.classList.contains("pt-sec")){const i=+t.getAttribute("data-i"),F=ui.pt.faits=ui.pt.faits||[],k=F.indexOf(i);if(t.checked&&k<0)F.push(i);if(!t.checked&&k>=0)F.splice(k,1);ptSave();{const q0=ptQuest();if(q0){const o=ptFoldGet(q0.id);delete o[i];ptFoldSet(q0.id,o);}}setTimeout(render,0);return true;}
   if(ui.pt&&t.id==="pt-cnotes"&&ui.pt.combat){ui.pt.combat.notes=String(t.value).slice(0,5000);ptSave();return true;}
   if(ui.pt&&t.id==="pt-notes"){ui.pt.notesDM=String(t.value).slice(0,10000);ptSave();setTimeout(render,0);return true;}
   if(!ui.pt||!t.classList||!t.classList.contains("pt-in"))return false;const c=ptC(t.getAttribute("data-id"));if(!c)return true;
