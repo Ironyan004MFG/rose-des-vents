@@ -1680,8 +1680,10 @@ function listen(){
     inscriptions=snap.docs.map(d=>{const x=d.data();return Object.assign({id:d.id},x,{creeMs:x.creeLe&&x.creeLe.toMillis?x.creeLe.toMillis():Date.now()});});loaded.i=true;render();
   },onErr);
   onSnap(collection(db,"aventuriers"),snap=>{
-    aventuriers=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr"));loaded.a=true;render();
+    aventuriers=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr"));avMergeJ();loaded.a=true;render();
   },onErr);
+  // Jetons des formes et des compagnons, rangés à part (jetons/<fiche>) : la fiche reste légère quand elle change (forme, XP…)
+  onSnap(collection(db,"jetons"),snap=>{JETONS={};snap.docs.forEach(d=>{JETONS[d.id]=d.data();});avMergeJ();try{tokVer++;}catch(e){}render();},e=>console.warn("jetons",e));
   onSnap(doc(db,"config","calendrier"),snap=>{calDoc=snap.exists()?snap.data():null;render();},onErr);
   onSnap(doc(db,"config","renommee"),snap=>{scaleDoc=snap.exists()?snap.data():null;render();},onErr);
   onSnap(query(collection(db,"rangs"),orderBy("date","desc"),limit(60)),snap=>{
@@ -2592,7 +2594,7 @@ async function feuSaveNow(){clearTimeout(feuT);const f=document.getElementById("
     const R=feuCalcs(a,ui.feu),st=Object.assign({},a.stats||{}),nw={};if(o.pv.max!=="")nw.pv=o.pv.max;if(o.ca!=="")nw.ca=o.ca;nw.pp=Math.max(0,Math.min(40,R.pp));
     if(Object.keys(nw).some(k=>st[k]!==nw[k])){Object.assign(st,nw);await updateDoc(doc(db,"aventuriers",id),{stats:st,majLe:serverTimestamp()});}
     {const FL=((o.formes||{}).liste||[]).filter(x=>x.id&&x.n),old=avFormes(a);if(FL.length){const pub=FL.slice().sort((x,y)=>(y.prep?1:0)-(x.prep?1:0)).slice(0,12).map(x=>{const t=old.find(y=>y.id===x.id),r={id:String(x.id).slice(0,20),n:String(x.n).slice(0,30),prep:!!x.prep};if(+x.nmin>0)r.nmin=+x.nmin;if(t&&t.token)r.token=t.token;return r;});
-      if(JSON.stringify(pub)!==JSON.stringify(old.map(y=>{const r={id:y.id,n:y.n,prep:!!y.prep};if(+y.nmin>0)r.nmin=+y.nmin;if(y.token)r.token=y.token;return r;})))await updateDoc(doc(db,"aventuriers",id),{formes:pub,majLe:serverTimestamp()});}}
+      if(JSON.stringify(pub)!==JSON.stringify(old.map(y=>{const r={id:y.id,n:y.n,prep:!!y.prep};if(+y.nmin>0)r.nmin=+y.nmin;if(y.token)r.token=y.token;return r;}))){const [pl,pm]=jetSplit(pub);await jetSave(id,"f",pm);await updateDoc(doc(db,"aventuriers",id),{formes:pl,majLe:serverTimestamp()});}}}
     const el=document.getElementById("feusave");if(el)el.textContent="✓ Enregistré";}
   catch(e){ui.feuErr=errText(e);const el=document.getElementById("feusave");if(el)el.textContent="⚠ "+ui.feuErr;}}
 function myCharsView(){
@@ -9944,6 +9946,12 @@ const EC_LIGHTS={torche:{l:"Torche (4 cases)",r:4},lanterne:{l:"Lanterne (6 case
 const EC_INV={main:{l:"Main de mage",i:"🖐️"},familier:{l:"Familier",i:"🦉",sens:1,dv:12},compagnon:{l:"Compagnon animal",i:"🐾"},arme:{l:"Arme spirituelle",i:"🗡️"},monture:{l:"Monture",i:"🐴"},autre:{l:"Invocation",i:"✨"}};
 // Forme sauvage : le compagnon « forme » choisi devient l'image du personnage (figurine virtuelle et jeton du DM) tant qu'il est transformé
 // Les jetons des formes sont publics (sur la fiche du registre, champ formes) : la fiche joueur, privée, garde les statistiques
+// Jetons à part : remis en mémoire dans chaque fiche (formes[].token, compagnons[].token) pour que tout le reste de l'appli les trouve comme avant
+let JETONS={};
+function avMergeJ(){(aventuriers||[]).forEach(a=>{const J=JETONS[a.id];if(!J)return;(a.formes||[]).forEach(f=>{if(f&&!f.token&&J.f&&J.f[f.id])f.token=J.f[f.id];});(a.compagnons||[]).forEach(c=>{if(c&&!c.token&&J.c&&J.c[c.id])c.token=J.c[c.id];});});}
+// Sépare une liste (formes ou compagnons) en : la liste sans les images (pour la fiche) + les images par identifiant (pour jetons/<fiche>)
+function jetSplit(L){const M={},out=(L||[]).map(x=>{const o=Object.assign({},x);if(o.token){if(o.id)M[o.id]=o.token;delete o.token;}return o;});return [out,M];}
+function jetSave(aid,k,M){if(!aid)return Promise.resolve();return setDoc(doc(db,"jetons",aid),{aid,[k]:M,majLe:serverTimestamp()},{mergeFields:["aid",k,"majLe"]});}
 function avFormes(av){return ((av&&av.formes)||[]).filter(c=>c&&c.id);}
 function avFormeTok(av){if(!av||!av.forme)return "";const c=avFormes(av).find(x=>x.id===av.forme);return c&&c.token?c.token:"";}
 function ecAvOf(nm){const k=ptNorm(nm||"").trim();return aventuriers.find(a=>!a.pnj&&ptNorm(a.nom).trim()===k)||aventuriers.find(a=>!a.pnj&&ptNorm(a.nom).trim().split(" ")[0]===k.split(" ")[0])||null;}
@@ -13007,7 +13015,7 @@ document.addEventListener("click",async e=>{
   else if(a==="feu-fsview"){if(!ui.feu)return;feuRead();ui.feuFsView=ui.feuFsView===id?null:id;render();return;}
   else if(a==="feu-fssb"){if(!ui.feu)return;feuRead();ui.feuFsOpen=ui.feuFsOpen===id?null:id;render();return;}
   else if(a==="feu-fsatk-add"||a==="feu-fsatk-del"){if(!ui.feu)return;feuRead();const x=((ui.feu.formes||{}).liste||[])[+id];if(!x)return;const pk=b.getAttribute("data-p"),T=pk?(x["p"+pk]=x["p"+pk]||{}):(x.sb=x.sb||{});T.att=T.att||[];if(a==="feu-fsatk-add"){if(T.att.length<6)T.att.push({n:"",att:"",deg:""});}else T.att.splice(+b.getAttribute("data-v"),1);feuSaveSoon();render();return;}
-  else if(a==="feu-fstok-del"){const aid=(document.getElementById("feuform")||{getAttribute:()=>""}).getAttribute("data-id"),av=aventuriers.find(y=>y.id===aid);if(!av)return;await run("Jeton de forme",()=>updateDoc(doc(db,"aventuriers",aid),{formes:avFormes(av).filter(y=>y.id!==id),forme:av.forme===id?"":(av.forme||""),majLe:serverTimestamp()}));return;}
+  else if(a==="feu-fstok-del"){const aid=(document.getElementById("feuform")||{getAttribute:()=>""}).getAttribute("data-id"),av=aventuriers.find(y=>y.id===aid);if(!av)return;await run("Jeton de forme",async()=>{const [pl,pm]=jetSplit(avFormes(av).filter(y=>y.id!==id));await jetSave(aid,"f",pm);await updateDoc(doc(db,"aventuriers",aid),{formes:pl,forme:av.forme===id?"":(av.forme||""),majLe:serverTimestamp()});});return;}
   else if(a==="feu-rest"){if(!ui.feu)return;feuRead();feuLongRest(ui.feu);feuSaveSoon();render();const el=document.getElementById("feusave");if(el)el.textContent="🌙 Repos long : tout est revenu";return;}
   else if(a==="feu-give"){if(!ui.feu)return;feuRead();ui.feuGive={i:+b.getAttribute("data-v")};ui.feuEqMsg="";ui.feuGiveMsg="";}
   else if(a==="feu-give-no"){ui.feuGive=null;}
@@ -13223,7 +13231,7 @@ document.addEventListener("change",e=>{
   if(e.target.getAttribute&&e.target.getAttribute("data-fsimg")!=null){const i=+e.target.getAttribute("data-fsimg"),aid=e.target.getAttribute("data-aid"),f=e.target.files&&e.target.files[0];if(!f||!ui.feu)return;feuRead();const x=((ui.feu.formes||{}).liste||[])[i];if(!x)return;if(!x.id)x.id=ptUid();const fid=String(x.id).slice(0,20);
     (async()=>{let u=await resizeImage(f,900,0.82);if(u.length>380000)u=await resizeImage(f,640,0.75);if(u.length>380000){save={state:"error",msg:"Image de la forme trop lourde, essaie une image plus petite."};render();return;}
       await run("Image de forme",()=>setDoc(doc(db,"formesImg",aid+"__"+fid),{aid,fid,img:u,majLe:serverTimestamp()}));ui.fsImg=ui.fsImg||{};ui.fsImg[aid+"__"+fid]=u;
-      const av=aventuriers.find(y=>y.id===aid);if(av&&!(avFormes(av).find(y=>y.id===fid)||{}).token){const t=await sheetCompTok(await resizeImage(f,600,0.85));if(t.length<=60000){const L=avFormes(av).filter(y=>y.id!==fid).concat([{id:fid,n:String(x.n||"Forme").slice(0,30),token:t,prep:!!x.prep}]).slice(-12);await run("Jeton de forme",()=>updateDoc(doc(db,"aventuriers",aid),{formes:L,majLe:serverTimestamp()}));}}
+      const av=aventuriers.find(y=>y.id===aid);if(av&&!(avFormes(av).find(y=>y.id===fid)||{}).token){const t=await sheetCompTok(await resizeImage(f,600,0.85));if(t.length<=60000){const L=avFormes(av).filter(y=>y.id!==fid).concat([{id:fid,n:String(x.n||"Forme").slice(0,30),token:t,prep:!!x.prep}]).slice(-12);await run("Jeton de forme",async()=>{const [pl,pm]=jetSplit(L);await jetSave(aid,"f",pm);await updateDoc(doc(db,"aventuriers",aid),{formes:pl,majLe:serverTimestamp()});});}}
       feuSaveSoon();render();})().catch(err=>{save={state:"error",msg:err.message};render();});return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-fstok")!=null){const i=+e.target.getAttribute("data-fstok"),aid=e.target.getAttribute("data-aid"),f=e.target.files&&e.target.files[0];if(!f||!ui.feu)return;feuRead();const x=((ui.feu.formes||{}).liste||[])[i];if(!x)return;if(!x.id)x.id=ptUid();
     resizeImage(f,600,0.85).then(sheetCompTok).then(u=>{if(u.length>60000){save={state:"error",msg:"Image de la forme trop lourde, essaie une image plus simple."};render();return;}const av=aventuriers.find(y=>y.id===aid),L=avFormes(av).filter(y=>y.id!==x.id).concat([{id:String(x.id).slice(0,20),n:String(x.n||"Forme").slice(0,30),token:u,prep:!!x.prep}]).slice(-12);
@@ -13368,11 +13376,12 @@ document.addEventListener("submit",async e=>{
     if(img&&ui.tokCadre){const tk=tokMake(img,ui.tokCadre);if(tk&&tk.length<150000){data.token=tk;data.tokenCadre={x:+ui.tokCadre.x.toFixed(4),y:+ui.tokCadre.y.toFixed(4),z:+ui.tokCadre.z.toFixed(3)};}}else if(!img&&cur&&cur.token){data.token="";}
     ui.tokCadre=null;
     {const st={},lim={pv:999,ca:40,pp:40,dv:300};Object.keys(lim).forEach(k=>{const el=document.getElementById("p-st-"+k);if(!el||el.value==="")return;const n=Math.round(+el.value);if(isFinite(n)&&n>=0&&n<=lim[k])st[k]=n;});if(Object.keys(st).length||(cur&&cur.stats))data.stats=st;}
-    if(ui.sheetComp!==undefined){const L=sheetCompsClean();if(L.length||(cur&&cur.compagnons))data.compagnons=L;}ui.sheetComp=undefined;
+    let compTok=null;if(ui.sheetComp!==undefined){const L=sheetCompsClean();if(L.length||(cur&&cur.compagnons)){const [cl,cm]=jetSplit(L);data.compagnons=cl;compTok=cm;}}ui.sheetComp=undefined;
     const pc=document.getElementById("p-pnj");if(pc&&isAdmin)data.pnj=pc.checked;
     let id=cur?cur.id:(nom.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"perso").slice(0,40)+"-"+Date.now().toString(36).slice(-4);
     ui.sheetEdit=null;ui.sheetImg=undefined;
     const ok=await run("Fiche",()=>isNew?setDoc(doc(db,"aventuriers",id),Object.assign(data,{proprietaire:user.uid,joueur:String(user.displayName||"").slice(0,60),creeLe:serverTimestamp()})):setDoc(doc(db,"aventuriers",id),data,{merge:true}));
+    if(ok&&compTok)await run("Jetons des compagnons",()=>jetSave(id,"c",compTok));
     if(ok)location.hash="#perso-"+id;return;
   }
   if(e.target.id==="grankform"){
