@@ -3600,6 +3600,8 @@ function statusPill(){
 // on compare la nouvelle page à l'ancienne et on ne touche qu'à ce qui a changé. Même résultat qu'avant, beaucoup moins de travail pour l'appareil.
 // Secours : en cas d'erreur, ou si « rdv-nomorph » vaut 1 sur l'appareil, on revient à l'ancienne méthode.
 function domMorph(root,html){let off=false;try{off=localStorage.getItem("rdv-nomorph")==="1";}catch(e){}
+  // Mode Partie : méthode d'avant (la carte du DM s'étirait et perdait son décor au clic sur un jeton avec la nouvelle méthode)
+  if(ui.office&&ui.office.indexOf("partie-")===0)off=true;
   if(off){root.innerHTML=html;return;}
   try{const t=document.createElement("template");t.innerHTML=html;dmChildren(root,t.content);}catch(e){console.error("domMorph",e);root.innerHTML=html;}}
 function dmSame(x,y){if(x.nodeType!==y.nodeType)return false;if(x.nodeType!==1)return true;return x.tagName===y.tagName&&(x.id||"")===(y.id||"");}
@@ -10905,7 +10907,11 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   // Le décor fixe est préparé à une échelle arrondie (le zoom libre du joueur ne le redessine pas à chaque cran), sans dépasser la taille d'un canevas.
   const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?Math.min(Math.pow(2,Math.round(Math.log2(Math.max(1,s))*3)/3),(ecLowMem()?1500:3800)/(Math.max(c.w,c.h)*dpr)):s;
   const key=c.type+"|"+c.seed+"|"+c.w+"x"+c.h+"|"+(c.url||"")+"|"+Math.round(sq*dpr*10)+"|"+ecSaison()+"|"+(c.bureau||"")+"|"+(+c.etage||0)+"|"+(c.niv?c.niv.min+":"+c.niv.max:"")+maisonEnvK(c)+"|off"+JSON.stringify(c.off||[]);
-  if(r.key!==key){r.key=key;r.A=EC_GEN[c.type]?{}:c.type==="image"?null:ecAnimInit(c);r.stat=null;r.img=null;if(c.type==="image"&&c.url){const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{r.img=im;};im.src=c.url;}else{const was=SPT_B.on;SPT_B.on=false;try{r.stat=EC_GEN[c.type]?ecStaticGen(c,sq*dpr):ecStatic(c,sq*dpr);}finally{SPT_B.on=was;}}}
+  // Décor fixe : si sa préparation échoue (mémoire, toile trop grande…), on garde l'ancien décor et on réessaie plus petit, au lieu de laisser la carte noire jusqu'au rechargement
+  if(r.key!==key&&!(r.statFail&&r.statFail.k===key&&performance.now()<r.statFail.t)){const sameMap=r.mapK===c.id+"|"+c.type+"|"+c.seed;if(!sameMap){r.A=EC_GEN[c.type]?{}:c.type==="image"?null:ecAnimInit(c);r.stat=null;r.img=null;}r.mapK=c.id+"|"+c.type+"|"+c.seed;
+    if(c.type==="image"&&c.url){r.key=key;const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{r.img=im;};im.src=c.url;}
+    else{const was=SPT_B.on;SPT_B.on=false;let ok=false;for(const f of [1,0.7,0.5]){try{const ns=EC_GEN[c.type]?ecStaticGen(c,sq*dpr*f):ecStatic(c,sq*dpr*f);if(ns&&ns.width>0){r.stat=ns;ok=true;break;}}catch(err){console.warn("Décor de carte : échec à l'échelle ×"+f,err);}}SPT_B.on=was;
+      if(ok){r.key=key;r.statFail=null;}else r.statFail={k:key,t:performance.now()+3000};}}
   EC_VIEW=s>0?[-ox/s,-oy/s,(cw-ox)/s,(ch-oy)/s]:null;
   x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle="#000";x.fillRect(0,0,cw,ch);x.save();x.translate(ox,oy);x.beginPath();x.rect(0,0,c.w*s,c.h*s);x.clip();
   if(c.type==="image"){if(r.img)x.drawImage(r.img,0,0,c.w*s,c.h*s);}else if(r.stat){x.drawImage(r.stat,0,0,c.w*s,c.h*s);x.save();ecLumNow=(st&&st.lum)||"";EC_CALME=ecCalme(st);if(EC_GEN[c.type]){ecOpenDoors(x,c,s);ecGenGeo(c)._off=c.off||null;EC_GEN[c.type].dyn(x,ecGenGeo(c),s,t,dt,r.A,c,st);}else ecDynamic(x,c,s,t,dt,r.A,st);x.restore();}
