@@ -10828,9 +10828,18 @@ let ecLast=0;
 // Sur un appareil lent, une image de carte peut prendre 100 ms et plus : on saute alors des images pour laisser au moins autant de temps libre
 // au reste (clics, envois vers la télé et les joueurs, réception des changements). La carte s'anime un peu moins vite, mais l'appli répond.
 let ecSkipTo=0;
-function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(150,Math.min(1500,cost*3)):cost>30?ts+Math.min(1500,cost):0;}}}
+// Le brouillard flouté est préparé une fois (quand le brouillard change, ou quand le zoom change de palier) au lieu d'être flouté à chaque image : même rendu, beaucoup moins de calcul
+function ecFogBlur(r,c,s){const sc=Math.min(Math.pow(2,Math.round(Math.log2(Math.max(0.5,s))*4)/4),1600/Math.max(c.w,c.h)),k=r.fogKey+"|"+sc.toFixed(3);if(r.fogB&&r.fogBK===k)return r.fogB;
+  const W=Math.max(1,Math.round(c.w*sc)),H=Math.max(1,Math.round(c.h*sc)),cv=r.fogB||document.createElement("canvas");cv.width=W;cv.height=H;const q=cv.getContext("2d");q.clearRect(0,0,W,H);q.imageSmoothingEnabled=true;q.filter="blur("+Math.max(1,sc*0.12).toFixed(1)+"px)";q.drawImage(r.fog,0,0,W,H);q.filter="none";r.fogB=cv;r.fogBK=k;return cv;}
+// Au repos (personne ne touche l'écran depuis 2 s), la carte vivante s'anime à 30 images/s au lieu de 60 : l'œil ne voit pas la différence sur des flammes ou des passants,
+// mais l'appareil travaille deux fois moins. Dès qu'on touche, glisse ou zoome, elle repasse à 60.
+let EC_INPUT=0,ecLastDraw=0;["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{EC_INPUT=performance.now();},{passive:true,capture:true}));
+function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;if(performance.now()-EC_INPUT>2000&&ts-ecLastDraw<30)return;ecLastDraw=ts;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(150,Math.min(1500,cost*3)):cost>30?ts+Math.min(1500,cost):0;}}}
 function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts;const t=ts/1000;
-  Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){delete ecRenderers[id];return;}if(r.st&&r.st.carte){r.blank=false;try{ecDraw(r,t,dt);}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}}});
+  Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){delete ecRenderers[id];return;}
+    // carte hors de l'écran (le DM a fait défiler la page jusqu'au journal) : on garde la dernière image, sans la redessiner
+    {const b=r.cv.getBoundingClientRect();if(b.width<2||b.height<2||b.bottom<0||b.top>innerHeight||b.right<0||b.left>innerWidth)return;}
+    if(r.st&&r.st.carte){r.blank=false;try{ecDraw(r,t,dt);}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}}});
   if(!Object.keys(ecRenderers).length){cancelAnimationFrame(ecRaf);ecRaf=0;}}
 function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),pl=r.mode==="joueur",tv=r.mode==="tv"||pl||(r.mode==="dm"&&!!ui.ecPv);
   // au plus 2 pixels réels par pixel CSS : sur un téléphone (×3), la carte vivante redessinait 2,25 fois plus de pixels à chaque image pour une différence invisible
@@ -10872,7 +10881,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
       ecPaxSprite(x,PX,PY,s,o,TT);if(gg){const T=x.getTransform(),A=x.globalAlpha;bubTop(x,PX,PY,()=>{x.save();x.setTransform(T);x.globalAlpha=A;ecPaxReact(x,gg,s,o,TT,0,0);x.restore();});}x.restore();return;}});}
   // personnages et meubles devant eux, triés par profondeur, AVANT l'éclairage et le brouillard (même lumière pour tous)
   v34Occlude(x,c.type==="bureau"&&!st.combat?ecGenGeo(c):null,s);PPL_REC=null;EC_CALME=false;
-  x.imageSmoothingEnabled=true;x.save();x.filter="blur("+Math.max(1,Math.round(s*0.12))+"px)";x.drawImage(r.fog,0,0,c.w*s,c.h*s);x.restore();
+  x.imageSmoothingEnabled=true;x.drawImage(ecFogBlur(r,c,s),0,0,c.w*s,c.h*s);
   // Ce qui luit (champignons, cristaux, œufs) se voit dans le noir, sans éclairer autour
   if(EC_GEN[c.type]&&EC_GEN[c.type].glow&&r.V&&r.V.dark>0.3){const vz=(st.fog&&st.fog.vu)||"";x.save();x.globalCompositeOperation="lighter";EC_GEN[c.type].glow(x,ecGenGeo(c),s,t,(X,Y)=>vz[Math.floor(Y)*c.w+Math.floor(X)]!=="2");x.restore();}
   // Lueurs chaudes des lumières
