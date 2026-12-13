@@ -7686,6 +7686,15 @@ function statBureau(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA
         if(dx>0){const sg=x.createLinearGradient(ex*s,0,(ex+0.45)*s,0);sg.addColorStop(0,"rgba(0,20,25,.4)");sg.addColorStop(1,"rgba(0,20,25,0)");x.fillStyle=sg;x.fillRect(ex*s,Y*s,0.45*s,s+1);}
         if(!TOP90&&Y%2===0){const hx=ex+dx*0.02;x.fillStyle="#2e1e0e";x.beginPath();x.ellipse(hx*s,(Y+0.5)*s,0.1*s,0.06*s,0,0,6.283);x.fill();x.fillStyle="#6a4a2a";x.beginPath();x.ellipse(hx*s,(Y+0.48)*s,0.08*s,0.045*s,0,0,6.283);x.fill();
           x.strokeStyle="rgba(220,250,250,.45)";x.lineWidth=Math.max(1,s*0.02);x.beginPath();x.ellipse((hx+dx*0.06)*s,(Y+0.58)*s,0.12*s,0.035*s,0,0,6.283);x.stroke();}}}}
+  // Plan de scène : zones de sol aux contours libres (chemins, éboulis, roche, mares), peintes par-dessus la grille avec les mêmes textures
+  {const PL=String(g.bid||"").startsWith("p|")?EC_BURP[g.bid]:null,PA=PL&&(PL.paint||{})[String(g.e||0)];
+    if(PA&&PA.length)PA.forEach(z=>{const P=(z.poly||[]).map(q=>[q[0]+ox,q[1]+oy]),t=z.t||":";if(P.length<3)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;P.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
+      const sp=()=>{x.beginPath();const n=P.length,m=(i)=>[(P[i%n][0]+P[(i+1)%n][0])/2,(P[i%n][1]+P[(i+1)%n][1])/2];let a0=m(n-1);x.moveTo(a0[0]*s,a0[1]*s);for(let i=0;i<n;i++){const b=m(i);x.quadraticCurveTo(P[i][0]*s,P[i][1]*s,b[0]*s,b[1]*s);}x.closePath();};
+      x.save();sp();x.clip();for(let Y=Math.max(0,Math.floor(y0)-1);Y<=Math.min(H-1,Math.ceil(y1));Y++)for(let X=Math.max(0,Math.floor(x0)-1);X<=Math.min(W-1,Math.ceil(x1));X++)ground(X,Y,t);
+      if(t===","){for(let Y=Math.max(0,Math.floor(y0));Y<=Math.min(H-1,Math.ceil(y1));Y++)for(let X=Math.max(0,Math.floor(x0));X<=Math.min(W-1,Math.ceil(x1));X++)for(let k=0;k<2;k++){const bx=(X+gHash(X,Y,k+3))*s,by=(Y+gHash(X,Y,k+6))*s,sz=s*(0.14+gHash(X,Y,k+12)*0.12);x.strokeStyle=spMix(grass[0],k?0.14:-0.16);x.lineWidth=Math.max(1,s*0.03);x.beginPath();x.moveTo(bx-sz*0.4,by);x.lineTo(bx,by-sz);x.lineTo(bx+sz*0.4,by);x.stroke();}}
+      if(z.tint){x.fillStyle=z.tint;x.fillRect(x0*s-s,y0*s-s,(x1-x0+2)*s,(y1-y0+2)*s);}
+      x.restore();
+      const ed={"~":"rgba(20,40,40,.45)","%":"rgba(10,8,6,.55)",":":"rgba(70,50,30,.25)",",":"rgba(40,70,20,.25)","=":"rgba(35,20,8,.6)"}[t];if(z.edge!==false&&ed){x.save();sp();x.strokeStyle=z.edge||ed;x.lineWidth=Math.max(1,s*(t==="%"?0.12:0.06));x.stroke();if(t==="%"){x.clip();x.strokeStyle="rgba(255,240,220,.08)";x.lineWidth=s*0.5;x.stroke();}x.restore();}});}
   // Étage d'une maison : le voisinage reste le même qu'au rez-de-chaussée (mêmes maisons, mêmes passants)
   const MUP=g.e>0&&(/^[me]\|/.test(String(g.bid))||(TOP90&&c.type==="bureau"));/* vue de dessus : depuis l'étage d'un Bureau, on voit aussi la rue en bas */if(MUP){g.mup=1;for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){const t0=tAt(X,Y,g.r0);OT[Y*W+X]=BUR_OUT.indexOf(t0)>=0?t0:null;}}
   if(g.e===0||MUP)burSurround(x,g,s,c,OT,SA);
