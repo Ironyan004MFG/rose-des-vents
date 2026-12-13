@@ -11388,7 +11388,9 @@ function diceCss(){if(document.getElementById("dice-css"))return;const st=docume
   ".dicebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dicebar input{width:9em}.dicebar .dq{min-width:2.6em;padding-inline:6px}";document.head.appendChild(st);}
 // Les dés restent sur la carte jusqu'à « Enlever les dés » (on peut lancer 2d6, puis 1d4… et tout garder sous les yeux) ; les 5 derniers jets au plus.
 const DICE_KEEP=5,DICE2D_HOST={};
-function dice3dOk(R){try{if(ecLowMem())return false;if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+// Dés 3D « légers » (tablettes, appareils de 4 Go) : sans ombres portées et avec une physique un peu plus simple ; les dés roulent pareil
+function dice3dLite(){try{return (navigator.deviceMemory||8)<=4||!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);}catch(e){return true;}}
+function dice3dOk(R){try{try{if(localStorage.getItem("rdv-lowmem")==="1")return false;}catch(e){}if((navigator.deviceMemory||8)<4)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
 let DICE3D_MOD=null,DICE3D_FAIL=false;const DICE3D_HOST={};
 function dice3dLoad(){if(!DICE3D_MOD)DICE3D_MOD=import("https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js").then(m=>m.default||m.DiceBox);return DICE3D_MOD;}
 // Les dés sont posés par-dessus la carte dans une couche à part (attachée à la page, pas à la carte) : l'écran du DM se redessine souvent et les effaçait
@@ -11402,8 +11404,9 @@ function diceBanner(cv,R){const key=(cv.id||"cv")+"|ban";let H=DICE2D_HOST[key];
 async function dice3dShow(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){try{B.box.renderer&&B.box.renderer.dispose();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
-    const box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
+    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
+    if(lite){try{box.world.solver.iterations=8;}catch(e){}}
     B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
   dicePlace(B.host,cv);const dt=diceDt(R),T=[],V=[];
   // d100 = deux dés de 10 : celui des dizaines (00, 10… 90 ; « 00 » vaut 100 pour la librairie) et celui des unités (« 0 » vaut 10) ; 96 → 90 + 6, 100 → 00 + 0
