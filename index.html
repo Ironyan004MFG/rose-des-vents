@@ -2606,13 +2606,15 @@ function myCharsView(){
 }
 // Monstres et PNJ : l'image des listes est une vignette de 480 px (~40 Ko) ; l'original vit en HD à part (prive/hd_…), lu seulement pour agrandir ou montrer aux joueurs
 const VIGN=c=>c==="monstres"||c==="pnj";
+// Encodage des images envoyées : WebP quand le navigateur sait l'écrire (environ 35 % plus léger qu'un JPEG, même qualité à l'œil), sinon JPEG comme avant (Safari)
+function imgEncode(c,q){try{const u=c.toDataURL("image/webp",Math.min(0.85,(q||0.82)+0.02));if(u.indexOf("data:image/webp")===0)return u;}catch(e){}return c.toDataURL("image/jpeg",q||0.82);}
 function resizeImage(file,maxSize,q){
   return new Promise((res,rej)=>{
     const r=new FileReader();r.onerror=()=>rej(new Error("Lecture impossible"));
     r.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error("Image illisible"));im.onload=()=>{
       const max=maxSize||360,sc=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");
       c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
-      res(c.toDataURL("image/jpeg",q||0.82));};im.src=r.result;};
+      res(imgEncode(c,q));};im.src=r.result;};
     r.readAsDataURL(file);
   });
 }
