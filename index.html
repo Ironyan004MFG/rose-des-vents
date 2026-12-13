@@ -11379,7 +11379,7 @@ function diceCss(){if(document.getElementById("dice-css"))return;const st=docume
   ".dicebar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}.dicebar input{width:9em}.dicebar .dq{min-width:2.6em;padding-inline:6px}";document.head.appendChild(st);}
 // Les dés restent sur la carte jusqu'à « Enlever les dés » (on peut lancer 2d6, puis 1d4… et tout garder sous les yeux) ; les 5 derniers jets au plus.
 const DICE_KEEP=5,DICE2D_HOST={};
-function dice3dOk(R){try{if(diceDt(R).indexOf(100)>=0)return false;if(ecLowMem())return false;if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+function dice3dOk(R){try{if(ecLowMem())return false;if(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
 let DICE3D_MOD=null,DICE3D_FAIL=false;const DICE3D_HOST={};
 function dice3dLoad(){if(!DICE3D_MOD)DICE3D_MOD=import("https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js").then(m=>m.default||m.DiceBox);return DICE3D_MOD;}
 // Les dés sont posés par-dessus la carte dans une couche à part (attachée à la page, pas à la carte) : l'écran du DM se redessine souvent et les effaçait
@@ -11396,18 +11396,25 @@ async function dice3dShow(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W
     const box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
     B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
-  dicePlace(B.host,cv);const dt=diceDt(R),order=[...new Set(dt)],vals=order.flatMap(t=>R.d.filter((v,i)=>dt[i]===t)),nota=order.map(t=>dt.filter(x=>x===t).length+"d"+t).join("+")+"@"+vals.join(",");
+  dicePlace(B.host,cv);const dt=diceDt(R),T=[],V=[];
+  // d100 = deux dés de 10 : celui des dizaines (00, 10… 90 ; « 00 » vaut 100 pour la librairie) et celui des unités (« 0 » vaut 10) ; 96 → 90 + 6, 100 → 00 + 0
+  R.d.forEach((v,i)=>{if(dt[i]===100){const d=Math.floor(v/10)%10,u=v%10;T.push(100,10);V.push(d===0?100:d*10,u===0?10:u);}else{T.push(dt[i]);V.push(v);}});
+  const order=[...new Set(T)],vals=order.flatMap(t=>V.filter((v,i)=>T[i]===t)),nota=order.map(t=>T.filter(x=>x===t).length+"d"+t).join("+")+"@"+vals.join(",");
   // dés à la couleur du jeton de celui qui lance
   try{const c=/^#[0-9a-f]{6}$/i.test(R.c||"")?R.c:"#d8b45e",n=parseInt(c.slice(1),16),lum=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000,fg=lum>140?"#1b140c":"#ffffff";await B.box.updateConfig({theme_customColorset:{name:"rdv"+c.slice(1),background:c,foreground:fg,outline:fg==="#ffffff"?"#000000":"#fff6dc",texture:"none",material:"plastic"}});}catch(e){console.warn(e);}
-  if(B.n+R.d.length>24){try{B.box.clearDice();}catch(e){}B.n=0;}
-  const go=B.n>0&&B.box.add?B.box.add(nota):B.box.roll(nota);B.n+=R.d.length;
+  if(B.n+T.length>24){try{B.box.clearDice();}catch(e){}B.n=0;}
+  const go=B.n>0&&B.box.add?B.box.add(nota):B.box.roll(nota);B.n+=T.length;
   await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);diceBanner(cv,R);}
 function diceShowIn(cv,R){if(!cv||!R||!R.d)return;if(!DICE3D_FAIL&&dice3dOk(R)){dice3dShow(cv,R).catch(e=>{console.warn("Dés 3D indisponibles, dés 2D à la place",e);DICE3D_FAIL=true;dice2dShow(cv,R);});return;}dice2dShow(cv,R);}
 // Dés 2D : ils tombent en tournoyant, les faces défilent, puis le résultat ; les jets s'empilent (les 5 derniers)
 function dice2dShow(cv,R){if(!cv||!R||!R.d)return;diceCss();const key=(cv.id||"cv")+"|2d";let H=DICE2D_HOST[key];if(!H||!H.isConnected){H=DICE2D_HOST[key]=diceHost(cv);H.innerHTML='<div class="diceov"></div>';}dicePlace(H,cv);
-  const ov=H.querySelector(".diceov"),dt=diceDt(R),ds=Math.max(34,Math.min(72,Math.round(H.clientWidth/(R.d.length>6?18:13)))),row=document.createElement("div");row.className="droll";row.setAttribute("role","status");row.setAttribute("aria-live","polite");
-  row.innerHTML='<div class="drow">'+R.d.map((v,i)=>'<div class="die d'+dt[i]+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>DICE_KEEP)ov.firstChild.remove();
-  const D=[...row.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach((el,i)=>{el.textContent=diceRand(dt[i]);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=R.d[i];el.classList.add("done");});
+  const ov=H.querySelector(".diceov"),dt0=diceDt(R),dt=[],fin=[];
+  // d100 = deux d10 : les dizaines (00, 10… 90) et les unités (0… 9) ; 00 + 0 = 100
+  R.d.forEach((v,i)=>{if(dt0[i]===100){const d=Math.floor(v/10)%10,u=v%10;dt.push("10t",10);fin.push(d===0?"00":String(d*10),String(u));}else{dt.push(dt0[i]);fin.push(String(v));}});
+  const rnd=t=>t==="10t"?(diceRand(10)%10===0?"00":String((diceRand(10)%10)*10)):t===10?String(diceRand(10)%10):diceRand(t);
+  const ds=Math.max(34,Math.min(72,Math.round(H.clientWidth/(dt.length>6?18:13)))),row=document.createElement("div");row.className="droll";row.setAttribute("role","status");row.setAttribute("aria-live","polite");
+  row.innerHTML='<div class="drow">'+dt.map((t,i)=>'<div class="die d'+(t==="10t"?10:t)+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>DICE_KEEP)ov.firstChild.remove();
+  const D=[...row.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach((el,i)=>{el.textContent=rnd(dt[i]);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=fin[i];el.classList.add("done");});
     const b=row.querySelector(".dban");b.innerHTML=diceBanTxt(R);b.classList.add("on");}},70);}
 // Jets reçus avec l'état de la carte (télé, joueurs à distance) : chacun n'est montré qu'une fois, et seulement s'il est récent
 function diceFromState(r,st){if(!r||!st||r.mode==="dm")return;if(r.diceClr==null)r.diceClr=+st.diceClr||0;else if(+st.diceClr>r.diceClr){r.diceClr=+st.diceClr;diceClearLocal();}if(!st.rolls)return;st.rolls.forEach(R=>{const k=r.mode+"|"+R.id;if(DICE_SEEN.has(k))return;DICE_SEEN.add(k);if(Math.abs(Date.now()-(+R.ms||0))>45000)return;diceShowIn(r.cv,R);});}
