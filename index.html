@@ -11488,7 +11488,10 @@ async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),
   try{const c=/^#[0-9a-f]{6}$/i.test(R.c||"")?R.c:"#d8b45e",n=parseInt(c.slice(1),16),lum=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000,fg=lum>140?"#1b140c":"#ffffff";await B.box.updateConfig({theme_customColorset:{name:"rdv"+c.slice(1),background:c,foreground:fg,outline:fg==="#ffffff"?"#000000":"#fff6dc",texture:"none",material:"plastic"}});}catch(e){console.warn(e);}
   if(B.n+T.length>24){try{B.box.clearDice();}catch(e){}B.n=0;}
   const go=B.n>0&&B.box.add?B.box.add(nota):B.box.roll(nota);B.n+=T.length;
-  await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);diceBanner(cv,R);}
+  await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);diceBanner(cv,R);diceAuto(cv);}
+// Les dés sur les cartes (pas la Table de dés) disparaissent tout seuls 5 s après le dernier lancer posé
+const DICE_AUTO={};
+function diceAuto(cv){const key=cv&&cv.id||"cv";if(key==="fd-tray")return;clearTimeout(DICE_AUTO[key]);DICE_AUTO[key]=setTimeout(()=>{Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf(key+"|")===0){try{DICE2D_HOST[k].remove();}catch(e){}delete DICE2D_HOST[k];}});const B=DICE3D_HOST[key];if(B){B.n=0;try{B.box.clearDice();}catch(e){}}},5000);}
 function diceShowIn(cv,R){if(!cv||!R||!R.d)return;if(!DICE3D_FAIL&&dice3dOk(R)){dice3dShow(cv,R).catch(e=>{console.warn("Dés 3D indisponibles, dés 2D à la place",e);DICE3D_FAIL=true;dice2dShow(cv,R);});return;}dice2dShow(cv,R);}
 // Dés 2D : ils tombent en tournoyant, les faces défilent, puis le résultat ; les jets s'empilent (les 5 derniers)
 function dice2dShow(cv,R){if(!cv||!R||!R.d)return;diceCss();const key=(cv.id||"cv")+"|2d";let H=DICE2D_HOST[key];if(!H||!H.isConnected){H=DICE2D_HOST[key]=diceHost(cv);H.innerHTML='<div class="diceov"></div><button type="button" class="dicex" data-a="dice-x" title="Enlever les dés" aria-label="Enlever les dés">✖</button>';}dicePlace(H,cv);
@@ -11499,7 +11502,7 @@ function dice2dShow(cv,R){if(!cv||!R||!R.d)return;diceCss();const key=(cv.id||"c
   const ds=Math.max(34,Math.min(72,Math.round(H.clientWidth/(dt.length>6?18:13)))),row=document.createElement("div");row.className="droll";row.setAttribute("role","status");row.setAttribute("aria-live","polite");
   row.innerHTML='<div class="drow">'+dt.map((t,i)=>'<div class="die d'+(t==="10t"?10:t)+'" style="--dc:'+esc(R.c||"#d8b45e")+';--ds:'+ds+'px;animation-delay:'+(i*60)+'ms">?</div>').join("")+'</div><div class="dban" style="--dc:'+esc(R.c||"#d8b45e")+'"></div>';ov.appendChild(row);while(ov.children.length>3)ov.firstChild.remove();[...ov.children].forEach((c,i,a)=>{c.classList.toggle("old",i<a.length-1);});
   const D=[...row.querySelectorAll(".die")],t0=performance.now(),spin=setInterval(()=>{D.forEach((el,i)=>{el.textContent=rnd(dt[i]);});if(performance.now()-t0>1100){clearInterval(spin);D.forEach((el,i)=>{el.textContent=fin[i];el.classList.add("done");});
-    const b=row.querySelector(".dban");b.innerHTML=diceBanTxt(R);b.classList.add("on");}},70);}
+    const b=row.querySelector(".dban");b.innerHTML=diceBanTxt(R);b.classList.add("on");diceAuto(cv);}},70);}
 // Jets reçus avec l'état de la carte (télé, joueurs à distance) : chacun n'est montré qu'une fois, et seulement s'il est récent
 function diceFromState(r,st){if(!r||!st||r.mode==="dm")return;if(r.diceClr==null)r.diceClr=+st.diceClr||0;else if(+st.diceClr>r.diceClr){r.diceClr=+st.diceClr;diceClearLocal();}if(!st.rolls)return;st.rolls.forEach(R=>{const k=r.mode+"|"+R.id;if(DICE_SEEN.has(k))return;DICE_SEEN.add(k);if(Math.abs(Date.now()-(+R.ms||0))>45000)return;diceShowIn(r.cv,R);});}
 // DM : ajoute un jet à la liste publiée, le montre sur sa carte et l'inscrit au journal
@@ -12106,6 +12109,7 @@ function ptRow(c,hist){
     '<div class="hpsec dmg"><label for="dmg-'+c.cid+'">Dégâts</label><div><input type="number" min="0" inputmode="numeric" id="dmg-'+c.cid+'" placeholder="0"><button data-a="pt-dmg" data-id="'+c.cid+'">Appliquer</button></div></div>'+
     '<div class="hpsec heal"><label for="heal-'+c.cid+'">Soins</label><div><input type="number" min="0" inputmode="numeric" id="heal-'+c.cid+'" placeholder="0"><button data-a="pt-heal" data-id="'+c.cid+'">Appliquer</button></div></div>'+
     '<div class="hpsec tmp"><label for="tmp-'+c.cid+'">PV temporaires</label><div><input type="number" min="0" inputmode="numeric" id="tmp-'+c.cid+'" placeholder="0"><button data-a="pt-tmp" data-id="'+c.cid+'">Donner</button></div></div>'+
+    (c.kind!=="pj"&&c.pv>0?'<button class="ptdel ptflee" data-a="pt-flee" data-id="'+c.cid+'" title="Il quitte le combat sans mourir ; un ennemi qui fuit rapporte quand même son XP au groupe">🏃 S\'enfuit</button>':'')+
     '<button class="ptdel" data-a="pt-del" data-id="'+c.cid+'">Retirer</button></div>'+(hist||'')+'</li>';
   return h;
 }
@@ -12751,6 +12755,9 @@ async function partyAction(a,id,b,e){
   else if(a==="pt-dmg"&&c){ptDamage(c,amt("dmg"));}
   else if(a==="pt-heal"&&c){ptHeal(c,amt("heal"));}
   else if(a==="pt-tmp"&&c){const n=amt("tmp");if(n>0){c.tmp=Math.max(c.tmp||0,n);ptLog(c.nom+" gagne "+n+" PV temporaires.");}}
+  // S'enfuit : quitte le combat sans mourir. Ennemi : son XP va quand même au groupe (règle 5.5e) ; allié : rien. Son jeton quitte la carte comme à 0 PV.
+  else if(a==="pt-flee"&&c&&c.kind!=="pj"&&c.pv>0){const foe=c.camp!=="allie";if(foe){const st=ptStats(),m=monstres.find(x=>x.id===c.ref),k=m?m.nom:c.nom;st.vaincus[k]=st.vaincus[k]||{n:0,xp:0};st.vaincus[k].n++;st.vaincus[k].xp+=(+c.xp||0);ptTally("v",k,c.xp);}
+    ptLog("🏃 "+c.nom+" s'enfuit"+(foe&&c.xp?" ("+c.xp+" XP pour le groupe)":"")+".");c.fui=true;c.pv=0;c.conc=false;c.effets=[];if(P.cur===id)P.cur=null;}
   else if(a==="pt-del"&&c){P.liste=P.liste.filter(x=>x.cid!==id);if(P.cur===id)P.cur=null;}
   else if(a==="pt-edit"){document.querySelectorAll('[id^="pe-"]').forEach(el=>{el.value="";});ui.ptEditC=id;ui.ptCond=null;ch=false;}
   else if(a==="pt-eclose"){ui.ptEditC=null;ch=false;}
