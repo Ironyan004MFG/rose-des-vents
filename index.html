@@ -815,6 +815,9 @@ a.lchip:hover,a.lchip:focus-visible{background:#2a2219;color:var(--parch)}
 .dmgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0}
 .dmcard{background:#f7f1e1;border:1px solid #d9c9a0;border-radius:8px;padding:12px 14px}
 .qplist,.fdwrap{max-width:1200px;margin:0 auto}
+.fdset{margin:6px 0 10px;background:#f7f1e1;color:#2b1d10;border:1px solid #d9c9a0;border-radius:8px;padding:6px 12px}
+.fdset summary{cursor:pointer;font-weight:600}
+.fdset .ck{flex-direction:row}
 .fdgrid{display:grid;grid-template-columns:1fr;gap:12px;align-items:start}
 @media (min-width:900px){.fdgrid{grid-template-columns:1fr 300px}.fdside{max-height:min(56vh,520px);overflow:auto;margin-top:10px}}
 .fdside .fdh{margin-top:0}
@@ -11454,7 +11457,9 @@ function diceCss(){if(document.getElementById("dice-css"))return;const st=docume
 const DICE_KEEP=5,DICE2D_HOST={};
 // Dés 3D « légers » (tablettes, appareils de 4 Go) : sans ombres portées et avec une physique un peu plus simple ; les dés roulent pareil
 function dice3dLite(){try{return (navigator.deviceMemory||8)<=4||!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);}catch(e){return true;}}
-function dice3dOk(R){try{try{if(localStorage.getItem("rdv-lowmem")==="1")return false;}catch(e){}if((navigator.deviceMemory||8)<4)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+// Choix de l'appareil (Table de dés → Réglages de cet appareil) : « 3d » force les dés 3D, « 2d » force les dés 2D, sinon automatique
+function dicePref(){try{return localStorage.getItem("rdv-dice3d")||"auto";}catch(e){return "auto";}}
+function dice3dOk(R){try{const pf=dicePref();if(pf==="2d")return false;if(pf==="3d"){const c=document.createElement("canvas");return !DICE3D_FAIL&&!!(c.getContext("webgl2")||c.getContext("webgl"));}try{if(localStorage.getItem("rdv-lowmem")==="1")return false;}catch(e){}if((navigator.deviceMemory||8)<4)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
 let DICE3D_MOD=null,DICE3D_FAIL=false;const DICE3D_HOST={};
 function dice3dLoad(){if(!DICE3D_MOD)DICE3D_MOD=import("https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js").then(m=>m.default||m.DiceBox);return DICE3D_MOD;}
 // Les dés sont posés par-dessus la carte dans une couche à part (attachée à la page, pas à la carte) : l'écran du DM se redessine souvent et les effaçait
@@ -11511,8 +11516,13 @@ function freeDiceView(){diceCss();const mc=user?myChars():[],who=fdWho(),col=fdG
   let h='<section class="fdwrap" aria-label="Table de dés"><p class="desc">Lance des dés quand tu veux, hors partie : pour une fiche, un test entre deux sessions, ou juste pour le plaisir. Ces lancers restent sur ton appareil, personne d\'autre ne les voit.</p>';
   h+='<div class="fdopts">'+(mc.length>1?'<label>Personnage <select id="fd-who">'+mc.map(a=>'<option value="'+esc(a.id)+'"'+(who&&who.id===a.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'')+
     '<label>Couleur des dés <select id="fd-col">'+FD_COLS.map(c=>'<option value="'+c[0]+'"'+(c[0]===col?' selected':'')+'>'+c[1]+'</option>').join("")+'</select></label></div>';
-  h+=diceBar("fd")+'<div class="fdgrid"><div id="fd-tray" class="fdtray" aria-hidden="true"></div><aside class="fdside" aria-label="Historique des lancers"><h3 class="fdh">Historique</h3><div id="fd-hist">'+fdHistHtml()+'</div></aside></div></section>';
+  h+=fdSettings()+diceBar("fd")+'<div class="fdgrid"><div id="fd-tray" class="fdtray" aria-hidden="true"></div><aside class="fdside" aria-label="Historique des lancers"><h3 class="fdh">Historique</h3><div id="fd-hist">'+fdHistHtml()+'</div></aside></div></section>';
   setTimeout(fdPlaceAll,0);return h;}
+// Réglages de cet appareil : dés 3D ou 2D, et mode « mémoire basse » (activé tout seul quand une carte a planté) — sans passer par la console
+function fdSettings(){const pf=dicePref();let lm=false;try{lm=localStorage.getItem("rdv-lowmem")==="1";}catch(e){}const why=[];try{if((navigator.deviceMemory||8)<4)why.push("moins de 4 Go de mémoire");if(Math.min(innerWidth,innerHeight)<600)why.push("fenêtre de moins de 600 px");if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)why.push("animations réduites dans le système");if(DICE3D_FAIL)why.push("le 3D a échoué depuis l'ouverture de la page");}catch(e){}
+  return '<details class="fdset"'+(lm||pf!=="auto"?' open':'')+'><summary>⚙ Réglages de cet appareil</summary><div class="fdopts"><label>Dés <select id="fd-pref"><option value="auto"'+(pf==="auto"?' selected':'')+'>Automatique</option><option value="3d"'+(pf==="3d"?' selected':'')+'>Toujours en 3D</option><option value="2d"'+(pf==="2d"?' selected':'')+'>Toujours en 2D</option></select></label>'+
+    '<label class="ck"><input type="checkbox" id="fd-lowmem"'+(lm?' checked':'')+'> Mode mémoire basse (carte en basse définition, dés en 2D)</label></div>'+
+    '<p class="desc">'+(lm?'⚠ Le mode mémoire basse est actif sur cet appareil (il s\'active tout seul quand une carte a planté). Décoche-le pour retrouver la carte nette et les dés 3D. ':'')+(why.length?'En automatique, les dés restent en 2D ici : '+esc(why.join(", "))+'.':'')+'</p></details>';}
 function fdHosts(){const L=[];Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf("fd-tray|")===0&&DICE2D_HOST[k])L.push(DICE2D_HOST[k]);});const B=DICE3D_HOST["fd-tray"];if(B&&B.host)L.push(B.host);return L;}
 function fdPlaceAll(){const t=document.getElementById("fd-tray");if(!t)return;fdHosts().forEach(el=>{if(el.isConnected&&el.style.display!=="none")dicePlace(el,t);});}
 function fdHide(){fdHosts().forEach(el=>{el.style.display="none";});}
@@ -13246,6 +13256,8 @@ document.addEventListener("click",async e=>{
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.matches&&d.matches("details.cart"))ui.cartOpen=d.open;if(d&&d.matches&&d.matches("details.shop")){const S=((ui.pt&&ui.pt.boutiques)||[]).find(x=>x.id===d.getAttribute("data-shopid"));if(S)S.ouvert=d.open;}},true);
 document.addEventListener("change",e=>{
   if(e.target.id==="fd-col"){fdSet("col",e.target.value);return;}
+  if(e.target.id==="fd-pref"){try{localStorage.setItem("rdv-dice3d",e.target.value);}catch(e2){}DICE3D_FAIL=false;render();return;}
+  if(e.target.id==="fd-lowmem"){try{if(e.target.checked)localStorage.setItem("rdv-lowmem","1");else localStorage.removeItem("rdv-lowmem");}catch(e2){}location.reload();return;}
   if(e.target.id==="fd-who"){fdSet("who",e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-rev")!=null){const k=e.target.getAttribute("data-rev");ui.revOff=ui.revOff||{};ui.revOn=ui.revOn||{};if(e.target.getAttribute("data-vu")==="1")ui.revOff[k]=!e.target.checked;else ui.revOn[k]=e.target.checked;return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-fsimg")!=null){const i=+e.target.getAttribute("data-fsimg"),aid=e.target.getAttribute("data-aid"),f=e.target.files&&e.target.files[0];if(!f||!ui.feu)return;feuRead();const x=((ui.feu.formes||{}).liste||[])[i];if(!x)return;if(!x.id)x.id=ptUid();const fid=String(x.id).slice(0,20);
