@@ -10153,6 +10153,26 @@ function burProp90(x,p,s,TT){const X=p.x,Y=p.y,E=(cx,cy,rx,ry,c,r)=>{x.fillStyle
     for(const sd of[-1,1]){let u=-L/2+0.08;while(u<L/2-0.1){const bw=0.06+R()*0.1,c=BK[Math.floor(R()*BK.length)],dep=W/2-0.1-R()*0.12;x.fillStyle=c;x.fillRect(u*s,(sd<0?-W/2+0.06:W/2-0.06-dep)*s,bw*s,dep*s);if(R()<0.12){x.fillStyle="#e8dcbc";x.beginPath();x.arc((u+0.1)*s,(sd*W/4)*s,0.08*s,0,6.283);x.fill();u+=0.12;}u+=bw+0.01;}}
     x.fillStyle="#5a3e26";x.fillRect(-L/2*s,-0.04*s,L*s,0.08*s);for(let u=-L/2;u<=L/2+0.01;u+=Math.max(1,L/Math.round(L/1.2))){x.fillStyle="#3a2816";x.fillRect((u-0.05)*s,-W/2*s,0.1*s,W*s);}
     x.strokeStyle="rgba(20,12,6,.8)";x.lineWidth=Math.max(1,0.04*s);x.strokeRect(-L/2*s,-W/2*s,L*s,W*s);x.restore();return true;}
+  // Palmier vu de dessus : couronne de palmes pennées autour du stipe
+  if(p.t==="palmier"){const r=p.r||1.6,R=ecRng(p.sd||Math.floor(X*17+Y*5)),n=p.n||9;x.save();x.fillStyle="rgba(10,40,15,.3)";x.beginPath();x.ellipse((X+r*0.3)*s,(Y+r*0.35)*s,r*0.95*s,r*0.8*s,0,0,6.283);x.fill();
+    for(let k=0;k<n;k++){const an=k/n*6.283+R()*0.4,L=r*(0.8+R()*0.25),c=k%2?"#3a7a2e":"#4a8a34";x.save();x.translate(X*s,Y*s);x.rotate(an);x.strokeStyle="#2a5a22";x.lineWidth=Math.max(1,0.05*s);x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(L*0.5*s,0.12*s,L*s,0.25*s);x.stroke();
+      for(let t=0.15;t<1;t+=0.07){const px=L*t,py=0.25*t*t,lf=0.32*(1-t*0.6);x.strokeStyle=c;x.lineWidth=Math.max(1,0.045*s);x.beginPath();x.moveTo(px*s,py*s);x.lineTo((px+lf*0.4)*s,(py-lf)*s);x.moveTo(px*s,py*s);x.lineTo((px+lf*0.4)*s,(py+lf)*s);x.stroke();}x.restore();}
+    x.fillStyle="#6a5232";x.beginPath();x.arc(X*s,Y*s,0.16*s,0,6.283);x.fill();x.restore();return true;}
+  // Fougère : rosette de frondes fines, vert tendre
+  if(p.t==="fougere"){const r=p.r||0.8,R=ecRng(p.sd||Math.floor(X*11+Y*23)),n=p.n||11;x.save();x.fillStyle="rgba(10,40,15,.25)";x.beginPath();x.ellipse((X+0.1)*s,(Y+0.12)*s,r*s,r*0.85*s,0,0,6.283);x.fill();
+    for(let k=0;k<n;k++){const an=k/n*6.283+R()*0.3,L=r*(0.7+R()*0.3);x.save();x.translate(X*s,Y*s);x.rotate(an);const c=["#5a9a3a","#6aaa44","#4a8a30"][k%3];x.fillStyle=c;for(let t=0.1;t<1;t+=0.09){const px=L*t,w=0.16*(1-t)+0.03;x.beginPath();x.ellipse(px*s,0,0.05*s,w*s,0,0,6.283);x.fill();}x.strokeStyle="#3a6a26";x.lineWidth=Math.max(1,0.02*s);x.beginPath();x.moveTo(0,0);x.lineTo(L*s,0);x.stroke();x.restore();}
+    x.restore();return true;}
+  // Grandes fleurs tropicales (hibiscus, oiseaux de paradis) sur leur feuillage : c = couleur des fleurs
+  if(p.t==="fleurs"){const r=p.r||0.9,R=ecRng(p.sd||Math.floor(X*29+Y*7)),c=p.c||"#e83a5a",c2=p.c2||"#f8d040";x.save();x.fillStyle="rgba(10,40,15,.28)";x.beginPath();x.ellipse((X+0.12)*s,(Y+0.15)*s,r*s,r*0.85*s,0,0,6.283);x.fill();
+    for(let k=0;k<12;k++){const an=R()*6.283,d=R()*r*0.7,lx=X+Math.cos(an)*d,ly=Y+Math.sin(an)*d;x.save();x.translate(lx*s,ly*s);x.rotate(R()*6.283);x.fillStyle=k%2?"#2e6a2a":"#3a7a30";x.beginPath();x.ellipse(0,0,r*0.45*s,r*0.2*s,0,0,6.283);x.fill();x.restore();}
+    const nf=p.n||5;for(let k=0;k<nf;k++){const an=R()*6.283,d=R()*r*0.6,fx=X+Math.cos(an)*d,fy=Y+Math.sin(an)*d,fr=0.16+R()*0.08;x.save();x.translate(fx*s,fy*s);x.rotate(R()*6.283);x.fillStyle=c;for(let j=0;j<5;j++){x.rotate(1.2566);x.beginPath();x.ellipse(fr*0.6*s,0,fr*0.6*s,fr*0.38*s,0,0,6.283);x.fill();}
+      x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.arc(-fr*0.2*s,-fr*0.2*s,fr*0.3*s,0,6.283);x.fill();x.fillStyle=c2;x.beginPath();x.arc(0,0,fr*0.22*s,0,6.283);x.fill();x.restore();}
+    x.restore();return true;}
+  // Jardinière de pierre remplie de plantes serrées (w×h), fleurs mêlées (c)
+  if(p.t==="jardiniere"){const w=p.w||3,h=p.h||1.2,R=ecRng(p.sd||Math.floor(X*13+Y*31)),x0=X-w/2,y0=Y-h/2,c=p.c;x.save();x.fillStyle="rgba(0,0,0,.3)";x.fillRect((x0+0.1)*s,(y0+0.14)*s,w*s,h*s);x.fillStyle=p.bois?"#6a4a2c":"#9a9284";x.fillRect(x0*s,y0*s,w*s,h*s);x.fillStyle="#3a2a1a";x.fillRect((x0+0.12)*s,(y0+0.12)*s,(w-0.24)*s,(h-0.24)*s);
+    x.save();x.beginPath();x.rect((x0+0.08)*s,(y0+0.04)*s,(w-0.16)*s,(h-0.08)*s);x.clip();for(let k=0;k<Math.round(w*h*14);k++){const lx=x0+0.15+R()*(w-0.3),ly=y0+0.15+R()*(h-0.3);x.save();x.translate(lx*s,ly*s);x.rotate(R()*6.283);x.fillStyle=["#2e6a2a","#3a7a30","#4a8a34","#5a9a3a"][Math.floor(R()*4)];x.beginPath();x.ellipse(0,0,(0.14+R()*0.12)*s,(0.06+R()*0.05)*s,0,0,6.283);x.fill();x.restore();}
+    if(c)for(let k=0;k<Math.round(w*h*3);k++){const fx=x0+0.2+R()*(w-0.4),fy=y0+0.2+R()*(h-0.4);x.fillStyle=Array.isArray(c)?c[k%c.length]:c;x.beginPath();x.arc(fx*s,fy*s,(0.06+R()*0.05)*s,0,6.283);x.fill();}x.restore();
+    x.strokeStyle="rgba(255,255,255,.2)";x.lineWidth=Math.max(1,0.03*s);x.strokeRect((x0+0.02)*s,(y0+0.02)*s,(w-0.04)*s,(h-0.04)*s);x.restore();return true;}
   // Arbre en accessoire (peut pousser sur un palier en relief) : sapin par défaut, suit la saison
   if(p.t==="arbre"){const r=p.r||1.2,TP=ecTreePal(),sd=Math.floor(X*131+Y*17),col=TP[((Math.floor(X*7+Y*3)%TP.length)+TP.length)%TP.length],k=p.k||"conifere";x.fillStyle="rgba(15,45,20,.38)";x.beginPath();x.ellipse((X+r*0.35)*s,(Y+r*0.45)*s,r*s,r*0.85*s,0,0,6.283);x.fill();
     const spr=k!=="conifere"&&col.bare?spTree(r,["#3a2a1c"],sd,s,"nu",!!col.snow):spTree(r,col,sd,s,k==="conifere"?"conifere":"feuillu",k==="conifere"&&!!col.snow);x.drawImage(spr,X*s-spr.width/2,Y*s-spr.height/2);return true;}
