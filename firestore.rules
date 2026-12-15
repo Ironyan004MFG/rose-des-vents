@@ -571,13 +571,15 @@ service cloud.firestore {
             && request.resource.data.r is map && request.resource.data.ms is number);
         allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
       }
-      // Actions des joueurs (son uid) : pour l'instant l'initiative demandée par le DM (ini) ; plus tard, les actions de son tour (act).
+      // Actions des joueurs (son uid) : l'initiative demandée par le DM (ini), celle de ses invocations (inis) et les actions de son tour (act).
       // Le joueur lit et écrit seulement son document ; le DM lit tout et peut effacer.
       match /actions/{uid} {
         allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
         allow create, update: if isAdmin()
           || (signedIn() && request.auth.uid == uid && inscritA(qid)
-            && request.resource.data.keys().hasOnly(['ini', 'act', 'ms'])
+            && request.resource.data.keys().hasOnly(['ini', 'act', 'inis', 'ms'])
+            // initiative de ses invocations (une entrée par invocation, au plus 12)
+            && (!('inis' in request.resource.data) || (request.resource.data.inis is map && request.resource.data.inis.size() <= 12))
             && (!('ini' in request.resource.data) || request.resource.data.ini == null
               || (request.resource.data.ini is map && request.resource.data.ini.keys().hasOnly(['v', 'ms', 'a', 'n'])
                 && request.resource.data.ini.v is int && request.resource.data.ini.v >= -10 && request.resource.data.ini.v <= 60))

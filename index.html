@@ -177,7 +177,7 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .tbbar{position:absolute;left:50%;top:1.2vh;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:calc(100vw - 24px);padding:6px 10px;background:rgba(14,22,26,.86);border:1px solid rgba(216,180,94,.5);border-radius:10px;z-index:3}
 .tbbar .btn.on{background:#d8b45e;color:#1b140c}#ec-pl.draw,#ec-dm.draw{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cpath d='M3 25l2-7L19 4l5 5L10 23z' fill='%23f2d27a' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M3 25l2-7 5 5z' fill='%23333'/%3E%3C/svg%3E") 2 26,crosshair}#ec-pl:not(.draw){cursor:grab}
 @media (max-width:760px),(max-height:520px){.tbbar{top:4px;padding:3px 6px;gap:4px;border-radius:8px}.tbbar .btn{min-height:30px;padding:2px 8px;font-size:12px;letter-spacing:0}.tbbar .tbt,.tbhint{display:none}}
-.tbbar.min{left:8px;top:8px;transform:none;padding:3px;gap:0;background:rgba(14,22,26,.7)}.tbbar.min>*:not(.tbmin){display:none!important}.tbbar .tbmin{min-width:36px;font-size:15px}
+.tbbar.min{left:8px;top:8px;transform:none;padding:3px;gap:0;background:rgba(14,22,26,.7)}.tbbar.min>*:not(.tbmin){display:none!important}.tbbar .tbhint.on,.tbbar.min>span.tbhint.on{display:flex!important;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;flex-basis:100%;color:#f3e6c8;font-size:13px}.tbbar .tbmin{min-width:36px;font-size:15px}
 #tb-fiche{display:contents}.tbtourban{position:absolute;left:50%;top:84px;transform:translateX(-50%);z-index:5;background:#d8b45e;color:#1b140c;font-family:var(--display);font-weight:700;letter-spacing:.06em;padding:6px 18px;border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.5);animation:tbpulse 1.6s ease-in-out infinite;pointer-events:none}.tbtourban[hidden]{display:none}@keyframes tbpulse{50%{box-shadow:0 0 0 8px rgba(216,180,94,.25),0 6px 20px rgba(0,0,0,.5)}}@media (prefers-reduced-motion:reduce){.tbtourban{animation:none}}
 .tbtourpos{position:absolute;right:12px;bottom:12px;z-index:6;width:min(420px,calc(100% - 24px));max-height:70%;overflow:auto}
 .tbtour{background:rgba(14,22,26,.95);border:2px solid #d8b45e;border-radius:12px;padding:10px 12px;color:#f1e9d2;box-shadow:0 10px 30px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:8px}
@@ -2326,13 +2326,13 @@ function sheetCompHtml(a){const L=sheetComps(a),ty=t=>EC_INV[t]||EC_INV.autre;
     (L.length?'<ul class="sccl">'+L.map((c,i)=>'<li>'+(c.token?'<img class="sctok" src="'+esc(c.token)+'" alt="Jeton de '+esc(c.n||"compagnon")+'" width="56" height="56">':'<span class="sctok ph" aria-hidden="true">'+ty(c.t).i+'</span>')+
       '<label for="sc-n-'+i+'">Nom<input id="sc-n-'+i+'" data-sc="n" data-i="'+i+'" maxlength="30" value="'+esc(c.n||"")+'" placeholder="ex. Hulotte"></label>'+
       '<label for="sc-t-'+i+'">Type<select id="sc-t-'+i+'" data-sc="t" data-i="'+i+'">'+Object.keys(EC_INV).map(t=>'<option value="'+t+'"'+(c.t===t?' selected':'')+'>'+EC_INV[t].i+' '+EC_INV[t].l+'</option>').join("")+'</select></label>'+
-      '<label for="sc-ca-'+i+'">CA<input id="sc-ca-'+i+'" data-sc="ca" data-i="'+i+'" type="number" min="0" max="40" value="'+esc(c.ca==null?"":c.ca)+'"></label><label for="sc-pv-'+i+'">PV<input id="sc-pv-'+i+'" data-sc="pv" data-i="'+i+'" maxlength="12" value="'+esc(c.pv||"")+'"></label><label class="scst" for="sc-st-'+i+'">Bloc de stats<textarea id="sc-st-'+i+'" data-sc="st" data-i="'+i+'" rows="4" maxlength="2000" placeholder="Vitesse, caractéristiques, sens, attaques, capacités…">'+esc(c.st||"")+'</textarea></label>'+
+      '<label for="sc-ini-'+i+'">Initiative<select id="sc-ini-'+i+'" data-sc="ini" data-i="'+i+'"><option value="propre"'+(compIniOwn(c)?' selected':'')+'>Sa propre initiative</option><option value="apres"'+(compIniOwn(c)?'':' selected')+'>Juste après son lanceur</option></select></label><label for="sc-ca-'+i+'">CA<input id="sc-ca-'+i+'" data-sc="ca" data-i="'+i+'" type="number" min="0" max="40" value="'+esc(c.ca==null?"":c.ca)+'"></label><label for="sc-pv-'+i+'">PV<input id="sc-pv-'+i+'" data-sc="pv" data-i="'+i+'" maxlength="12" value="'+esc(c.pv||"")+'"></label><label class="scst" for="sc-st-'+i+'">Bloc de stats<textarea id="sc-st-'+i+'" data-sc="st" data-i="'+i+'" rows="4" maxlength="2000" placeholder="Vitesse, caractéristiques, sens, attaques, capacités…">'+esc(c.st||"")+'</textarea></label>'+
       '<span class="scbtns"><button class="mini gold" type="button" data-a="sc-pick" data-v="'+i+'">🖼 '+(c.token?'Changer l\'image':'Ajouter une image')+'</button><input class="sr" id="sc-f-'+i+'" type="file" accept="image/*" data-scimg="'+i+'" tabindex="-1" aria-label="Image du compagnon">'+(c.token?'<button class="mini" type="button" data-a="sc-noimg" data-v="'+i+'">Retirer l\'image</button>':'')+'<button class="mini" type="button" data-a="sc-del" data-v="'+i+'" aria-label="Supprimer '+esc(c.n||"ce compagnon")+'">Supprimer</button></span></li>').join("")+'</ul>':'<p class="desc">Aucun compagnon pour l\'instant.</p>')+
     (L.length<SC_MAX?'<button class="btn ghost" type="button" data-a="sc-add">＋ Ajouter un compagnon</button>':'')+'</fieldset>';}
 function sheetCompRefresh(){const el=document.getElementById("sheetcomp");if(el)el.outerHTML=sheetCompHtml(null);}
 // Image d'un compagnon : cadrée en jeton rond (centre, un peu vers le haut), 192 px
 function sheetCompTok(url){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const cv=document.createElement("canvas");cv.width=cv.height=192;tokPaint(cv.getContext("2d"),192,im,{x:0.5,y:0.45,z:1.05},false);let u=cv.toDataURL("image/webp",0.85);if(u.indexOf("data:image/webp")!==0)u=cv.toDataURL("image/png");res(u);};im.onerror=()=>rej(new Error("Image illisible"));im.src=url;});}
-function sheetCompsClean(){return (ui.sheetComp||[]).map(c=>{const o={id:String(c.id||ptUid()).slice(0,20),n:String(c.n||"").trim().slice(0,30)||(EC_INV[c.t]||EC_INV.autre).l,t:EC_INV[c.t]?c.t:"autre"};if(c.token&&c.token.length<60000)o.token=c.token;{const ca=parseInt(c.ca);if(ca>=0&&ca<=40)o.ca=ca;}if(c.pv)o.pv=String(c.pv).slice(0,12);if(c.st)o.st=String(c.st).slice(0,2000);return o;}).slice(0,SC_MAX);}
+function sheetCompsClean(){return (ui.sheetComp||[]).map(c=>{const o={id:String(c.id||ptUid()).slice(0,20),n:String(c.n||"").trim().slice(0,30)||(EC_INV[c.t]||EC_INV.autre).l,t:EC_INV[c.t]?c.t:"autre"};if(c.token&&c.token.length<60000)o.token=c.token;{const ca=parseInt(c.ca);if(ca>=0&&ca<=40)o.ca=ca;}if(c.pv)o.pv=String(c.pv).slice(0,12);if(c.st)o.st=String(c.st).slice(0,2000);if(c.ini==="propre"||c.ini==="apres")o.ini=c.ini;return o;}).slice(0,SC_MAX);}
 function questsOf(a){return quetes.filter(q=>q.rapport&&(q.rapport.participants||[]).some(x=>x.aventurier===a.id));}
 function sheetView(id){
   const a=aventuriers.find(x=>x.id===id);
@@ -4013,7 +4013,11 @@ function ptSave(force){if(!ui.pt)return;try{ptPvPush();}catch(e){}if(!ptActive()
     setDoc(doc(db,"parties",qid),Object.assign(st,{majLe:serverTimestamp()})).catch(fail);},1500),500);
 }
 function ptLog(t){const j=ui.pt.journal||(ui.pt.journal=[]);const d=new Date(),e={h:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),t:String(t).slice(0,500),n:(ui.pt.jn=(ui.pt.jn||0)+1)};j.push(e);if(ui.pt.combat){const L=ui.pt.combat.log||(ui.pt.combat.log=[]);L.push(e);if(L.length>200)L.splice(0,L.length-200);}if(j.length>300)j.splice(0,j.length-300);qsTrack(ui.pt,e.t);}
-function ptOrder(){return (ui.pt.liste||[]).slice().sort((a,b)=>((+b.init||0)-(+a.init||0))||(((+b.dex||0)+(+b.dx||0))-((+a.dex||0)+(+a.dx||0)))||String(a.nom).localeCompare(String(b.nom),"fr"));}
+// Une invocation sans initiative à elle joue juste après son invocateur ; si son joueur a lancé son initiative, elle garde la sienne
+// l'invocation a-t-elle sa propre initiative ? (notée à l'invocation ; sinon relue dans la fiche du compagnon)
+function ptInvOwn(c){if(!c||!c.inv)return false;if(c.iniP!=null)return !!c.iniP;const o=(ui.pt.liste||[]).find(x=>x.cid===c.owner),av=o&&aventuriers.find(a=>a.id===o.ref),cp=av&&(av.compagnons||[]).find(x=>String(x.id)===String(c.cp));return compIniOwn(cp);}
+function ptEffIni(c){if(c.inv&&!ptInvOwn(c)&&(c.init===""||c.init==null)&&c.owner){const o=(ui.pt.liste||[]).find(x=>x.cid===c.owner);if(o)return [+o.init||0,(+o.dex||0)+(+o.dx||0)-0.001];}return [+c.init||0,(+c.dex||0)+(+c.dx||0)];}
+function ptOrder(){return (ui.pt.liste||[]).slice().sort((a,b)=>{const A=ptEffIni(a),B=ptEffIni(b);return (B[0]-A[0])||(B[1]-A[1])||String(a.nom).localeCompare(String(b.nom),"fr");});}
 function ptC(cid){return (ui.pt.liste||[]).find(c=>c.cid===cid);}
 function ptUid(){return Math.random().toString(36).slice(2,9);}
 function ptPvAvg(s){const m=String(s||"").match(/\d+/);return m?+m[0]:1;}
@@ -4036,7 +4040,8 @@ function ptAddMonster(m,label){
   const same=ui.pt.liste.filter(c=>c.ref===m.id).length;const pv=ptPvFor(m,ptPvMult());
   ui.pt.liste.push({cid:ptUid(),kind:"monstre",ref:m.id,nom:label||(m.nom+" "+(same+1)),ca:m.ca==null?"":+m.ca,pvMax:pv,pv:pv,tmp:0,init:"",dex:ptDexMod(m.dex),xp:crXp(m.fp),conds:[],conc:false});
 }
-function ptRollInit(all){(ui.pt.liste||[]).forEach(c=>{if(c.kind!=="pj"&&(all||c.init===""||c.init==null)){c.init=ptD(20)+(+c.dex||0);}});}
+// les invocations et familiers ne sont jamais lancés ici : leur joueur lance leur initiative, sinon ils jouent juste après lui
+function ptRollInit(all){(ui.pt.liste||[]).forEach(c=>{if(c.kind!=="pj"&&!c.inv&&(all||c.init===""||c.init==null)){c.init=ptD(20)+(+c.dex||0);}});}
 function ptAlive(c){return c.kind==="pj"||c.pv>0;}
 function ptDamage(c,n,quiet){
   if(!(n>0))return;const before=c.pv;let rest=n;
@@ -10868,6 +10873,8 @@ function ecMeteoRoll(saison){const T=(EC_SAISON[saison]||EC_SAISON.printemps).t,
 // Préréglages de lumière (rayon de lumière vive en cases ; la pénombre s'étend au double)
 const EC_LIGHTS={torche:{l:"Torche (4 cases)",r:4},lanterne:{l:"Lanterne (6 cases)",r:6},feu:{l:"Feu de camp (6 cases)",r:6},bougie:{l:"Bougie (1 case)",r:1},lumiere:{l:"Sort Lumière (4 cases, magique)",r:4,mag:1},jour:{l:"Lumière du jour (12 cases, magique)",r:12,mag:1},lueurs:{l:"Lueurs dansantes (2 cases, magique)",r:2,mag:1}};
 // Invocations : jeton lié à un personnage (Main de mage, familier…). Le joueur à distance qui l'a invoqué le déplace lui-même.
+// Initiative d'un compagnon : la sienne (ex. familier) ou juste après son lanceur (compagnon animal, esprit invoqué, monture…) ; réglable dans la fiche
+function compIniOwn(cp){return cp&&cp.ini?cp.ini==="propre":!!(cp&&cp.t==="familier");}
 const EC_INV={main:{l:"Main de mage",i:"🖐️"},familier:{l:"Familier",i:"🦉",sens:1,dv:12},compagnon:{l:"Compagnon animal",i:"🐾"},arme:{l:"Arme spirituelle",i:"🗡️"},monture:{l:"Monture",i:"🐴"},autre:{l:"Invocation",i:"✨"}};
 // Forme sauvage : le compagnon « forme » choisi devient l'image du personnage (figurine virtuelle et jeton du DM) tant qu'il est transformé
 // Les jetons des formes sont publics (sur la fiche du registre, champ formes) : la fiche joueur, privée, garde les statistiques
@@ -12165,17 +12172,19 @@ function tbFigKey(F){return Object.keys(F||{}).sort().map(u=>u+":"+((F[u]||{}).c
 function ecInvoke(q,c,pj,tv,at){if(!c||!pj)return null;
     // un compagnon de la fiche (son nom, son type, son image) ou une invocation générique
     const av=tv.indexOf("c:")===0?ecAvOf(pj.n):null,cp=av&&(av.compagnons||[]).find(x=>x.id===tv.slice(2)),t=cp?(EC_INV[cp.t]?cp.t:"autre"):tv,I=EC_INV[t]||EC_INV.autre;
+    // déjà sur la carte (même compagnon de la fiche, ou même invocation du même personnage) : on ne la duplique pas
+    const dup=t==="autre"&&!cp?null:(c.tokens||[]).find(k=>k.k==="inv"&&k.ow===pj.n&&(cp?(String(k.cpid||"")===String(cp.id)||(cp.token&&k.img==="avc/"+av.id+"~"+cp.id)||(!k.cpid&&String(k.n||"").indexOf(cp.n||"\u0000")===0)):(k.t===t&&!k.cpid)));
     // case libre la plus proche autour du personnage
     const busy=(X,Y)=>(c.tokens||[]).some(k=>k.k!=="lum"&&Math.floor(k.x)===Math.floor(X)&&Math.floor(k.y)===Math.floor(Y));const bx=at?at[0]:pj.x,by=at?at[1]:pj.y;let px=bx,py=by;
     for(const d of [[1,0],[0,1],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1],[2,0],[0,2],[-2,0],[0,-2]]){const X=bx+d[0],Y=by+d[1];if(X>0&&Y>0&&X<c.w&&Y<c.h&&!busy(X,Y)){px=X;py=Y;break;}}
-    const base=cp?cp.n:I.l,nb=(c.tokens||[]).filter(k=>k.k==="inv"&&k.ow===pj.n&&String(k.n||"").indexOf(base)===0).length,o={id:ptUid(),k:"inv",t,n:base+(nb?" "+(nb+1):""),ow:pj.n,c:pj.c||"#d8b45e",x:px,y:py,vis:true,ms:Date.now()};if(I.sens){o.sens=false;o.dv=I.dv||0;}if(cp&&cp.token)o.img="avc/"+av.id+"~"+cp.id;if(cp&&+cp.cases>1)o.cases=Math.min(4,Math.round(+cp.cases));
-    c.tokens=(c.tokens||[]).concat([o]);ptLog("✨ "+pj.n+" invoque : "+o.n+".");
+    let o=dup;if(dup)ptLog("✨ "+dup.n+" est déjà sur la carte : pas de doublon.");else{const base=cp?cp.n:I.l,nb=(c.tokens||[]).filter(k=>k.k==="inv"&&k.ow===pj.n&&String(k.n||"").indexOf(base)===0).length;o={id:ptUid(),cpid:cp?String(cp.id):"",k:"inv",t,n:base+(nb?" "+(nb+1):""),ow:pj.n,c:pj.c||"#d8b45e",x:px,y:py,vis:true,ms:Date.now()};if(I.sens){o.sens=false;o.dv=I.dv||0;}if(cp&&cp.token)o.img="avc/"+av.id+"~"+cp.id;if(cp&&+cp.cases>1)o.cases=Math.min(4,Math.round(+cp.cases));
+    c.tokens=(c.tokens||[]).concat([o]);ptLog("✨ "+pj.n+" invoque : "+o.n+".");}
     // l'invocation rejoint le groupe et l'ordre de bataille, juste après son invocateur (même initiative)
-    {const P=ui.pt;if(P&&P.liste){const ow=P.liste.find(x=>x.kind==="pj"&&ptNorm(x.nom).trim()===ptNorm(pj.n).trim()),fight=P.combat&&P.combat.phase==="combat";
-      const cpv=cp?parseInt(cp.pv):NaN,cca=cp?parseInt(cp.ca):NaN,cb={cid:ptUid(),kind:"pnj",ref:"",inv:1,owner:ow?ow.cid:"",cp:cp?String(cp.id):"",nom:o.n,camp:"allie",ca:isNaN(cca)?"":cca,pvMax:isNaN(cpv)?1:cpv,pv:isNaN(cpv)?1:cpv,tmp:0,init:ow?ow.init:"",dex:ow?+ow.dex||0:0,dx:ow?(+ow.dx||0)-0.001:0,xp:0,conds:[],conc:false};
+    {const P=ui.pt;if(P&&P.liste&&!(o.cid&&P.liste.some(x=>x.cid===o.cid))){const ow=P.liste.find(x=>x.kind==="pj"&&ptNorm(x.nom).trim()===ptNorm(pj.n).trim()),fight=P.combat&&P.combat.phase==="combat";
+      const cpv=cp?parseInt(cp.pv):NaN,cca=cp?parseInt(cp.ca):NaN,cb={cid:ptUid(),kind:"pnj",ref:"",inv:1,owner:ow?ow.cid:"",cp:cp?String(cp.id):"",nom:o.n,camp:"allie",ca:isNaN(cca)?"":cca,pvMax:isNaN(cpv)?1:cpv,pv:isNaN(cpv)?1:cpv,tmp:0,init:"",iniP:(cp?compIniOwn(cp):t==="familier")?1:0,dex:cp&&cp.st&&fsParse(cp.st).sb.dex!=null?ptDexMod(fsParse(cp.st).sb.dex):(ow?+ow.dex||0:0),dx:ow?(+ow.dx||0)-0.001:0,xp:0,conds:[],conc:false};
       P.liste.push(cb);o.cid=cb.cid;const E=ecP();(E.foeSeen||(E.foeSeen={}))[cb.cid]=1;
-      if(fight)ptLog(o.n+" rejoint le combat (round "+P.round+")"+(ow?", juste après "+ow.nom:"")+".");
-      ui.ptAlert=(cp&&!isNaN(cpv)?o.n+" rejoint le combat avec ses PV et sa CA de la fiche ; son joueur jouera son tour.":"Inscris les PV et la CA de "+o.n+" dans l'ordre de bataille.")+(ow&&(ow.init===""||ow.init==null)?" Son initiative suivra celle de "+ow.nom+".":"");}}
+      if(fight)ptLog(o.n+" rejoint le combat (round "+P.round+")"+(cb.iniP?", avec sa propre initiative":ow?", juste après "+ow.nom:"")+".");
+      ui.ptAlert=(cp&&!isNaN(cpv)?o.n+" rejoint le combat avec ses PV et sa CA de la fiche ; son joueur jouera son tour.":"Inscris les PV et la CA de "+o.n+" dans l'ordre de bataille.")+(cb.iniP?" Elle a sa propre initiative : son joueur la lancera.":ow?" Elle jouera juste après "+ow.nom+".":"");}}
     // joueur à distance : sa fiche de figurine doit exister pour qu'il puisse déplacer son invocation
     if(tbVirt(pj.n)){const sg=tbSignByName(q,pj.n);if(sg&&!tbFigs[sg.uid])setDoc(doc(db,"table",q.id,"figs",sg.uid),{x:px,y:py,carte:"",ms:Date.now()}).catch(e=>console.error(e));}
     return o;}
@@ -12548,18 +12557,25 @@ function ptActListen(qid){if(!isAdmin||ui.ptInfoOnly||ptActQ===qid)return;if(ptA
   const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();ptActAuto();render();},e=>console.error(e));ptActUnsub=un;
   if(ptDesUnsub){try{ptDesUnsub();}catch(e){}}ptDesUnsub=onSnap(collection(db,"table",qid,"des"),snap=>{snap.docs.forEach(d=>{const R=(d.data()||{}).r;if(!R||!R.id||!Array.isArray(R.d))return;const k="in|"+R.id;if(DICE_SEEN.has(k))return;DICE_SEEN.add(k);if(Math.abs(Date.now()-(+R.ms||0))>45000)return;diceDmAdd(R);});},e=>console.error(e));}
 function ptIniPend(P){const D=P&&P.initDem;if(!D||!P.combat)return [];return (D.l||[]).filter(x=>{const c=P.liste.find(y=>y.kind==="pj"&&y.ref===x.a);return c&&(c.init===""||c.init==null);});}
+// Demande d'initiative : chaque personnage joueur, et chaque invocation de ce joueur (facultative : vide = juste après lui)
+function ptIniList(P){const L=P.liste.filter(x=>x.kind==="pj"&&x.ref).map(x=>({a:x.ref,n:x.nom}));P.liste.forEach(x=>{if(!x.inv||!x.owner||!ptInvOwn(x))return;const o=P.liste.find(y=>y.cid===x.owner&&y.kind==="pj"&&y.ref);if(o)L.push({a:o.ref,n:x.nom,cid:x.cid,cp:x.cp||"",inv:1});});return L;}
 function ptIniApply(){const P=ui.pt,D=P&&P.initDem;if(!D||!P.combat||P.id!==ptActQ)return false;let ch=false;
   Object.keys(ptActs).forEach(u=>{const I=(ptActs[u]||{}).ini;if(!I||!(I.ms>=D.ms)||I.v==null)return;const c=P.liste.find(y=>y.kind==="pj"&&y.ref===I.a);if(!c||c.iniMs===I.ms)return;
     c.init=Math.round(+I.v);c.iniMs=I.ms;ptLog("🎲 "+c.nom+" : initiative "+c.init+" (lancée par le joueur).");ch=true;});
+  Object.keys(ptActs).forEach(u=>{const S=(ptActs[u]||{}).inis||{};Object.keys(S).forEach(cid=>{const I=S[cid];if(!I||!(I.ms>=D.ms))return;const c=P.liste.find(y=>y.cid===cid&&y.inv);if(!c||c.iniMs===I.ms)return;
+    c.iniMs=I.ms;if(I.v==null||I.v===""){c.init="";ptLog("🐾 "+c.nom+" jouera juste après son invocateur.");}else{c.init=Math.round(+I.v);ptLog("🎲 "+c.nom+" : initiative "+c.init+" (lancée par son joueur).");}ch=true;});});
   if(ch)ptSave();return ch;}
 function ptIniPublish(qid,D){setDoc(doc(db,"table",qid),{initDem:D||null},{merge:true}).catch(e=>console.error(e));}
 // Joueur : la demande arrive sur sa carte
 let tbMyAct=null;
-function tbIniBox(){const st=tbDoc,D=st&&st.initDem;if(!D||!user)return "";const mine=myChars().map(a=>a.id),me=(D.l||[]).find(x=>mine.indexOf(x.a)>=0);if(!me)return "";
+function tbIniBox(){const st=tbDoc,D=st&&st.initDem;if(!D||!user)return "";const mine=myChars().map(a=>a.id),me=(D.l||[]).find(x=>!x.inv&&mine.indexOf(x.a)>=0);if(!me)return "";
   const I=tbMyAct&&tbMyAct.ini,sent=I&&I.ms>=D.ms&&I.a===me.a;
-  if(sent)return '<div class="tbini sent">🎲 Initiative envoyée : <strong>'+esc(I.v)+'</strong> <button class="btn sm" data-a="tb-ini-edit">Corriger</button></div>';
-  return '<form class="tbini" id="tb-ini-f" onsubmit="return false"><strong>🎲 Initiative !</strong><span>Le DM demande l\'initiative de <strong>'+esc(me.n)+'</strong>. Lance les dés ici (tout le monde les voit rouler), ou inscris ton total.</span><span class="tbinirow"><button class="btn gold sm" data-a="tb-ini-roll" data-v="'+esc(me.a)+'">🎲 Lancer mon initiative</button><input id="tb-ini-v" type="number" inputmode="numeric" min="-10" max="60" aria-label="Total de ton initiative" required><button class="btn gold sm" data-a="tb-ini" data-v="'+esc(me.a)+'">Envoyer</button></span></form>';}
-function tbIniUpdate(){const el=document.getElementById("pl-ini");if(!el)return;if(document.activeElement&&document.activeElement.id==="tb-ini-v")return;const h=ui.tbIniEdit?"":tbIniBox();if(el.innerHTML!==h)el.innerHTML=h;}
+  // mes invocations : elles jouent juste après moi, sauf si je lance leur initiative (selon leurs règles)
+  const SI=(tbMyAct&&tbMyAct.inis)||{},inv=(D.l||[]).filter(x=>x.inv&&mine.indexOf(x.a)>=0).map(x=>{const J=SI[x.cid],ok=J&&J.ms>=D.ms;
+    return '<div class="tbini inv"><strong>🐾 '+esc(x.n)+'</strong> '+(ok?(J.v==null?'joue juste après toi':'initiative <strong>'+esc(J.v)+'</strong>')+' <button class="btn sm" data-a="tb-inii-x" data-v="'+esc(x.cid)+'">Corriger</button>':'<span>A sa propre initiative : lance-la ou inscris son total.</span><span class="tbinirow"><button class="btn gold sm" data-a="tb-inii-roll" data-v="'+esc(x.cid)+'">🎲 Lancer</button><input id="tb-inii-'+esc(x.cid)+'" type="number" inputmode="numeric" min="-10" max="60" aria-label="Initiative de '+esc(x.n)+'"><button class="btn sm" data-a="tb-inii" data-v="'+esc(x.cid)+'">Envoyer</button></span>')+'</div>';}).join("");
+  if(sent)return inv+'<div class="tbini sent">🎲 Initiative envoyée : <strong>'+esc(I.v)+'</strong> <button class="btn sm" data-a="tb-ini-edit">Corriger</button></div>'+inv;
+  return '<form class="tbini" id="tb-ini-f" onsubmit="return false"><strong>🎲 Initiative !</strong><span>Le DM demande l\'initiative de <strong>'+esc(me.n)+'</strong>. Lance les dés ici (tout le monde les voit rouler), ou inscris ton total.</span><span class="tbinirow"><button class="btn gold sm" data-a="tb-ini-roll" data-v="'+esc(me.a)+'">🎲 Lancer mon initiative</button><input id="tb-ini-v" type="number" inputmode="numeric" min="-10" max="60" aria-label="Total de ton initiative" required><button class="btn gold sm" data-a="tb-ini" data-v="'+esc(me.a)+'">Envoyer</button></span></form>'+inv;}
+function tbIniUpdate(){const el=document.getElementById("pl-ini");if(!el)return;if(document.activeElement&&/^tb-inii?-/.test(document.activeElement.id||""))return;const h=ui.tbIniEdit?"":tbIniBox();if(el.innerHTML!==h)el.innerHTML=h;}
 function tbMinOn(){try{return localStorage.getItem("rdv-tbmin")==="1";}catch(e){return false;}}
 function tbView(qid){const app=document.getElementById("app");if(!document.getElementById("ec-pl"))app.innerHTML=tbShell(qid);
   if(!user||user.isAnonymous){tbUnsub();document.getElementById("pl-msg").textContent="Connecte-toi pour ouvrir la carte de la partie.";return;}
@@ -12597,6 +12613,10 @@ function tbInvWrite(id,x,y){const st=tbDoc,c=st&&st.carte,qid=tbSubQ;if(!c||!qid
   x=Math.max(0.5,Math.min(c.w-0.5,Math.floor(x)+0.5));y=Math.max(0.5,Math.min(c.h-0.5,Math.floor(y)+0.5));const m={x,y,ms:Date.now()};
   tbMine=Object.assign({},tbMine,{inv:Object.assign({},tbMine.inv||{},{[id]:m})});tbUpdate();
   updateDoc(doc(db,"table",qid,"figs",user.uid),new FieldPath("inv",id),m,"ms",m.ms).catch(err=>{console.error(err);if(h)h.textContent="Ton invocation n'a pas pu être enregistrée. Vérifie que tu es bien inscrit à cette quête.";});}
+// Panneau de choix sous la barre (invoquer, dés, aura) : toujours visible, même sur tablette et téléphone, où les simples indications sont masquées
+function tbHint(html){const h=document.getElementById("pl-hint");if(!h)return null;h.innerHTML=html+' <button class="btn sm" data-a="tb-hint-x" aria-label="Fermer">✖</button>';h.classList.add("on");return h;}
+function tbHintMsg(t){const h=document.getElementById("pl-hint");if(!h)return;h.textContent=t;clearTimeout(tbHintT);tbHintT=setTimeout(()=>{if(h.textContent===t)h.classList.remove("on");},4000);}
+let tbHintT=0;
 function tbBind(r){const cv=r.cv;if(cv.dataset.bound)return;cv.dataset.bound="1";const P=new Map();let act=null;
   const toMap=(cx,cy)=>{const b=cv.getBoundingClientRect();return [(cx-b.left-b.width/2)/r.vs+r.vx,(cy-b.top-b.height/2)/r.vs+r.vy];};
   const lim=()=>{const c=r.st&&r.st.carte,b=cv.getBoundingClientRect();if(!c)return [6,160];return [Math.max(4,Math.min(b.width/c.w,b.height/c.h)*0.6),160];};
@@ -12608,17 +12628,18 @@ function tbBind(r){const cv=r.cv;if(cv.dataset.bound)return;cv.dataset.bound="1"
     if(r.drawOn&&P.size===1){const p0=toMap(e.clientX,e.clientY),R=(r.st.roster||{})[r.me],f=(r.st.figs||[]).find(x=>x.u===r.me);r.trait={c:(R&&R.c)||(f&&f.c)||"#d8b45e",p:[+p0[0].toFixed(2),+p0[1].toFixed(2)]};r.st.trait=r.trait;act={draw:true};return;}
     const p=toMap(e.clientX,e.clientY),me=tbMyFig(r.st,r),inv=(r.st.tokens||[]).filter(k=>k.k==="inv"&&k.u===r.me).find(k=>Math.hypot(k.x-p[0],k.y-p[1])<0.6);
     if(inv){act={inv:inv.id,dx:inv.x-p[0],dy:inv.y-p[1]};r.dragInv=[inv.id,inv.x,inv.y];}
-    else if(me&&Math.hypot(me.x-p[0],me.y-p[1])<0.7){act={fig:true,dx:me.x-p[0],dy:me.y-p[1]};r.drag=[me.x,me.y];}
+    else if(me&&Math.hypot(me.x-p[0],me.y-p[1])<0.7){act={fig:true,dx:me.x-p[0],dy:me.y-p[1],cx:e.clientX,cy:e.clientY,ox:me.x,oy:me.y,mv:false};r.drag=[me.x,me.y];}
     else act={pan:true,cx:e.clientX,cy:e.clientY,vx:r.vx,vy:r.vy};});
   cv.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);if(!act)return;
     if(act.ruler&&r.ruler){r.ruler.b=ecRulerSnap(toMap(e.clientX,e.clientY),r.st.carte);return;}
     if(act.draw&&r.trait){const p=toMap(e.clientX,e.clientY),t=r.trait.p,lx=t[t.length-2],ly=t[t.length-1];if(Math.hypot(p[0]-lx,p[1]-ly)>=0.15&&t.length<DES_PTS*2){t.push(+p[0].toFixed(2),+p[1].toFixed(2));}return;}
     if(act.pinch&&P.size===2){const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);zoomAt(act.s0*d/act.d0/r.vs,(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2);}
     else if(act.inv){const p=toMap(e.clientX,e.clientY),c=r.st.carte,X=Math.max(0.5,Math.min(c.w-0.5,p[0]+act.dx)),Y=Math.max(0.5,Math.min(c.h-0.5,p[1]+act.dy));r.dragInv=[act.inv,X,Y];const k=(r.st.tokens||[]).find(t=>t.id===act.inv);if(k){k.x=X;k.y=Y;}}
-    else if(act.fig){const p=toMap(e.clientX,e.clientY),c=r.st.carte;r.drag=[Math.max(0.5,Math.min(c.w-0.5,p[0]+act.dx)),Math.max(0.5,Math.min(c.h-0.5,p[1]+act.dy))];const f=(r.st.figs||[]).find(x=>x.u===r.me);if(f){f.x=r.drag[0];f.y=r.drag[1];}}
+    else if(act.fig){if(Math.hypot(e.clientX-act.cx,e.clientY-act.cy)>8)act.mv=true;if(!act.mv)return;const p=toMap(e.clientX,e.clientY),c=r.st.carte;r.drag=[Math.max(0.5,Math.min(c.w-0.5,p[0]+act.dx)),Math.max(0.5,Math.min(c.h-0.5,p[1]+act.dy))];const f=(r.st.figs||[]).find(x=>x.u===r.me);if(f){f.x=r.drag[0];f.y=r.drag[1];}}
     else if(act.pan){if(Math.hypot(e.clientX-act.cx,e.clientY-act.cy)>3)r.free=true;r.vx=act.vx-(e.clientX-act.cx)/r.vs;r.vy=act.vy-(e.clientY-act.cy)/r.vs;}});
   const end=e=>{P.delete(e.pointerId);if(!act)return;
-    if(act.fig&&r.drag){const d=r.drag;r.drag=null;tbWrite(d[0],d[1]);}
+    if(act.fig&&!act.mv){r.drag=null;const ib=document.querySelector('[data-a="tb-inv"]');if(ib)ib.click();}/* toucher sa figurine sans la glisser : ouvre les invocations (sur tablette, toucher sert aussi à déplacer) */
+    else if(act.fig&&r.drag){const d=r.drag;r.drag=null;tbWrite(d[0],d[1]);}
     if(act.inv&&r.dragInv){const d=r.dragInv;r.dragInv=null;tbInvWrite(d[0],d[1],d[2]);}
     if(act.draw&&r.trait){const t=r.trait;r.trait=null;if(r.st)r.st.trait=null;if(t.p.length>=4&&r.st&&r.st.carte){const mine=(((tbDes[user.uid]||{}).traits)||[]).slice(-(DES_MAX-1));mine.push({k:String(r.st.carte.id),c:t.c,p:t.p});tbDesWrite(mine);}}
     act=null;};
@@ -13165,6 +13186,9 @@ function ptParole(){
   h+='<ol class="ptminis parole">'+pr.ordre.map((id,i)=>{const c=ptC(id);return '<li class="ptmini'+(pr.cur===id?' cur':'')+'"><span class="ptminit-v">'+(i+1)+'</span><span class="ptmname"><span class="nm">'+(pr.cur===id?'🗣 ':'')+esc(c.nom)+'</span></span><span class="ptord"><button data-a="pt-parup" data-id="'+id+'" aria-label="Monter '+esc(c.nom)+'"'+(i?'':' disabled')+'>▲</button><button data-a="pt-pardn" data-id="'+id+'" aria-label="Descendre '+esc(c.nom)+'"'+(i<pr.ordre.length-1?'':' disabled')+'>▼</button></span></li>';}).join("")+'</ol>';
   return h+'<div class="ptbar">'+(pr.cur?'<button class="btn gold" data-a="pt-parnext">Passer au suivant ▶</button><button class="btn ghost" data-a="pt-parstop">Arrêter</button>':'<button class="btn gold" data-a="pt-parnext">Donner la parole au premier</button>')+'</div></div>';
 }
+// Une invocation n'apparaît qu'une fois dans l'ordre de bataille (même invocateur et même compagnon, ou même nom)
+function ptInvDedupe(P){const seen={},drop=[];(P.liste||[]).forEach(x=>{if(!x.inv)return;const k=(x.owner||"")+"|"+(x.cp||ptNorm(x.nom).trim());if(seen[k])drop.push(x);else seen[k]=1;});
+  if(drop.length){P.liste=P.liste.filter(x=>drop.indexOf(x)<0);ptLog("🐾 Doublon retiré de l'ordre de bataille : "+drop.map(x=>x.nom).join(", ")+".");}return drop.length;}
 function ptStartEnc(q,rid,nom,grp){
   const P=ui.pt,r=rencontres.find(x=>x.id===rid);nom=(r?r.nom:nom||"").slice(0,80)||"Rencontre";
   P.liste.forEach(c=>{c.init="";c.tr={};});
@@ -13172,6 +13196,7 @@ function ptStartEnc(q,rid,nom,grp){
   ptLog("Rencontre : "+nom+".");
   if(grp)ptSignups(q).forEach(s=>ptAddPC(s));
   if(r)(r.monstres||[]).forEach(x=>{const m=monstres.find(y=>y.id===x.id);if(m)for(let i=0;i<(x.nb||1);i++)ptAddMonster(m);});
+  ptInvDedupe(P);
 }
 function ptAddPnj(p){const m=p.monstre?monstres.find(x=>x.id===p.monstre):null,pv=m?ptPvAvg(m.pv):0;
   ui.pt.liste.push({cid:ptUid(),kind:"pnj",ref:p.id,nom:p.nom,camp:"allie",ca:m&&m.ca!=null?+m.ca:"",pvMax:pv,pv:pv,tmp:0,init:"",dex:m?ptDexMod(m.dex):0,xp:0,conds:[],conc:false,mon:m?m.id:""});}
@@ -13350,7 +13375,7 @@ function ptMini(c,phase){
   const cur=ui.pt.cur===c.cid,sel=ui.ptSel===c.cid,dead=c.kind!=="pj"&&c.pv<=0,down=c.kind==="pj"&&c.pv<=0;
   const pct=c.pvMax>0?Math.max(0,Math.min(100,Math.round(100*c.pv/c.pvMax))):0,hc=pct>50?"ok":pct>25?"mid":"low";
   let h='<li class="ptmini'+(cur&&ui.pt.combat&&ui.pt.combat.phase==="combat"?' cur':'')+(sel?' sel':'')+(dead?' dead':'')+(down?' down':'')+' k-'+c.kind+' c-'+ptCamp(c)+'">';
-  if(phase==="init")h+='<label class="ptminit"><span class="sr">Initiative de '+esc(c.nom)+'</span><input type="number" inputmode="numeric" class="pt-in" data-id="'+c.cid+'" data-f="init" value="'+esc(c.init===""||c.init==null?"":c.init)+'" placeholder="—"></label>'+(c.kind!=="pj"?'<button class="ptdie" data-a="pt-roll1" data-id="'+c.cid+'" title="Lancer d20'+((+c.dex||0)>=0?'+':'')+(+c.dex||0)+'" aria-label="Lancer l\'initiative de '+esc(c.nom)+'">🎲</button>':'<span class="ptdie ph"></span>');
+  if(phase==="init")h+='<label class="ptminit"><span class="sr">Initiative de '+esc(c.nom)+'</span><input type="number" inputmode="numeric" class="pt-in" data-id="'+c.cid+'" data-f="init" value="'+esc(c.init===""||c.init==null?"":c.init)+'" placeholder="'+(c.inv&&!ptInvOwn(c)?'↳':'—')+'"'+(c.inv?(ptInvOwn(c)?' title="Sa propre initiative : son joueur la lance quand tu demandes l\'initiative."':' title="Joue juste après son lanceur."'):'')+'></label>'+(c.kind!=="pj"&&(!c.inv||ptInvOwn(c))?'<button class="ptdie" data-a="pt-roll1" data-id="'+c.cid+'" title="Lancer d20'+((+c.dex||0)>=0?'+':'')+(+c.dex||0)+'" aria-label="Lancer l\'initiative de '+esc(c.nom)+'">🎲</button>':'<span class="ptdie ph"></span>');
   else h+='<span class="ptminit-v">'+esc(c.init===""||c.init==null?"—":c.init)+'</span>';
   h+='<button class="ptmname" data-a="pt-sel" data-id="'+c.cid+'"><span class="nm">'+(cur?'▶ ':'')+esc(c.nom)+(c.conc?' <span class="ptconc">C</span>':'')+'</span><span class="minibar"><span class="'+hc+'" style="width:'+pct+'%"></span></span><span class="mhp">'+c.pv+'/'+(c.pvMax||"?")+(c.tmp>0?' +'+c.tmp:'')+' · 🛡 '+esc(c.ca===""?"—":c.ca)+'</span>'+
     ((c.effets||[]).length?'<span class="meffs">'+c.effets.map(e=>'✨ '+esc(e.nom)+(ptDurTxt(e)?' ('+esc(ptDurTxt(e))+')':'')).join(" · ")+'</span>':'')+((c.conds||[]).length?'<span class="mconds">'+c.conds.map(x=>esc((PT_COND[x.k]||[,""])[1])+(x.k==="exhaustion"?" "+(x.n||1):"")+(x.d>0?" ("+x.d+")":"")).join(" · ")+'</span>':'')+'</button>'+ptVitBtn(c)+'</li>';
@@ -13760,9 +13785,9 @@ async function partyAction(a,id,b,e){
       ptLog("📣 "+c.nom+" : "+A.n+(isSav?" — DD "+A.dd+" "+(CAR_L[A.car]||""):"")+(parts.length?" → "+parts.join(", "):"")+".");ptActDone(A);ui.ptAS=null;}}
   else if(a==="pt-reinit"){if(!P.combat)return;if(!ui.ptReinitOk){ui.ptReinitOk=true;ui.ptAlert="Relancer l'initiative ? Le combat revient à l'étape de l'initiative (les PV et les états restent). Reclique sur « ↺ Relancer l'initiative » pour confirmer.";setTimeout(()=>{ui.ptReinitOk=false;},8000);ch=false;}
     else{ui.ptReinitOk=false;ui.ptAlert="";P.combat.phase="init";P.round=0;P.cur=null;ui.ptSel=null;P.liste.forEach(c=>{c.init="";});ptRollInit(true);
-      const L=P.liste.filter(x=>x.kind==="pj"&&x.ref).map(x=>({a:x.ref,n:x.nom}));if(L.length){P.initDem={ms:Date.now(),l:L};ptIniPublish(q.id,P.initDem);}ptLog("↺ Initiative relancée"+(L.length?" : demandée aux joueurs.":"."));if(L.length)ptIniApply();}}
-  else if(a==="pt-inidem"){if(!P.combat)return;const L=P.liste.filter(x=>x.kind==="pj"&&x.ref).map(x=>({a:x.ref,n:x.nom}));if(!L.length)return;P.initDem={ms:Date.now(),l:L};ptIniPublish(q.id,P.initDem);ptLog("📣 Initiative demandée aux joueurs.");ptIniApply();}
-  else if(a==="pt-fight"){if(!P.combat)return;if(P.initDem){P.initDem=null;ptIniPublish(q.id,null);}const o=ptOrder().filter(ptAlive);if(!o.length)return;P.combat.phase="combat";P.round=1;P.cur=o[0].cid;ui.ptSel=null;ptStats().combats++;ptLog("⚔ Début du combat — Round 1 —");P.tourN=P.jn||0;
+      const L=ptIniList(P);if(L.length){P.initDem={ms:Date.now(),l:L};ptIniPublish(q.id,P.initDem);}ptLog("↺ Initiative relancée"+(L.length?" : demandée aux joueurs.":"."));if(L.length)ptIniApply();}}
+  else if(a==="pt-inidem"){if(!P.combat)return;const L=ptIniList(P);if(!L.length)return;P.initDem={ms:Date.now(),l:L};ptIniPublish(q.id,P.initDem);ptLog("📣 Initiative demandée aux joueurs.");ptIniApply();}
+  else if(a==="pt-fight"){if(!P.combat)return;ptInvDedupe(P);if(P.initDem){P.initDem=null;ptIniPublish(q.id,null);}const o=ptOrder().filter(ptAlive);if(!o.length)return;P.combat.phase="combat";P.round=1;P.cur=o[0].cid;ui.ptSel=null;ptStats().combats++;ptLog("⚔ Début du combat — Round 1 —");P.tourN=P.jn||0;
     const miss=P.liste.filter(x=>x.init===""||x.init==null).map(x=>x.nom);if(miss.length)ui.ptAlert="Sans initiative (placés en fin de tour) : "+miss.join(", ")+". Tu peux encore la saisir sur leur fiche.";}
   else if(a==="pt-close"){ui.ptClose=true;ui.ltSess={};ui.ltCnt={};const r=P.combat&&P.combat.ref?rencontres.find(x=>x.id===P.combat.ref):null;ui.ptLootItems=r?lootParse(r.butin):[];ch=false;}
   else if(a==="pt-lootgen"){const L=ui.ptLootItems=ui.ptLootItems||[];const dz=lootDefeated(),qid=(ptQuest()||{}).id,PL=P.pnjLoot=P.pnjLoot||{};dz.forEach(x=>{
@@ -14022,6 +14047,13 @@ document.addEventListener("click",async e=>{
   if(a==="tb-ini"){const el=document.getElementById("tb-ini-v"),v=el?Math.round(+el.value):NaN,qid=tbSubQ;if(!el||el.value===""||isNaN(v)||v<-10||v>60){if(el)el.focus();return;}
     const av=aventuriers.find(x=>x.id===b.getAttribute("data-v"));ui.tbIniEdit=false;tbMyAct=Object.assign({},tbMyAct,{ini:{v,ms:Date.now(),a:av?av.id:"",n:av?av.nom:""}});el.blur();tbIniUpdate();
     setDoc(doc(db,"table",qid,"actions",user.uid),{ini:tbMyAct.ini,ms:Date.now()},{merge:true}).catch(e=>{console.error(e);const h=document.getElementById("pl-ini");if(h)h.insertAdjacentHTML("beforeend",'<p class="tbinierr">Envoi impossible, réessaie.</p>');});return;}
+  if(a==="tb-inii-roll"||a==="tb-inii"||a==="tb-inii-x"){const qid=tbSubQ,cid=b.getAttribute("data-v"),D=tbDoc&&tbDoc.initDem,x=D&&(D.l||[]).find(y=>y.inv&&y.cid===cid);if(!qid||!user||!x)return;
+    const SI=Object.assign({},(tbMyAct&&tbMyAct.inis)||{});if(a==="tb-inii-x"){delete SI[cid];tbMyAct=Object.assign({},tbMyAct,{inis:SI});tbIniUpdate();return;}
+    let v;if(a==="tb-inii"){const el=document.getElementById("tb-inii-"+cid);v=el?Math.round(+el.value):NaN;if(!el||el.value===""||isNaN(v)||v<-10||v>60){if(el)el.focus();return;}}
+    else{const av=aventuriers.find(y=>y.id===x.a),cp=av&&(av.compagnons||[]).find(y=>String(y.id)===String(x.cp)),dx=cp&&cp.st?fsParse(cp.st).sb.dex:null,bon=dx==null?0:ptDexMod(dx),r=ecRenderers["ec-pl"],me=r&&r.st&&(r.st.figs||[]).find(f=>f.u===user.uid);
+      const R=diceRoll("1d20"+(bon?(bon>0?"+":"")+bon:""),x.n,(me&&me.c)||"#d8b45e");if(!R)return;R.f="Initiative · "+R.f;DICE_SEEN.add("joueur|"+R.id);if(r)diceShowIn(r.cv,R);setDoc(doc(db,"table",qid,"des",user.uid),{r:R,ms:Date.now()}).catch(e2=>console.error(e2));v=Math.max(-10,Math.min(60,R.tot));}
+    SI[cid]={v,ms:Date.now()};tbMyAct=Object.assign({},tbMyAct,{inis:SI});tbIniUpdate();
+    setDoc(doc(db,"table",qid,"actions",user.uid),{inis:{[cid]:SI[cid]},ms:Date.now()},{merge:true}).catch(e2=>{console.error(e2);const h=document.getElementById("pl-ini");if(h)h.insertAdjacentHTML("beforeend",'<p class="tbinierr">Envoi impossible, réessaie.</p>');});return;}
   if(a==="tb-ini-edit"){tbMyAct=Object.assign({},tbMyAct,{ini:null});tbIniUpdate();const el=document.getElementById("tb-ini-v");if(el)el.focus();return;}
   if(a==="tb-min"){const on=!tbMinOn();try{localStorage.setItem("rdv-tbmin",on?"1":"0");}catch(e){}const bar=b.closest(".tbbar");if(bar)bar.classList.toggle("min",on);b.textContent=on?"☰":"▴";b.setAttribute("aria-expanded",String(!on));b.title=on?"Afficher la barre":"Réduire la barre pour voir toute la carte";return;}
   if(a==="tb-draw"){const r=ecRenderers["ec-pl"];if(!r)return;r.drawOn=!r.drawOn;if(r.drawOn&&r.rulerOn){r.rulerOn=false;r.ruler=null;const u=document.querySelector('[data-a="tb-ruler"]');if(u){u.classList.remove("on");u.setAttribute("aria-pressed","false");}}b.classList.toggle("on",r.drawOn);b.setAttribute("aria-pressed",String(r.drawOn));r.cv.classList.toggle("draw",r.drawOn);const h=document.getElementById("pl-hint");if(h)h.textContent=r.drawOn?"Dessine avec le doigt ou la souris : les autres le voient quand tu lèves le crayon. Reclique sur ✏️ pour reprendre la main.":"";return;}
@@ -14029,19 +14061,20 @@ document.addEventListener("click",async e=>{
     b.classList.toggle("on",r.rulerOn);b.setAttribute("aria-pressed",String(r.rulerOn));r.cv.classList.toggle("draw",r.rulerOn);const h=document.getElementById("pl-hint");if(h)h.textContent=r.rulerOn?"Glisse d'une case à l'autre pour mesurer (1 case = 5 pi, une diagonale aussi). Toi seul vois la règle. Reclique sur 📏 pour reprendre la main.":"";return;}
   if(a==="tb-erase"){tbDesWrite([]);return;}
   if(a==="tb-aura"){const h=document.getElementById("pl-hint"),r=ecRenderers["ec-pl"];if(!h||!r||!r.st||!r.st.carte)return;const cur=(((tbDes[user.uid]||{}).traits)||[]).find(t=>t&&t.k===String(r.st.carte.id)&&+t.au>0);
-    h.innerHTML='<span class="tbaura"><label for="tb-aun">Aura <input id="tb-aun" maxlength="30" placeholder="Nom (ex. Crescendo)" value="'+esc(cur?cur.n||"":"")+'"></label> <label for="tb-aur">Rayon <select id="tb-aur">'+[5,10,15,20,30,60].map(v=>'<option value="'+v+'"'+((cur?+cur.au:30)===v?' selected':'')+'>'+v+' pi</option>').join("")+'</select></label> <button class="btn sm gold" data-a="tb-aura-ok">Afficher</button>'+(cur?' <button class="btn sm" data-a="tb-aura-off">Retirer l\'aura</button>':'')+'</span>';return;}
+    tbHint('<span class="tbaura"><label for="tb-aun">Aura <input id="tb-aun" maxlength="30" placeholder="Nom (ex. Crescendo)" value="'+esc(cur?cur.n||"":"")+'"></label> <label for="tb-aur">Rayon <select id="tb-aur">'+[5,10,15,20,30,60].map(v=>'<option value="'+v+'"'+((cur?+cur.au:30)===v?' selected':'')+'>'+v+' pi</option>').join("")+'</select></label> <button class="btn sm gold" data-a="tb-aura-ok">Afficher</button>'+(cur?' <button class="btn sm" data-a="tb-aura-off">Retirer l\'aura</button>':'')+'</span>');return;}
   if(a==="tb-aura-ok"||a==="tb-aura-off"){const r=ecRenderers["ec-pl"];if(!r||!r.st||!r.st.carte)return;const cid=String(r.st.carte.id),me=(r.st.figs||[]).find(f=>f.u===user.uid);
     const mine=(((tbDes[user.uid]||{}).traits)||[]).filter(t=>!(t&&t.k===cid&&+t.au>0)).slice(-(DES_MAX-1));
     if(a==="tb-aura-ok"){const au=Math.max(5,Math.min(120,+(document.getElementById("tb-aur")||{}).value||30)),n=String((document.getElementById("tb-aun")||{}).value||"").trim().slice(0,30);mine.push({k:cid,au,n,c:(me&&me.c)||"#d8b45e"});}
-    tbDesWrite(mine);const h=document.getElementById("pl-hint");if(h)h.textContent=a==="tb-aura-ok"?(me?"Ton aura suit ta figurine.":"Ton aura apparaîtra autour de ta figurine dès qu'elle sera posée."):"Aura retirée.";return;}
+    tbDesWrite(mine);tbHintMsg(a==="tb-aura-ok"?(me?"Ton aura suit ta figurine.":"Ton aura apparaîtra autour de ta figurine dès qu'elle sera posée."):"Aura retirée.");return;}
   if(a==="tb-inv"){const h=document.getElementById("pl-hint"),r=ecRenderers["ec-pl"],qid=tbSubQ;if(!h||!qid)return;const ins=signupsFor(qid).filter(x=>x.uid===user.uid&&x.statut!=="refusee").map(x=>x.aventurier),av=myChars().find(a=>ins.indexOf(a.id)>=0),L=(av&&av.compagnons)||[],mine=((r&&r.st&&r.st.tokens)||[]).filter(k=>k.k==="inv"&&k.u===user.uid);
-    h.innerHTML='<span class="tbinv">'+(L.length?L.map(cp=>'<button class="btn sm gold" data-a="tb-inv-go" data-v="'+esc(cp.id)+'">✨ '+esc(cp.n||"Compagnon")+'</button>').join(" "):'Ajoute d\'abord tes compagnons (familier, invocations…) dans ta fiche d\'aventurier.')+(mine.length?' · '+mine.map(k=>'<button class="btn sm" data-a="tb-inv-x" data-v="'+esc(k.id)+'">↩ Renvoyer '+esc(k.n||"")+'</button>').join(" "):'')+'</span>';return;}
+    tbHint('<span class="tbinv">'+(L.length?L.map(cp=>'<button class="btn sm gold" data-a="tb-inv-go" data-v="'+esc(cp.id)+'">✨ '+esc(cp.n||"Compagnon")+'</button>').join(" "):'Ajoute d\'abord tes compagnons (familier, invocations…) dans ta fiche d\'aventurier.')+(mine.length?' · '+mine.map(k=>'<button class="btn sm" data-a="tb-inv-x" data-v="'+esc(k.id)+'">↩ Renvoyer '+esc(k.n||"")+'</button>').join(" "):'')+'</span>');return;}
   if(a==="tb-inv-go"||a==="tb-inv-x"){const qid=tbSubQ,h=document.getElementById("pl-hint");if(!qid||!user)return;if(!tbMine){if(h)h.textContent="Pour invoquer, ta figurine doit être posée sur la carte : demande au DM de cocher « Virtuel » pour toi.";return;}
     const inv={};Object.keys(tbMine.inv||{}).forEach(k=>{if(k.indexOf("q-")!==0&&k.indexOf("x-")!==0)inv[k]=tbMine.inv[k];});const ms=Date.now(),id=ms.toString(36)+Math.random().toString(36).slice(2,5),v=b.getAttribute("data-v");
     if(a==="tb-inv-go")inv["q-"+id]={cp:v,ms};else inv["x-"+id]={tok:v,ms};
     const keys=Object.keys(inv);if(keys.length>20)keys.slice(0,keys.length-20).forEach(k=>delete inv[k]);
-    tbMine=Object.assign({},tbMine,{inv});updateDoc(doc(db,"table",qid,"figs",user.uid),"inv",inv,"ms",ms).then(()=>{if(h)h.textContent=a==="tb-inv-go"?"Invocation envoyée : elle apparaît à côté de ta figurine.":"Ton invocation repart.";}).catch(err=>{console.error(err);if(h)h.textContent="Ta demande n'a pas pu être envoyée.";});return;}
-  if(a==="tb-dice"){const h=document.getElementById("pl-hint");if(h){diceCss();h.innerHTML=diceBar("tb-dice");}return;}
+    tbMine=Object.assign({},tbMine,{inv});updateDoc(doc(db,"table",qid,"figs",user.uid),"inv",inv,"ms",ms).then(()=>{tbHintMsg(a==="tb-inv-go"?"Invocation envoyée : elle apparaît à côté de ta figurine.":"Ton invocation repart.");}).catch(err=>{console.error(err);if(h)h.textContent="Ta demande n'a pas pu être envoyée.";});return;}
+  if(a==="tb-dice"){diceCss();tbHint(diceBar("tb-dice"));return;}
+  if(a==="tb-hint-x"){const h=document.getElementById("pl-hint");if(h){h.classList.remove("on");h.textContent="";}return;}
   if(a==="tb-dice-clr"){diceClearLocal();return;}
   if(a==="tb-dice-add"){diceAdd("tb-dice",b.getAttribute("data-v"));return;}
   // ✖ sur les dés : le DM les enlève partout (télé et joueurs), les autres seulement sur leur écran
