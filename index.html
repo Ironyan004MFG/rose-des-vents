@@ -10286,16 +10286,16 @@ function burProp90(x,p,s,TT){const X=p.x,Y=p.y,E=(cx,cy,rx,ry,c,r)=>{x.fillStyle
     const blob=(cx,cy,ax,ay,seed)=>{const R2=ecRng(seed),ph=R2()*6,ph2=R2()*6;x.beginPath();for(let k=0;k<=48;k++){const an=k/48*6.283,rr=1+Math.sin(an*3+ph)*0.05+Math.sin(an*5+ph2)*0.03;const px=(cx+Math.cos(an)*ax*rr)*s,py=(cy+Math.sin(an)*ay*rr)*s;k?x.lineTo(px,py):x.moveTo(px,py);}x.closePath();};
     // ombre douce du versant sud-est, fondue dans l'herbe
     {const g=x.createRadialGradient((X+rx*0.18)*s,(Y+ry*0.3)*s,0,(X+rx*0.18)*s,(Y+ry*0.3)*s,Math.max(rx,ry)*1.25*s);g.addColorStop(0,"rgba(20,30,10,.30)");g.addColorStop(0.75,"rgba(20,30,10,.16)");g.addColorStop(1,"rgba(20,30,10,0)");x.fillStyle=g;x.fillRect((X-rx*1.6)*s,(Y-ry*1.6)*s,rx*3.2*s,ry*3.2*s);}
-    const base=roc?[[96,104,80],[150,150,128]]:[[78,112,46],[150,184,92]];
+    const base=roc?[[104,100,90],[146,141,128]]:[[78,112,46],[150,184,92]];
     for(let i=0;i<n;i++){const t=i/n,ax=rx*(1-0.8*t),ay=ry*(1-0.8*t),cx=X-rx*0.1*t,cy=Y-ry*0.22*t,c=base[0].map((v,j)=>Math.round(v+(base[1][j]-v)*t*0.85));
-      if(i===0){const g=x.createRadialGradient(cx*s,cy*s,Math.min(ax,ay)*0.6*s,cx*s,cy*s,Math.max(ax,ay)*1.06*s);g.addColorStop(0,"rgba("+c+",1)");g.addColorStop(0.8,"rgba("+c+",.75)");g.addColorStop(1,"rgba("+c+",0)");x.fillStyle=g;blob(cx,cy,ax*1.08,ay*1.08,(p.sd||41)+i);x.fill();continue;}
+      if(i===0&&!roc){const g=x.createRadialGradient(cx*s,cy*s,Math.min(ax,ay)*0.6*s,cx*s,cy*s,Math.max(ax,ay)*1.06*s);g.addColorStop(0,"rgba("+c+",1)");g.addColorStop(0.8,"rgba("+c+",.75)");g.addColorStop(1,"rgba("+c+",0)");x.fillStyle=g;blob(cx,cy,ax*1.08,ay*1.08,(p.sd||41)+i);x.fill();continue;}
       blob(cx+0.12*ax/rx,cy+0.32*ay/ry,ax,ay,(p.sd||41)+i);x.fillStyle="rgba(25,40,15,.16)";x.fill();// l'ombre du palier sur celui du dessous
       const g=x.createRadialGradient((cx-ax*0.4)*s,(cy-ay*0.45)*s,0,cx*s,cy*s,Math.max(ax,ay)*1.1*s);g.addColorStop(0,"rgba("+c.map(v=>Math.min(255,v+18))+",1)");g.addColorStop(1,"rgba("+c+",1)");x.fillStyle=g;blob(cx,cy,ax,ay,(p.sd||41)+i);x.fill();
       x.strokeStyle="rgba(255,255,230,.12)";x.lineWidth=Math.max(1,s*0.05);x.stroke();}
     // herbe, touffes, affleurements de roche
     const A=rx*ry*3.14;for(let k=0;k<A*2.5;k++){const an=R()*6.283,d=Math.sqrt(R())*0.95,px=X+Math.cos(an)*rx*d,py=Y+Math.sin(an)*ry*d;x.fillStyle=R()<0.5?"rgba(40,70,25,.3)":"rgba(190,215,120,.25)";x.beginPath();x.arc(px*s,py*s,(0.04+R()*0.07)*s,0,6.283);x.fill();}
     for(let k=0;k<A*0.05;k++){const an=R()*6.283,d=0.25+R()*0.65,px=X+Math.cos(an)*rx*d,py=Y+Math.sin(an)*ry*d,r=0.25+R()*0.45;if(p.gx!=null&&Math.hypot(px-X-p.gx,py-Y-p.gy)<2.6)continue;
-      x.fillStyle="rgba(0,0,0,.25)";x.beginPath();x.ellipse((px+0.08)*s,(py+0.1)*s,r*s,r*0.6*s,an,0,6.283);x.fill();x.fillStyle=R()<0.5?"#8a867a":"#9a958a";x.beginPath();x.ellipse(px*s,py*s,r*s,r*0.6*s,an,0,6.283);x.fill();x.fillStyle="rgba(255,255,245,.18)";x.beginPath();x.ellipse((px-r*0.25)*s,(py-r*0.2)*s,r*0.5*s,r*0.25*s,an,0,6.283);x.fill();x.fillStyle="rgba(140,150,80,.5)";x.beginPath();x.arc((px+r*0.3)*s,(py-r*0.1)*s,r*0.22*s,0,6.283);x.fill();}
+      const sd2=Math.floor(R()*999);x.fillStyle="rgba(0,0,0,.28)";blob(px+0.08,py+0.1,r,r*0.7,sd2);x.fill();x.fillStyle=R()<0.5?"#7c776c":"#8a857a";blob(px,py,r,r*0.7,sd2);x.fill();x.strokeStyle="rgba(40,36,30,.45)";x.lineWidth=Math.max(1,s*0.025);x.stroke();x.fillStyle="rgba(255,255,245,.12)";blob(px-r*0.2,py-r*0.2,r*0.45,r*0.25,sd2+1);x.fill();x.fillStyle="rgba(140,150,80,.5)";x.beginPath();x.arc((px+r*0.3)*s,(py-r*0.1)*s,r*0.22*s,0,6.283);x.fill();}
     // l'entrée de grotte naturelle : un front de roche dans le versant, une bouche noire irrégulière
     if(p.gx!=null){const gx=X+p.gx,gy=Y+p.gy,w=p.gw||1.6;
       x.fillStyle="rgba(0,0,0,.3)";blob(gx+0.2,gy+0.1,w*1.45,w*0.75,77);x.fill();
@@ -10304,6 +10304,14 @@ function burProp90(x,p,s,TT){const X=p.x,Y=p.y,E=(cx,cy,rx,ry,c,r)=>{x.fillStyle
       const mg=x.createRadialGradient(gx*s,(gy+0.1)*s,0,gx*s,(gy+0.1)*s,w*0.75*s);mg.addColorStop(0,"#020101");mg.addColorStop(0.7,"#0c0907");mg.addColorStop(1,"#2a241e");x.fillStyle=mg;
       x.beginPath();x.moveTo((gx-w*0.62)*s,(gy+w*0.42)*s);x.quadraticCurveTo((gx-w*0.7)*s,(gy-w*0.2)*s,(gx-w*0.2)*s,(gy-w*0.38)*s);x.quadraticCurveTo((gx+w*0.15)*s,(gy-w*0.5)*s,(gx+w*0.5)*s,(gy-w*0.22)*s);x.quadraticCurveTo((gx+w*0.72)*s,(gy+w*0.1)*s,(gx+w*0.6)*s,(gy+w*0.42)*s);x.closePath();x.fill();
       for(let k=0;k<8;k++){const bx=gx+(R()-0.5)*w*2.4,by=gy+w*0.45+R()*0.7,r=0.1+R()*0.2;if(Math.abs(bx-gx)<w*0.45&&by<gy+w*0.9)continue;x.fillStyle="rgba(0,0,0,.25)";x.beginPath();x.ellipse((bx+0.05)*s,(by+0.06)*s,r*s,r*0.7*s,0,0,6.283);x.fill();x.fillStyle=R()<0.5?"#8a8478":"#77716a";x.beginPath();x.ellipse(bx*s,by*s,r*s,r*0.7*s,R()*3,0,6.283);x.fill();}}
+    // une fente étroite entre deux blocs (sortie de passage) : fx,fy décalage, fL longueur, fa angle
+    if(p.fx!=null){const fx=X+p.fx,fy=Y+p.fy,L=p.fL||1.8,fa=p.fa||0;x.save();x.translate(fx*s,fy*s);x.rotate(fa);
+      for(const sg of[-1,1]){const cy=sg*0.62;x.fillStyle="rgba(0,0,0,.3)";blob(0.12,cy+0.14,L*0.62,0.55,90+sg);x.fill();const g=x.createLinearGradient(0,(cy-0.5)*s,0,(cy+0.5)*s);g.addColorStop(0,"#8e887c");g.addColorStop(1,"#5c584f");x.fillStyle=g;blob(0,cy,L*0.6,0.52,92+sg);x.fill();x.strokeStyle="rgba(30,27,22,.55)";x.lineWidth=Math.max(1,s*0.03);x.stroke();
+        x.strokeStyle="rgba(40,36,30,.4)";x.lineWidth=Math.max(1,s*0.03);for(let k=0;k<4;k++){const u=(R()-0.5)*L*0.9;x.beginPath();x.moveTo(u*s,(cy-0.3)*s);x.lineTo((u+(R()-0.5)*0.2)*s,(cy+0.2)*s);x.stroke();}
+        x.fillStyle="rgba(120,140,70,.55)";x.beginPath();x.arc((R()-0.5)*L*0.6*s,(cy-0.15)*s,0.12*s,0,6.283);x.fill();}
+      const gl=x.createRadialGradient(0,0,0,0,0,L*0.6*s);gl.addColorStop(0,"rgba(255,236,190,.35)");gl.addColorStop(1,"rgba(255,236,190,0)");x.fillStyle=gl;x.fillRect(-L*0.6*s,-L*0.6*s,L*1.2*s,L*1.2*s);
+      x.fillStyle="#070505";x.beginPath();x.moveTo(-L*0.5*s,0);for(let k=1;k<10;k++){const t=-L/2+k*L/10;x.lineTo(t*s,(-0.08-0.05*Math.sin(k*2.3))*s);}x.lineTo(L*0.5*s,0);for(let k=9;k>0;k--){const t=-L/2+k*L/10;x.lineTo(t*s,(0.1+0.05*Math.sin(k*1.7))*s);}x.closePath();x.fill();
+      x.strokeStyle="rgba(255,240,205,.35)";x.lineWidth=Math.max(1,s*0.025);x.stroke();x.restore();}
     x.restore();return true;}
   // Arbre en accessoire (peut pousser sur un palier en relief) : sapin par défaut, suit la saison
   if(p.t==="arbre"){const r=p.r||1.2,TP=ecTreePal(),sd=Math.floor(X*131+Y*17),col=TP[((Math.floor(X*7+Y*3)%TP.length)+TP.length)%TP.length],k=p.k||"conifere";x.fillStyle="rgba(15,45,20,.38)";x.beginPath();x.ellipse((X+r*0.35)*s,(Y+r*0.45)*s,r*s,r*0.85*s,0,0,6.283);x.fill();
