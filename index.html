@@ -3161,7 +3161,7 @@ function teleLink(){const k=teleKey(true);return k?location.origin+location.path
 function ecPubState(st){if(!st||!st.carte)return Object.assign({carte:null,tokens:[],figs:[],ordre:null,info:""},{ms:Date.now(),vie:Date.now()});const fogOn=!!(st.fog&&st.fog.on),V=fogOn?ecVision(st):null;
   const tokens=(st.tokens||[]).filter(k=>{if(k.k==="pj"||k.k==="lum"||k.k==="inv")return true;if(!k.vis)return false;if(!fogOn)return true;return !!(V&&V.tokSeen(k.x,k.y));});
   const out=Object.assign({},st,{tokens,vie:Date.now(),ms:Date.now()});delete out.tvv;return JSON.parse(JSON.stringify(out));}
-function telePush(st){const k=teleKey(false);if(!k||!isAdmin)return;fsThr("tele",()=>{lpWrite("tele|"+k,ecPubState(st),doc(db,"ecranpub",k),n=>doc(db,"ecranpub",k+"-"+n),false);},1000);}
+function telePush(st){const k=teleKey(false);if(!k||!isAdmin)return;fsThr("tele",()=>{lpWrite("tele|"+k,ecPubState(st),doc(db,"ecranpub",k),n=>doc(db,"ecranpub",k+"-"+n),false);},250);}
 function ecOpenBar(){return '<div class="ecopenbar"><span class="t">📺 Écran des joueurs</span><a class="btn gold sm" href="#ecran" target="_blank" rel="noopener">Ouvrir l\'écran ↗</a><button class="btn board sm" data-a="ec-copylink">'+(ui.ecCopied?'✓ Lien copié':'Copier le lien')+'</button>'+
   '<span class="desc">Sur un autre ordinateur (pour caster ou brancher la télé) : ouvre le lien, connecte-toi avec ton compte de DM, puis caste l\'onglet ou mets-le en plein écran (F11). Tu gardes la partie ici.</span></div>';}
 function copyText(t){return (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();});}
@@ -12123,8 +12123,12 @@ function lpSplit(out){const cid=out&&out.carte?String(out.carte.id):"",vie=Objec
   if(out&&out.carte){const c=Object.assign({},out.carte),dy={};LP_CDYN.forEach(k=>{if(k in c){dy[k]=c[k];delete c[k];}});L.carte.carte=c;vie.cdyn=dy;}
   vie.lv=2;vie.cid=cid;return {vie,L};}
 // Écrit la vie à chaque envoi, et une couche seulement si elle a changé depuis le dernier envoi vers cette cible
+// La vie part aussitôt (envoi léger, jusqu'à 4 fois par seconde) ; une couche part au plus 2 fois par seconde : si elle change plus vite, sa dernière version part dès que possible
+const LP_GAP=500,LP_T={};
 function lpWrite(tg,out,vieRef,layRef,merge,ack){const sp=lpSplit(out),ms=+out.ms||Date.now(),C=LP_LAST[tg]||(LP_LAST[tg]={});
-  Object.keys(sp.L).forEach(n=>{const j=JSON.stringify(sp.L[n]);if(C[n]===j)return;C[n]=j;setDoc(layRef(n),Object.assign({},sp.L[n],{ms})).catch(e=>{delete C[n];console.error(e);});});
+  Object.keys(sp.L).forEach(n=>{const j=JSON.stringify(sp.L[n]);if(C[n]===j)return;C[n]=j;const T=LP_T[tg+"|"+n]||(LP_T[tg+"|"+n]={last:0,t:null,d:null,ref:null});T.d=Object.assign({},sp.L[n],{ms});T.ref=layRef(n);
+    const go=()=>{T.t=null;T.last=Date.now();const d=T.d;T.d=null;if(d)setDoc(T.ref,d).catch(e=>{if(LP_LAST[tg])delete LP_LAST[tg][n];console.error(e);});};
+    if(T.t)return;const w=T.last+LP_GAP-Date.now();if(w<=0)go();else T.t=setTimeout(go,w);});
   const p=merge?setDoc(vieRef,sp.vie,{merge:true}):setDoc(vieRef,sp.vie);return ack?p.then(ack,ack):p.catch(e=>console.error(e));}
 // Après une fermeture des écrans (ou un rechargement), tout repart au prochain envoi
 function lpReset(){Object.keys(LP_LAST).forEach(k=>delete LP_LAST[k]);}
@@ -12156,7 +12160,7 @@ function tbPush(){const q=tbQuest();if(!q||!isAdmin||ui.ptInfoOnly)return;tbList
   // jamais de carte vide publiée par accident (ex. juste après un rechargement, avant que la partie soit chargée) : seule la fermeture volontaire des écrans la vide
   if(!st||!st.carte)return;
   const out=tbState(q,st),k=JSON.stringify(Object.assign({},out,{vie:0,ms:0,cam:0}));if(k===tbLastK&&Date.now()-tbLastMs<20000)return;tbLastK=k;tbLastMs=Date.now();
-  {const t0=+out.ms||Date.now();lpWrite("tb|"+q.id,out,doc(db,"table",q.id),n=>doc(db,"table",q.id,"couches",n),false,()=>rdWAck(t0));}},1000);},150);}
+  {const t0=+out.ms||Date.now();lpWrite("tb|"+q.id,out,doc(db,"table",q.id),n=>doc(db,"table",q.id,"couches",n),false,()=>rdWAck(t0));}},250);},40);}
 let tbLastK="",tbLastMs=0;
 // Côté DM : écoute les figurines des joueurs, pour les montrer sur sa vue, la télé et la copie publiée.
 function tbListen(qid){if(tbFigQ===qid)return;if(tbFigUnsub){try{tbFigUnsub();}catch(e){}tbFigUnsub=null;}if(tbDesUnsub){try{tbDesUnsub();}catch(e){}tbDesUnsub=null;}tbFigQ=qid;tbFigs={};tbDesDM={};if(!qid||!isAdmin)return;
@@ -12671,7 +12675,7 @@ function ecGridOn(E){return E.gridSet?!!E.grid:true;}
 function ecPush(now,lite){if(ui.ecStopped||ui.ptInfoOnly)return;if(!ptActive()&&!ui.ptMapOnly)return;if(isAdmin&&ui.pt&&!lite)try{ptSave();}catch(e){console.error(e);}
 if(ui.office==="dm"&&ui.pt&&ui.pt.id==="libre"&&!ecP().tv)return;const st=ecState();if(st)try{ecImgPub(st.tokens);st.jk=teleKey(false)||"";}catch(e){console.error(e);}if(!lite)tbPush();if(!st)return;try{ecBC&&ecBC.postMessage(st);}catch(e){}
   // (avant : un clearTimeout ici annulait l'envoi prévu sans remettre ecPushT à zéro ; dès que deux changements arrivaient à moins de 250 ms, plus rien n'était écrit pour la télé d'un autre appareil ni le lien télé, jusqu'au prochain envoi forcé)
-  ecPushSt=st;const wr=()=>{const s2=ecPushSt||st;fsThr("ec",()=>{lpWrite("ec",ecPushSt||s2,doc(db,"prive","ecran"),n=>doc(db,"prive","ecran-"+n),true,ecAcked);},1000);telePush(s2);};if(now){clearTimeout(ecPushT);ecPushT=null;wr();}else if(!ecPushT)ecPushT=setTimeout(()=>{ecPushT=null;wr();},250);}
+  ecPushSt=st;const wr=()=>{const s2=ecPushSt||st;fsThr("ec",()=>{lpWrite("ec",ecPushSt||s2,doc(db,"prive","ecran"),n=>doc(db,"prive","ecran-"+n),true,ecAcked);},250);telePush(s2);};if(now){clearTimeout(ecPushT);ecPushT=null;wr();}else if(!ecPushT)ecPushT=setTimeout(()=>{ecPushT=null;wr();},250);}
 let ecPushSt=null;
 // Changement de carte : on laisse partir l'envoi vers la télé AVANT de redessiner l'écran du DM (le redessin prend plusieurs secondes sur une tablette
 // et, pendant ce temps, la nouvelle carte restait coincée sur l'appareil du DM). On attend l'accusé de réception, au plus 1,2 s.
