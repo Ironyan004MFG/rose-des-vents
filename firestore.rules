@@ -546,6 +546,11 @@ service cloud.firestore {
         allow read: if isAdmin() || inscritA(qid);
         allow write: if isAdmin();
       }
+      // Couches de la carte publiée (carte, dessins, brouillard, ambiance, dés) : chacune réécrite seulement quand elle change.
+      match /couches/{id} {
+        allow read: if isAdmin() || inscritA(qid);
+        allow write: if isAdmin();
+      }
       // Dessins des joueurs (aura, cône, direction) : une couche au-dessus de la carte, juste pour montrer.
       // Chaque inscrit écrit seulement son document ; tous les inscrits le voient ; le DM peut tout effacer.
       match /dessins/{uid} {

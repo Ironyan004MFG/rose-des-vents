@@ -1415,6 +1415,12 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, connectAuthEmulator, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, serverTimestamp, FieldPath, increment, query, orderBy, limit, where, getDocs, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
+// Version publiée : quand le DM ouvre une version plus récente, les autres appareils voient « Nouvelle version : recharger »
+const APP_V="2026-12-15.1";
+function verBanner(){if(document.getElementById("ver-ban"))return;const b=document.createElement("div");b.id="ver-ban";b.setAttribute("role","status");
+  b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99999;background:#2b2116;color:#f3e6c8;border:1px solid #d8b45e;border-radius:10px;padding:10px 14px;font:600 14px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4);display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px)";
+  b.innerHTML='<span>Nouvelle version de l\'app disponible.</span><button type="button" style="background:#d8b45e;color:#2b2116;border:0;border-radius:8px;padding:6px 12px;font:700 14px system-ui,sans-serif;cursor:pointer">Recharger</button>';
+  b.querySelector("button").onclick=()=>location.reload();document.body.appendChild(b);}
 const firebaseConfig = {
   apiKey: "AIzaSyBd6DdnvzkmPxGB_aAjAgTc1P9jHAztI30",
   authDomain: "rose-des-vents-d98df.firebaseapp.com",
@@ -1700,6 +1706,7 @@ function listen(){
   // Jetons des formes et des compagnons, rangés à part (jetons/<fiche>) : la fiche reste légère quand elle change (forme, XP…)
   onSnap(collection(db,"jetons"),snap=>{JETONS={};snap.docs.forEach(d=>{JETONS[d.id]=d.data();});avMergeJ();try{tokVer++;}catch(e){}render();},e=>console.warn("jetons",e));
   onSnap(doc(db,"config","calendrier"),snap=>{calDoc=snap.exists()?snap.data():null;render();},onErr);
+  onSnap(doc(db,"config","version"),snap=>{const v=snap.exists()?String(snap.data().v||""):"";if(v&&v>APP_V)verBanner();},()=>{});
   onSnap(doc(db,"config","renommee"),snap=>{scaleDoc=snap.exists()?snap.data():null;render();},onErr);
   onSnap(query(collection(db,"rangs"),orderBy("date","desc"),limit(60)),snap=>{
     rangs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();
@@ -1718,6 +1725,7 @@ function listen(){
 function listenPrivate(on){
   privUnsubs.forEach(f=>{try{f();}catch(e){}});privUnsubs=[];pointsMap={};notoMap={};meritMap={};remisesMap={};niveauVuMap={};relations=[];faveurs=[];journal=[];priv=null;compAll=[];notesDm=[];evols=[];monde=null;evoPriv=null;dossiers={};factions=[];parties=[];modules=[];butins=[];crieur=null;pnjs=[];objets=[];monstres=[];rencontres=[];scenarios={};vitrine=null;vitUi();
   if(!on)return;
+  getDoc(doc(db,"config","version")).then(sn=>{const v=sn.exists()?String(sn.data().v||""):"";if(!v||v<APP_V)return setDoc(doc(db,"config","version"),{v:APP_V,ms:Date.now()});if(v>APP_V)verBanner();}).catch(()=>{});
   const err=e=>console.error(e);
   privUnsubs.push(onSnap(collection(db,"points"),snap=>{const m={};const nm={};const mm={},rm={},nv={};snap.docs.forEach(d=>{m[d.id]=(d.data().parRegion)||{};nm[d.id]=(d.data().notoriete)||{};if(typeof d.data().merite==="number")mm[d.id]=d.data().merite;if(typeof d.data().remises==="number")rm[d.id]=d.data().remises;if(typeof d.data().niveauVu==="number")nv[d.id]=d.data().niveauVu;});pointsMap=m;notoMap=nm;meritMap=mm;remisesMap=rm;niveauVuMap=nv;render();},err));
   privUnsubs.push(onSnap(query(collection(db,"journal"),orderBy("date","desc"),limit(60)),snap=>{journal=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
@@ -1730,8 +1738,8 @@ function listenPrivate(on){
   privUnsubs.push(onSnap(collection(db,"notesdm"),snap=>{notesDm=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
   privUnsubs.push(onSnap(collection(db,"evolutions"),snap=>{evols=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
   privUnsubs.push(onSnap(doc(db,"prive","monde"),snap=>{monde=snap.exists()?snap.data():null;teleTvSub();render();},err));
-  privUnsubs.push(onSnap(doc(db,"prive","ecran"),snap=>{const d=snap.exists()?snap.data():null;if(d&&ui.office==="ecran"&&!(snap.metadata&&snap.metadata.hasPendingWrites)&&(!ecDoc||d.ms!==ecDoc.ms))rdLat(Date.now()-(+d.ms||0));hbSaw("ec",d);if(!d){ecDoc=null;}else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;else ecDoc=Object.assign({},ecDoc,{tv:d.tv,calib:d.calib});
-    if(ui.office==="ecran")ecTvUpdate();else if(ecRenderers["ec-dm"]&&ecRenderers["ec-dm"].st)ecRenderers["ec-dm"].st.tvv=ecDoc&&ecDoc.tv;},err));
+  lpSub(doc(db,"prive","ecran"),n=>doc(db,"prive","ecran-"+n),f=>privUnsubs.push(f),(d,md)=>{if(d&&ui.office==="ecran"&&!(md&&md.hasPendingWrites)&&(!ecDoc||d.ms!==ecDoc.ms))rdLat(Date.now()-(+d.ms||0));hbSaw("ec",d);if(!d){ecDoc=null;}else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;else ecDoc=Object.assign({},ecDoc,{tv:d.tv,calib:d.calib});
+    if(ui.office==="ecran")ecTvUpdate();else if(ecRenderers["ec-dm"]&&ecRenderers["ec-dm"].st)ecRenderers["ec-dm"].st.tvv=ecDoc&&ecDoc.tv;},err);
   privUnsubs.push(onSnap(doc(db,"prive","vitrine"),snap=>{const d=snap.exists()?snap.data():null;if(!d||!vitrine||(+d.ms||0)>=(+vitrine.ms||0))vitrine=d;vitUi();},err));
   privUnsubs.push(onSnap(doc(db,"prive","boutiques"),snap=>{shopCfg=snap.exists()?snap.data():null;},err));
   privUnsubs.push(onSnap(doc(db,"prive","crieur"),snap=>{crieur=snap.exists()?snap.data():null;render();},err));
@@ -3142,7 +3150,7 @@ function ecLink(){return location.origin+location.pathname+"#ecran";}
 /* ----- Télé sans connexion : une copie publique de l'écran des joueurs, à une adresse secrète (#tele-CLE) ----- */
 let teleUnsubs=[],teleOn=null;
 function teleSub(key){if(teleOn===key)return;teleUnsubs.forEach(f=>{try{f();}catch(e){}});teleUnsubs=[];teleOn=key;if(!key)return;
-  teleUnsubs.push(onSnap(doc(db,"ecranpub",key),snap=>{const d=snap.exists()?snap.data():null;if(d&&(!ecDoc||d.ms!==ecDoc.ms))rdLat(Date.now()-(+d.ms||0));hbSaw("ec",d);if(!d)ecDoc=null;else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;if(ui.office==="ecran")ecTvUpdate();},e=>{console.error(e);const m=document.getElementById("ec-msg");if(m)m.textContent="Ce lien d'écran n'est pas valide (ou plus valide). Demande le nouveau lien au Maître de la Guilde.";}));
+  lpSub(doc(db,"ecranpub",key),n=>doc(db,"ecranpub",key+"-"+n),f=>teleUnsubs.push(f),d=>{if(d&&(!ecDoc||d.ms!==ecDoc.ms))rdLat(Date.now()-(+d.ms||0));hbSaw("ec",d);if(!d)ecDoc=null;else if(!ecDoc||(+d.ms||0)>=(+ecDoc.ms||0))ecDoc=d;if(ui.office==="ecran")ecTvUpdate();},e=>{console.error(e);const m=document.getElementById("ec-msg");if(m)m.textContent="Ce lien d'écran n'est pas valide (ou plus valide). Demande le nouveau lien au Maître de la Guilde.";});
   teleUnsubs.push(onSnap(doc(db,"ecranpub",key+"-vit"),snap=>{vitrine=snap.exists()?snap.data():null;vitUi();},()=>{}));}
 function teleKey(create){if(monde&&monde.teleKey)return monde.teleKey;if(!create||!isAdmin)return null;const k=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");monde=Object.assign({},monde||{},{teleKey:k});setDoc(doc(db,"prive","monde"),{teleKey:k},{merge:true}).catch(e=>console.error(e));return k;}
 let teleTvU=null,teleTvK=null;
@@ -3153,7 +3161,7 @@ function teleLink(){const k=teleKey(true);return k?location.origin+location.path
 function ecPubState(st){if(!st||!st.carte)return Object.assign({carte:null,tokens:[],figs:[],ordre:null,info:""},{ms:Date.now(),vie:Date.now()});const fogOn=!!(st.fog&&st.fog.on),V=fogOn?ecVision(st):null;
   const tokens=(st.tokens||[]).filter(k=>{if(k.k==="pj"||k.k==="lum"||k.k==="inv")return true;if(!k.vis)return false;if(!fogOn)return true;return !!(V&&V.tokSeen(k.x,k.y));});
   const out=Object.assign({},st,{tokens,vie:Date.now(),ms:Date.now()});delete out.tvv;return JSON.parse(JSON.stringify(out));}
-function telePush(st){const k=teleKey(false);if(!k||!isAdmin)return;fsThr("tele",()=>{setDoc(doc(db,"ecranpub",k),ecPubState(st)).catch(e=>console.error(e));},1000);}
+function telePush(st){const k=teleKey(false);if(!k||!isAdmin)return;fsThr("tele",()=>{lpWrite("tele|"+k,ecPubState(st),doc(db,"ecranpub",k),n=>doc(db,"ecranpub",k+"-"+n),false);},1000);}
 function ecOpenBar(){return '<div class="ecopenbar"><span class="t">📺 Écran des joueurs</span><a class="btn gold sm" href="#ecran" target="_blank" rel="noopener">Ouvrir l\'écran ↗</a><button class="btn board sm" data-a="ec-copylink">'+(ui.ecCopied?'✓ Lien copié':'Copier le lien')+'</button>'+
   '<span class="desc">Sur un autre ordinateur (pour caster ou brancher la télé) : ouvre le lien, connecte-toi avec ton compte de DM, puis caste l\'onglet ou mets-le en plein écran (F11). Tu gardes la partie ici.</span></div>';}
 function copyText(t){return (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");}catch(e){}ta.remove();});}
@@ -12097,6 +12105,31 @@ function tbRing(c,sg){if(!c||!sg)return null;const N=v=>ptNorm(v).trim(),av=sg.a
 // Figurines posées sur la carte active (côté DM : pour la télé, sa vue et la copie publiée).
 function tbFigList(q,c){if(!q||!c)return [];return Object.keys(tbFigs).map(uid=>{const f=tbFigs[uid],sg=tbSign(q,uid);if(!f||!sg||f.carte!==c.id)return null;const av=sg.aventurier&&aventuriers.find(a=>a.id===sg.aventurier),ring=tbRing(c,sg);
   return {u:uid,a:av?av.id:"",n:av?av.nom:sg.nom,x:+f.x,y:+f.y,c:ring?(ring.c||"#d8b45e"):"#d8b45e",d:ring&&ring.down?1:0};}).filter(Boolean);}
+/* ---------- Couches publiées : chaque appareil reçoit seulement ce qui a changé ----------
+   La « vie » (jetons, figurines, ordre, tour, caméra) reste dans le document principal ; la carte, les dessins du DM, le brouillard,
+   l'ambiance et les dés ont chacun leur document, réécrit seulement quand son contenu change. Bouger un jeton n'envoie plus le plan de la carte. */
+const LP_KEYS={carte:["carte"],dessins:["dessinsDM","dessins"],brouillard:["fog"],ambiance:["lum","meteo","date","jour","grid","info","vue","titre","jk"],des:["rolls","diceClr"]};
+const LP_CDYN=["gone","back","ouv","off","vm"],LP_CID=["carte","dessins","brouillard"],LP_LAST={};
+// Découpe un état publié en vie + couches ; la partie de la carte qui bouge en jeu (portes ouvertes, objets ramassés…) voyage avec la vie
+function lpSplit(out){const cid=out&&out.carte?String(out.carte.id):"",vie=Object.assign({},out),L={};
+  Object.keys(LP_KEYS).forEach(n=>{const o={};LP_KEYS[n].forEach(k=>{if(k in vie){o[k]=vie[k];delete vie[k];}});if(LP_CID.indexOf(n)>=0)o.cid=cid;L[n]=o;});
+  if(out&&out.carte){const c=Object.assign({},out.carte),dy={};LP_CDYN.forEach(k=>{if(k in c){dy[k]=c[k];delete c[k];}});L.carte.carte=c;vie.cdyn=dy;}
+  vie.lv=2;vie.cid=cid;return {vie,L};}
+// Écrit la vie à chaque envoi, et une couche seulement si elle a changé depuis le dernier envoi vers cette cible
+function lpWrite(tg,out,vieRef,layRef,merge,ack){const sp=lpSplit(out),ms=+out.ms||Date.now(),C=LP_LAST[tg]||(LP_LAST[tg]={});
+  Object.keys(sp.L).forEach(n=>{const j=JSON.stringify(sp.L[n]);if(C[n]===j)return;C[n]=j;setDoc(layRef(n),Object.assign({},sp.L[n],{ms})).catch(e=>{delete C[n];console.error(e);});});
+  const p=merge?setDoc(vieRef,sp.vie,{merge:true}):setDoc(vieRef,sp.vie);return ack?p.then(ack,ack):p.catch(e=>console.error(e));}
+// Après une fermeture des écrans (ou un rechargement), tout repart au prochain envoi
+function lpReset(){Object.keys(LP_LAST).forEach(k=>delete LP_LAST[k]);}
+// Recompose l'état complet ; tant que la carte, ses dessins ou son brouillard ne sont pas arrivés pour la carte annoncée, on attend (jamais de jetons sur le mauvais fond)
+function lpMerge(v,L){const cid=v.cid||"";if(cid&&LP_CID.some(n=>!L[n]||String(L[n].cid||"")!==cid))return null;
+  const m=Object.assign({},v);Object.keys(LP_KEYS).forEach(n=>{LP_KEYS[n].forEach(k=>{delete m[k];});const l=L[n];if(!l)return;LP_KEYS[n].forEach(k=>{if(k in l)m[k]=l[k];});if((+l.ms||0)>(+m.ms||0))m.ms=l.ms;});
+  m.carte=cid&&m.carte?Object.assign({},m.carte,v.cdyn||{}):null;delete m.cdyn;delete m.lv;delete m.cid;return m;}
+// Écoute la vie et les couches ; cb(état recomposé, métadonnées de la vie). Un document sans lv:2 (ancienne version, écran fermé) passe tel quel.
+function lpSub(vieRef,layRef,push,cb,er){const S={v:undefined,md:null,L:{}};
+  const go=()=>{const v=S.v;if(v===undefined)return;if(!v||v.lv!==2){cb(v,S.md);return;}const m=lpMerge(v,S.L);if(m)cb(m,S.md);};
+  push(onSnap(vieRef,s=>{S.v=s.exists()?s.data():null;S.md=s.metadata||null;go();},er));
+  Object.keys(LP_KEYS).forEach(n=>push(onSnap(layRef(n),s=>{S.L[n]=s.exists()?s.data():null;if(S.v&&S.v.lv===2)go();},()=>{})));}
 // Copie publiée : les ennemis, alliés et objets cachés ou hors de vue n'y sont pas du tout (pas seulement masqués à l'affichage).
 function tbState(q,st){const tR=ui.pt&&ui.pt.id===q.id?ptTourNow(ui.pt):null,iD=(ui.pt&&ui.pt.id===q.id&&ui.pt.combat&&ui.pt.initDem)||null,c=st&&st.carte;if(!c)return {qid:q.id,titre:q.titre,carte:null,initDem:iD,tour:tR,ms:Date.now()};
   const fogOn=!!(st.fog&&st.fog.on),V=fogOn?ecVision(st):null;
@@ -12116,7 +12149,7 @@ function tbPush(){const q=tbQuest();if(!q||!isAdmin||ui.ptInfoOnly)return;tbList
   // jamais de carte vide publiée par accident (ex. juste après un rechargement, avant que la partie soit chargée) : seule la fermeture volontaire des écrans la vide
   if(!st||!st.carte)return;
   const out=tbState(q,st),k=JSON.stringify(Object.assign({},out,{vie:0,ms:0,cam:0}));if(k===tbLastK&&Date.now()-tbLastMs<20000)return;tbLastK=k;tbLastMs=Date.now();
-  {const t0=+out.ms||Date.now();setDoc(doc(db,"table",q.id),out).then(()=>rdWAck(t0)).catch(e=>console.error(e));}},1000);},150);}
+  {const t0=+out.ms||Date.now();lpWrite("tb|"+q.id,out,doc(db,"table",q.id),n=>doc(db,"table",q.id,"couches",n),false,()=>rdWAck(t0));}},1000);},150);}
 let tbLastK="",tbLastMs=0;
 // Côté DM : écoute les figurines des joueurs, pour les montrer sur sa vue, la télé et la copie publiée.
 function tbListen(qid){if(tbFigQ===qid)return;if(tbFigUnsub){try{tbFigUnsub();}catch(e){}tbFigUnsub=null;}if(tbDesUnsub){try{tbDesUnsub();}catch(e){}tbDesUnsub=null;}tbFigQ=qid;tbFigs={};tbDesDM={};if(!qid||!isAdmin)return;
@@ -12199,7 +12232,7 @@ function ecDessins(x,st,s){const L=(st.dessins||[]).concat(st.dessinsDM||[],st.t
   L.forEach(t=>{const p=t.p;if(!p||p.length<4)return;[["rgba(0,0,0,.55)",Math.max(4,s*0.13)],[t.c||"#d8b45e",Math.max(2.5,s*0.08)]].forEach(o=>{x.strokeStyle=o[0];x.lineWidth=o[1];x.beginPath();x.moveTo(p[0]*s,p[1]*s);for(let i=2;i<p.length;i+=2)x.lineTo(p[i]*s,p[i+1]*s);x.stroke();});});x.restore();}
 function tbUnsub(){tbSubs.forEach(f=>{try{f();}catch(e){}});tbSubs=[];tbSubQ=null;tbDoc=null;tbVit=null;tbErr="";tbMine=null;tbAll={};tbDes={};}
 function tbSub(qid){if(tbSubQ===qid)return;tbUnsub();tbSubQ=qid;const er=e=>{console.error(e);tbErr=e&&e.code==="permission-denied"?"Cette carte est réservée aux aventuriers inscrits à la quête.":"La carte n'a pas pu être chargée.";tbUpdate();};
-  tbSubs.push(onSnap(doc(db,"table",qid),s=>{{const d=s.exists()?s.data():null;if(d&&d.ms&&(!tbDoc||d.ms!==tbDoc.ms)&&!(s.metadata&&s.metadata.fromCache))rdLat(Date.now()-(+d.ms||0));}tbDoc=s.exists()?s.data():null;hbSaw("tb",tbDoc);tbErr="";tbUpdate();},er));
+  lpSub(doc(db,"table",qid),n=>doc(db,"table",qid,"couches",n),f=>tbSubs.push(f),(d,md)=>{if(d&&d.ms&&(!tbDoc||d.ms!==tbDoc.ms)&&!(md&&md.fromCache))rdLat(Date.now()-(+d.ms||0));tbDoc=d;hbSaw("tb",tbDoc);tbErr="";tbUpdate();},er);
   tbSubs.push(onSnap(doc(db,"table",qid,"vitrine","live"),s=>{tbVit=s.exists()?s.data():null;tbUpdate();},()=>{}));
   tbSubs.push(onSnap(doc(db,"table",qid,"actions",user.uid),s=>{tbMyAct=s.exists()?s.data():null;tbIniUpdate();tbTourUpdate();},()=>{}));
   tbSubs.push(onSnap(doc(db,"table",qid,"figs",user.uid),s=>{tbMine=s.exists()?s.data():null;tbUpdate();},()=>{}));
@@ -12607,7 +12640,7 @@ setInterval(()=>{["ec","tb"].forEach(k=>{const l=hbLive(k);if(l!==HB[k].live){HB
 // Quitter le Mode Partie ferme l'écran des joueurs : la télé et la table virtuelle repassent en attente, la fiche montrée est retirée.
 function ecCloseScreens(){if(!isAdmin)return;clearTimeout(ecPushT);clearTimeout(tbPushT);ecPushT=null;tbPushT=null;/* remis à zéro : sinon, en revenant au Mode Partie sans recharger, la table des joueurs et la télé ne recevaient plus rien */const q=tbQuest();
   try{if(vitOn())vitHide();}catch(e){}
-  const blank={carte:null,tokens:[],figs:[],ordre:null,info:"",ms:Date.now()};ecDoc=Object.assign({},ecDoc||{},blank);try{ecBC&&ecBC.postMessage(blank);}catch(e){}
+  lpReset();const blank={carte:null,tokens:[],figs:[],ordre:null,info:"",lv:1,ms:Date.now()};ecDoc=Object.assign({},ecDoc||{},blank);try{ecBC&&ecBC.postMessage(blank);}catch(e){}
   setDoc(doc(db,"prive","ecran"),blank,{merge:true}).catch(e=>console.error(e));
   {const k=teleKey(false);if(k)setDoc(doc(db,"ecranpub",k),blank,{merge:true}).catch(e=>console.error(e));}
   if(q)setDoc(doc(db,"table",q.id),{qid:q.id,titre:q.titre,carte:null,ms:Date.now()}).catch(e=>console.error(e));}
@@ -12617,7 +12650,7 @@ function ecGridOn(E){return E.gridSet?!!E.grid:true;}
 function ecPush(now,lite){if(ui.ecStopped||ui.ptInfoOnly)return;if(!ptActive()&&!ui.ptMapOnly)return;if(isAdmin&&ui.pt&&!lite)try{ptSave();}catch(e){console.error(e);}
 if(ui.office==="dm"&&ui.pt&&ui.pt.id==="libre"&&!ecP().tv)return;const st=ecState();if(st)try{ecImgPub(st.tokens);st.jk=teleKey(false)||"";}catch(e){console.error(e);}if(!lite)tbPush();if(!st)return;try{ecBC&&ecBC.postMessage(st);}catch(e){}
   // (avant : un clearTimeout ici annulait l'envoi prévu sans remettre ecPushT à zéro ; dès que deux changements arrivaient à moins de 250 ms, plus rien n'était écrit pour la télé d'un autre appareil ni le lien télé, jusqu'au prochain envoi forcé)
-  ecPushSt=st;const wr=()=>{const s2=ecPushSt||st;fsThr("ec",()=>{setDoc(doc(db,"prive","ecran"),ecPushSt||s2,{merge:true}).then(ecAcked,ecAcked).catch(e=>console.error(e));},1000);telePush(s2);};if(now){clearTimeout(ecPushT);ecPushT=null;wr();}else if(!ecPushT)ecPushT=setTimeout(()=>{ecPushT=null;wr();},250);}
+  ecPushSt=st;const wr=()=>{const s2=ecPushSt||st;fsThr("ec",()=>{lpWrite("ec",ecPushSt||s2,doc(db,"prive","ecran"),n=>doc(db,"prive","ecran-"+n),true,ecAcked);},1000);telePush(s2);};if(now){clearTimeout(ecPushT);ecPushT=null;wr();}else if(!ecPushT)ecPushT=setTimeout(()=>{ecPushT=null;wr();},250);}
 let ecPushSt=null;
 // Changement de carte : on laisse partir l'envoi vers la télé AVANT de redessiner l'écran du DM (le redessin prend plusieurs secondes sur une tablette
 // et, pendant ce temps, la nouvelle carte restait coincée sur l'appareil du DM). On attend l'accusé de réception, au plus 1,2 s.
