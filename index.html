@@ -262,7 +262,7 @@ details.shop{border:1px solid var(--parch-3,#d9c9a0);border-radius:8px;padding:8
 .desc{margin:0;white-space:pre-line}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:15.5px;border-top:1px dashed #b9a982;padding-top:10px}
 .facts dt{font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);padding-top:3px}
-.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}.facts .recpart{font-size:.9em;color:#6b5a3e}.facts .recprime{font-size:.9em;color:#9b2c22;font-weight:600}
 .stamp{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;border:2px solid currentColor;border-radius:4px;padding:3px 7px;transform:rotate(3deg);white-space:nowrap}
 .st-ouverte{color:var(--open)} .st-encours{color:var(--progress)} .st-terminee{color:var(--done)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
@@ -1457,7 +1457,7 @@ const PROMO_DEF = {fer:{m:6,niv:3},argent:{m:12,niv:5},or:{m:24,niv:9},mithral:{
 const MERIT_W = {cuivre:1,fer:2,argent:3,or:5,mithral:8};
 const STATUS = {ouverte:"Ouverte",encours:"En cours",terminee:"Terminée",archivee:"Archivée"};
 const TYPES = ["Contrat","Recherche","Exploration","Prime","Escorte","Rumeur","Examen"];
-const QUEST_KEYS = ["bureau","titre","type","rang","statut","lieu","recompense","niveau","joueurs","joueursMin","joueursMax","supercharged","debutants","date","description","maj"];
+const QUEST_KEYS = ["bureau","titre","type","rang","statut","lieu","recompense","niveau","joueurs","joueursMin","joueursMax","supercharged","debutants","date","description","maj","poGroupe"];
 const BASE_CATS = ["PNJ","Créatures","Lieux","Indices & rumeurs","Objets","Factions"];
 const DEFAULT_MEFAITS = {mineur:2,moyen:5,grave:10};
 const DEFAULT_MEFAITS_N = {mineur:1,moyen:2,grave:5};
@@ -1511,10 +1511,19 @@ function normQuest(q){
   if(out.joueursMin===undefined||out.joueursMax===undefined){const p=parsePlayers(out.joueurs);if(out.joueursMin===undefined)out.joueursMin=p.min;if(out.joueursMax===undefined)out.joueursMax=p.max;}
   ["joueursMin","joueursMax"].forEach(k=>{const v=out[k];out[k]=(v===""||v==null||isNaN(+v))?null:Math.max(0,Math.min(99,Math.round(+v)));});
   out.supercharged=!!out.supercharged;out.debutants=!!out.debutants;
+  if(out.poGroupe!==undefined){const g=Math.round(+out.poGroupe);if(out.poGroupe===""||out.poGroupe==null||isNaN(g)||g<=0)delete out.poGroupe;else out.poGroupe=Math.min(1000000,g);}
   if(!RANKS[out.rang])out.rang="inconnu";
   if(!STATUS[out.statut])out.statut="ouverte";
   return out;
 }
+/* Récompense : un budget pour le groupe recommandé, partagé entre les inscrits ; si la quête est « supercharged », une prime de danger s'ajoute */
+const PRIME_DANGER=0.5;
+function recCalc(q){const g=Math.round(+q.poGroupe||0);if(!(g>0))return null;const ch=charge(q),n=ch.conf||(ch.conf+ch.pend),sup=ch.level==="super",prime=sup?Math.round(g*PRIME_DANGER):0,tot=g+prime;return {g,prime,tot,n,part:n?Math.floor(tot/n):0,sup};}
+function recHtml(q,inline){const t=String(q.recompense||"").trim(),R=recCalc(q);if(!R)return esc(t||"—");const sep=inline?" — ":"<br>";
+  let h='<strong>'+R.g+' po</strong> pour le groupe'+(t?' + '+esc(t):'');
+  if(R.prime)h+=sep+'<span class="recprime">+ '+R.prime+' po de prime de danger (Supercharged) : '+R.tot+' po</span>';
+  if(R.n)h+=sep+'<span class="recpart">soit environ '+R.part+' po chacun à '+R.n+'</span>';
+  return h;}
 function office(id){return bureaux.filter(b=>b.id===id)[0];}
 function miniQuest(id){const m=(typeof miniDocs!=="undefined"?miniDocs:[]).find(x=>x.id===id&&x.type==="quete");return m?{id:m.id,titre:m.titre||"Quête",mini:true,bureau:"waterdeep",region:"waterdeep",rang:"",statut:m.statut=="encours"?"mini-encours":m.statut,presents:m.presents||[]}:null;}
 function questById(id){return quetes.filter(q=>q.id===id)[0]||miniQuest(id);}
@@ -1971,7 +1980,7 @@ function card(q){
   if(q.maj)h+='<p class="majline"><strong>Mise à jour :</strong> '+esc(q.maj)+'</p>';
   if(ch.level==="super")h+='<p class="superline">Plus d\'aventuriers que prévu : la mission sera plus dangereuse… et plus glorieuse.</p>';
   if(ch.level==="risque")h+='<p class="riskline">Risque de Supercharged : '+(ch.conf+ch.pend)+' demandes pour '+ch.max+' places recommandées.</p>';
-  h+='<dl class="facts"><dt>Lieu</dt><dd>'+esc(q.lieu||"—")+'</dd><dt>Récompense</dt><dd>'+esc(q.recompense||"—")+'</dd><dt>Niveau</dt><dd>'+esc(q.niveau||"—")+'</dd><dt>Joueurs</dt><dd>'+esc(q.joueurs||"—")+'</dd>';
+  h+='<dl class="facts"><dt>Lieu</dt><dd>'+esc(q.lieu||"—")+'</dd><dt>Récompense</dt><dd>'+recHtml(q)+'</dd><dt>Niveau</dt><dd>'+esc(q.niveau||"—")+'</dd><dt>Joueurs</dt><dd>'+esc(q.joueurs||"—")+'</dd>';
   if(q.date)h+='<dt>Date</dt><dd>'+esc(q.date)+'</dd>';
   if(ui.dm){const g=questGain(q,"reussite");h+='<dt>Renommée</dt><dd>×'+questMult(q)+' (réussite : +'+g.n+' notoriété, +'+g.r+' réputation) <em>(DM)</em></dd>';}
   if(q.rapport&&q.statut!=="ouverte"){const r=q.rapport;h+='<dt>Rapport</dt><dd><strong>'+esc(RESULTS[r.resultat]||"")+'</strong>'+(r.date?' · '+esc(r.date):'')+(r.resume?'<br><a class="raplink" href="#rapport-'+esc(q.id)+'">📜 Rapport de quête <span aria-hidden="true">→</span></a>':'')+(qsAll[q.id]?'<br><a class="raplink" href="#stats-'+esc(q.id)+'">📊 Statistiques de la quête <span aria-hidden="true">→</span></a>':'')+'</dd>';}
@@ -2006,7 +2015,8 @@ function form(){
     '<label for="f-rang">Rang<select id="f-rang">'+opts(Object.keys(RANKS),q.rang,k=>RANKS[k].label)+'</select></label>'+
     '<label for="f-statut">Statut<select id="f-statut">'+opts(Object.keys(STATUS),q.statut,k=>STATUS[k])+'</select></label>'+
     '<label for="f-lieu">Lieu<input id="f-lieu" maxlength="200" value="'+esc(q.lieu)+'"></label>'+
-    '<label for="f-recompense">Récompense<input id="f-recompense" maxlength="200" value="'+esc(q.recompense)+'"></label>'+
+    '<label for="f-pogroupe">Budget du groupe (po)<input id="f-pogroupe" type="number" min="0" max="1000000" value="'+esc(q.poGroupe==null?"":q.poGroupe)+'" aria-describedby="f-pogroupe-d"><span class="desc" id="f-pogroupe-d">Pour le maximum de joueurs recommandé, partagé entre les inscrits ; +'+Math.round(PRIME_DANGER*100)+' % de prime de danger si la quête devient Supercharged.</span></label>'+
+    '<label for="f-recompense">Récompense en plus<input id="f-recompense" maxlength="200" value="'+esc(q.recompense)+'" placeholder="ex. 1 potion de soins, une faveur du temple"></label>'+
     '<label for="f-niveau">Niveau suggéré<input id="f-niveau" maxlength="40" value="'+esc(q.niveau)+'"></label>'+
     '<label for="f-jmin">Joueurs recommandés : min<input id="f-jmin" type="number" min="0" max="99" value="'+(q.joueursMin==null?"":q.joueursMin)+'"></label>'+
     '<label for="f-jmax">Joueurs recommandés : max<input id="f-jmax" type="number" min="0" max="99" value="'+(q.joueursMax==null?"":q.joueursMax)+'"></label>'+
@@ -3095,7 +3105,7 @@ function secQuetes(){
     const ins=signupsFor(q.id).filter(x=>x.statut!=="refusee");
     const qm=s.module?modules.find(m=>m.id===s.module):null;
     let h=backLink("Quêtes")+'<article class="dossier"><div class="ctags">'+(qm?'<a class="ccat mod-'+esc(qm.statut||"avenir")+'" href="#man/modules/'+encodeURIComponent(qm.id)+'">Module : '+esc(qm.nom)+'</a>':'')+rankSeal(q.rang)+'<span class="stamp st-'+esc(q.statut)+'">'+esc(STATUS[q.statut]||"")+'</span><span class="creg">'+esc((office(q.bureau)||{}).nom||"")+'</span></div><h2>'+esc(q.titre)+'</h2><p class="desc">'+esc(q.description)+'</p>'+(q.maj?'<p class="majline"><strong>Mise à jour :</strong> '+esc(q.maj)+'</p>':'')+
-      '<p class="sbl">'+[q.lieu&&'<strong>Lieu</strong> '+esc(q.lieu),q.recompense&&'<strong>Récompense</strong> '+esc(q.recompense),q.niveau&&'<strong>Niveau</strong> '+esc(q.niveau),q.date&&'<strong>Date</strong> '+esc(q.date)].filter(Boolean).join(" · ")+'</p>'+
+      '<p class="sbl">'+[q.lieu&&'<strong>Lieu</strong> '+esc(q.lieu),(q.recompense||q.poGroupe)&&'<strong>Récompense</strong> '+recHtml(q,true),q.niveau&&'<strong>Niveau</strong> '+esc(q.niveau),q.date&&'<strong>Date</strong> '+esc(q.date)].filter(Boolean).join(" · ")+'</p>'+
       '<p class="sbl"><strong>'+(q.statut==="ouverte"?'Inscrits':'Groupe')+' :</strong> '+(ins.length?ins.map(x=>(x.aventurier?'<button class="linkbtn" data-a="man-open" data-sec="perso" data-id="'+esc(x.aventurier)+'">'+esc(x.nom)+'</button>':esc(x.nom))+(x.statut==="attente"?' <em>(en attente)</em>':'')).join(", "):'personne')+'</p>'+
       '<p><a href="#'+esc(q.bureau)+'" data-a="goto-quest" data-id="'+esc(q.id)+'">Voir sur le babillard</a> · <a href="#partie-'+esc(q.id)+'"><strong>▶ Lancer le Mode Partie</strong></a></p>';
     const qls=ltQuestStatus(q);if(qls.length)h+='<h3>Objets de quête</h3><ul class="lootlist">'+qls.map(x=>'<li><span>'+rarName({nom:x.e.nom,quete:x.e.garanti,rar:x.e.rar})+' <span class="desc">· porté par '+esc(x.who)+' · '+esc(x.how)+(x.e.unique?'':' · '+x.n+' obtenu'+(x.n>1?'s':''))+'</span></span>'+(x.pris&&x.e.unique?'<span><span class="ccat">Déjà obtenu</span> <button class="mini" data-a="lt-reset" data-coll="scenarios" data-id="'+esc(q.id)+'" data-v="'+esc(x.e.nom)+'">Remettre en jeu</button></span>':'')+'</li>').join("")+'</ul>';
@@ -3799,7 +3809,7 @@ function render(){
   const focusId=document.activeElement&&document.activeElement.id;
   const app=document.getElementById("app");
   const formKey=ui.editing+"|"+ui.signup+"|"+ui.addName+"|"+ui.advForm+"|"+ui.scaleEdit+"|"+ui.wikiEdit+"|"+(ui.complete?ui.complete.id+ui.complete.step:"")+"|"+ui.confirmGroup+"|"+ui.plan+"|"+ui.dmTab+"|"+ui.manSec+"|"+ui.manId+"|"+ui.manEdit+"|"+ui.evolve+"|"+ui.noteEdit+"|"+ui.newsEdit+"|"+ui.reportWrite+"|"+ui.adjust+"|"+ui.sheetEdit+"|"+ui.compEdit;
-  const keep={}; if(render.lastForm===formKey)["f-titre","f-bureau","f-type","f-rang","f-statut","f-lieu","f-recompense","f-niveau","f-jmin","f-jmax","f-date","f-desc","f-maj","ev-notes","ev-ntitre","ev-ntexte","ev-seuil","n-titre","n-cat","n-reg","n-contenu","n-search","nw-titre","nw-reg","nw-texte","f-name","f-addname","f-advnom","f-advjoueur","w-titre","w-ordre","w-contenu","f-pts","c-date","c-res","c-resume","g-date","r-texte","pl-date","pl-heure","c2-titre","c2-cat","c2-reg","c2-quete","c2-contenu","c-search","p-nom","p-espece","p-classe","p-desc","p-bg","p-don"].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.type==="checkbox"?el.checked:el.value;});
+  const keep={}; if(render.lastForm===formKey)["f-titre","f-bureau","f-type","f-rang","f-statut","f-lieu","f-recompense","f-pogroupe","f-niveau","f-jmin","f-jmax","f-date","f-desc","f-maj","ev-notes","ev-ntitre","ev-ntexte","ev-seuil","n-titre","n-cat","n-reg","n-contenu","n-search","nw-titre","nw-reg","nw-texte","f-name","f-addname","f-advnom","f-advjoueur","w-titre","w-ordre","w-contenu","f-pts","c-date","c-res","c-resume","g-date","r-texte","pl-date","pl-heure","c2-titre","c2-cat","c2-reg","c2-quete","c2-contenu","c-search","p-nom","p-espece","p-classe","p-desc","p-bg","p-don"].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.type==="checkbox"?el.checked:el.value;});
   if(render.lastForm===formKey)document.querySelectorAll('#manform [id^="mf-"]:not([type=file]),#manform input[data-mm],#genform [id^="gen-"],#completeform [id^="csq-"],#completeform [id^="cobj-"],#c-dmnotes,#c-writer').forEach(el=>{keep[el.id]=el.type==="checkbox"?el.checked:el.value;});
   const sup=document.getElementById("f-super");if(sup&&render.lastForm===formKey)keep["f-super"]=sup.checked;
   render.lastForm=formKey;
@@ -14712,7 +14722,7 @@ document.addEventListener("submit",async e=>{
     const id=isNew?("q"+Date.now().toString(36)):ui.editing;
     const sup=document.getElementById("f-super");
     const jmin=v("f-jmin"),jmax=v("f-jmax");
-    const q=normQuest({bureau:v("f-bureau"),titre:v("f-titre")||"Quête sans titre",type:v("f-type"),rang:v("f-rang"),statut:v("f-statut"),lieu:v("f-lieu"),recompense:v("f-recompense"),niveau:v("f-niveau"),
+    const q=normQuest({bureau:v("f-bureau"),titre:v("f-titre")||"Quête sans titre",type:v("f-type"),rang:v("f-rang"),statut:v("f-statut"),lieu:v("f-lieu"),recompense:v("f-recompense"),poGroupe:v("f-pogroupe"),niveau:v("f-niveau"),
       joueursMin:jmin===""?null:+jmin,joueursMax:jmax===""?null:+jmax,supercharged:!!(sup&&sup.checked),debutants:!!(document.getElementById("f-deb")||{}).checked,date:v("f-date"),description:v("f-desc"),maj:v("f-maj")});
     const ptsOverride=v("f-pts");
     if(q.joueursMin!=null&&q.joueursMax!=null&&q.joueursMin>q.joueursMax)q.joueursMin=q.joueursMax;
@@ -14721,6 +14731,7 @@ document.addEventListener("submit",async e=>{
     ui.editing=null;
     await run("Points",()=>setDoc(doc(db,"prive","renommee"),{quetes:{[id]:ptsOverride===""?null:Math.round(+ptsOverride)}},{merge:true}));
     const dref=isNew&&ui.questDraft&&ui.questDraft.csqRef;ui.questDraft=null;
+    if(cur&&cur.poGroupe&&!q.poGroupe)q.poGroupe=deleteField();
     await run("Enregistrement",()=>cur?setDoc(doc(db,"quetes",id),Object.assign(q,{majLe:serverTimestamp()}),{merge:true}):setDoc(doc(db,"quetes",id),Object.assign(q,{creeLe:serverTimestamp(),majLe:serverTimestamp()})));
     if(dref)await run("Conséquence suivie",()=>setDoc(doc(db,"scenarios",dref.q),{monde:{suites:{[dref.k]:{quete:id,type:q.type==="Rumeur"?"rumeur":"quete"}}}},{merge:true}));
   }

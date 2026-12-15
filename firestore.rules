@@ -66,7 +66,7 @@ service cloud.firestore {
     function validQuest(d) {
       return d.keys().hasOnly(['bureau', 'titre', 'type', 'rang', 'statut', 'lieu', 'recompense', 'niveau',
                                'joueurs', 'joueursMin', 'joueursMax', 'supercharged', 'debutants', 'date', 'description',
-                               'pointsRenommee', 'rapport', 'redacteur', 'rapportBrouillon', 'respButin', 'maj', 'creeLe', 'majLe'])
+                               'pointsRenommee', 'rapport', 'redacteur', 'rapportBrouillon', 'respButin', 'maj', 'poGroupe', 'creeLe', 'majLe'])
         && d.keys().hasAll(['bureau', 'titre', 'rang', 'statut'])
         && exists(/databases/$(database)/documents/bureaux/$(d.bureau))
         && str(d.titre, 1, 120)
@@ -78,6 +78,8 @@ service cloud.firestore {
         && optCount(d, 'joueursMin') && optCount(d, 'joueursMax')
         && (!('supercharged' in d) || d.supercharged is bool)
         && (!('debutants' in d) || d.debutants is bool)
+        // budget du groupe en po (partagé entre les inscrits)
+        && (!('poGroupe' in d) || (d.poGroupe is int && d.poGroupe > 0 && d.poGroupe <= 1000000))
         && (!('pointsRenommee' in d) || d.pointsRenommee == null || (d.pointsRenommee is int && d.pointsRenommee >= -1000 && d.pointsRenommee <= 1000))
         && (!('rapport' in d) || d.rapport == null || d.rapport is map);
     }
