@@ -262,7 +262,7 @@ details.shop{border:1px solid var(--parch-3,#d9c9a0);border-radius:8px;padding:8
 .desc{margin:0;white-space:pre-line}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:0;font-size:15.5px;border-top:1px dashed #b9a982;padding-top:10px}
 .facts dt{font-family:var(--display);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);padding-top:3px}
-.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}.facts .recpart{font-size:.9em;color:#6b5a3e}.facts .recprime{font-size:.9em;color:#9b2c22;font-weight:600}
+.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}.lvwarn{font-size:.85em;font-weight:600;color:#9a6a00;white-space:nowrap}.lvwarn.hors{color:#9b2c22}.facts .recpart{font-size:.9em;color:#6b5a3e}.facts .recprime{font-size:.9em;color:#9b2c22;font-weight:600}
 .stamp{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;border:2px solid currentColor;border-radius:4px;padding:3px 7px;transform:rotate(3deg);white-space:nowrap}
 .st-ouverte{color:var(--open)} .st-encours{color:var(--progress)} .st-terminee{color:var(--done)}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
@@ -1925,6 +1925,7 @@ function signupList(q){
     let h='<span class="name st-'+esc(s.statut)+'">'+(sa?'<a class="plink" href="#perso-'+esc(s.aventurier)+'">'+esc(s.nom)+'</a> '+gChip(sa):esc(s.nom));
     if(s.statut==="attente")h+=' <em>(en attente)</em>';
     if(s.statut==="refusee")h+=' <em>(non retenue)</em>';
+    if(sa&&s.statut!=="refusee"&&q.statut==="ouverte")h+=lvlWarn(sa,q);
     if(ui.dm){
       if(s.statut!=="confirmee")h+='<button class="rm ok" data-a="s-ok" data-id="'+esc(s.id)+'" aria-label="Confirmer '+esc(s.nom)+'" title="Confirmer">✓</button>';
       if(s.statut==="attente")h+='<button class="rm" data-a="s-no" data-id="'+esc(s.id)+'" aria-label="Refuser '+esc(s.nom)+'" title="Refuser">✕</button>';
@@ -1939,7 +1940,9 @@ function signupList(q){
 const DISPO=["oui","peut","non"],DISPO_SYM={oui:"✓",peut:"?",non:"✗"},DISPO_LBL={oui:"Disponible",peut:"Peut-être",non:"Pas disponible"};
 function todayIso(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 const PLAN_MAX=2;
-function planMine(){if(!user)return [];const t=todayIso();return planifs.filter(p=>p.par&&p.par.uid===user.uid&&!p.dm&&p.date>=t);}
+// Créneaux réservés à venir par un personnage (le personnage = celui que le joueur a inscrit à la quête du créneau)
+function planMine(qid){if(!user)return [];const t=todayIso(),me=signupsFor(qid||"").find(x=>x.uid===user.uid),av=me&&me.aventurier;
+  return planifs.filter(p=>{if(!p.par||p.par.uid!==user.uid||p.dm||p.date<t)return false;if(!av)return true;const sg=signupsFor(p.quete).find(x=>x.uid===user.uid);return !sg||!sg.aventurier||sg.aventurier===av;});}
 function planDates(qid){const t=todayIso();return planifs.filter(p=>p.quete===qid&&p.date>=t).sort((a,b)=>(a.date+(a.heure||"")).localeCompare(b.date+(b.heure||"")));}
 function fmtPlan(p){const d=new Date(p.date+"T12:00:00");return d.toLocaleDateString("fr-CA",{weekday:"short",day:"numeric",month:"short"})+(p.heure?", "+p.heure:"");}
 function planRows(q){const seen={};return signupsFor(q.id).filter(s=>s.statut!=="refusee"&&s.uid&&s.uid.indexOf("dm-")!==0&&!seen[s.uid]&&(seen[s.uid]=1));}
@@ -1968,7 +1971,7 @@ function planModal(q){
     h+=rows.slice().sort((x,y)=>(y.uid===me)-(x.uid===me)).map(r=>'<tr'+(r.uid===me?' class="merow"':'')+'><th scope="row">'+esc(r.nom)+(r.uid===me?' <em>(toi)</em>':'')+'</th>'+ds.map(p=>cell(p,r.uid,false)).join("")+'</tr>').join("");
     h+='<tr class="tot"><th scope="row">Total</th>'+ds.map(p=>{const y=rows.filter(r=>(p.dispo||{})[r.uid]==="oui").length,m=rows.filter(r=>(p.dispo||{})[r.uid]==="peut").length;return '<td>'+y+' ✓'+(m?' · '+m+' ?':'')+'</td>';}).join("")+'</tr></tbody></table></div>';
   }
-  if(open&&ds.length<6&&!ui.dm){const L=[],okDeb=!!q.debutants&&myDebFor(q);calFree().forEach(k=>calSlots(k).forEach(x=>{const ht=calHtxt(x.h),db=isDebSlot(k,x.h);if(db&&!okDeb)return;if(!ds.some(p=>p.date===k&&(p.heure||"")===ht)&&!calTaken(k,x.h,q.id))L.push({k,h:ht,raw:x.h,db});}));h+=L.length?'<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date (disponibilités du DM)<select id="pl-date" required data-plh="1"><option value="">Choisir…</option>'+L.map(x=>'<option value="'+x.k+'|'+esc(x.raw||"")+'">'+esc(fmtPlan({date:x.k}))+(x.h?' · '+esc(x.h):'')+(x.db?' · 🌱 débutants':'')+'</option>').join("")+'</select></label><button class="btn" type="submit">Proposer</button><span class="desc">Le créneau choisi est réservé pour cette quête : les autres groupes ne pourront plus le prendre. '+(ui.dm||isAdmin?'':'Tu peux réserver '+PLAN_MAX+' créneaux à venir à la fois ('+planMine().length+' utilisé'+(planMine().length>1?'s':'')+').')+'</span></form>':'<p class="hint">📅 Le DM n\'a pas encore indiqué d\'autres disponibilités. Les dates qu\'il ouvre dans son calendrier apparaîtront ici.</p>';}
+  if(open&&ds.length<6&&!ui.dm){const L=[],okDeb=!!q.debutants&&myDebFor(q);calFree().forEach(k=>calSlots(k).forEach(x=>{const ht=calHtxt(x.h),db=isDebSlot(k,x.h);if(db&&!okDeb)return;if(!ds.some(p=>p.date===k&&(p.heure||"")===ht)&&!calTaken(k,x.h,q.id))L.push({k,h:ht,raw:x.h,db});}));h+=L.length?'<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date (disponibilités du DM)<select id="pl-date" required data-plh="1"><option value="">Choisir…</option>'+L.map(x=>'<option value="'+x.k+'|'+esc(x.raw||"")+'">'+esc(fmtPlan({date:x.k}))+(x.h?' · '+esc(x.h):'')+(x.db?' · 🌱 débutants':'')+'</option>').join("")+'</select></label><button class="btn" type="submit">Proposer</button><span class="desc">Le créneau choisi est réservé pour cette quête : les autres groupes ne pourront plus le prendre. '+(ui.dm||isAdmin?'':'Ton personnage peut réserver '+PLAN_MAX+' créneaux à venir à la fois ('+planMine(q.id).length+' utilisé'+(planMine(q.id).length>1?'s':'')+').')+'</span></form>':'<p class="hint">📅 Le DM n\'a pas encore indiqué d\'autres disponibilités. Les dates qu\'il ouvre dans son calendrier apparaîtront ici.</p>';}
   else if(open&&ds.length<6)h+='<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date<input id="pl-date" type="date" required min="'+todayIso()+'"></label><label for="pl-heure">Heure (facultatif)<input id="pl-heure" maxlength="30" placeholder="ex. 19 h"></label><button class="btn" type="submit">Proposer</button></form>';
   else if(!open)h+='<p class="hint">'+(user&&!user.isAnonymous?'Inscris-toi à la quête pour proposer des dates et répondre.':'Connecte-toi et inscris-toi à la quête pour participer.')+'</p>';
   return h+'<div class="actions"><button class="btn ghost" type="button" data-a="plan-close">Fermer</button></div></div></div>';
@@ -2223,7 +2226,15 @@ function gPlaque(a){const r=grank(a);return '<div class="gplaque gm-'+r+'" role=
 // Inscription : rang de la quête ≤ rang du personnage + 1, sinon il faut un chaperon inscrit qui a au moins le rang de la quête.
 // Fourchette de niveau recommandée d'une quête (« 1–2 », « 3-5 », « 8+ », « 1 ») ; null si inconnue (« ? », rumeur)
 function questLvRange(q){const t=String((q&&q.niveau)||"").replace(/\s/g,"");let m=t.match(/^(\d{1,2})[–—-](\d{1,2})$/);if(m)return [+m[1],+m[2]];m=t.match(/^(\d{1,2})\+$/);if(m)return [+m[1],20];m=t.match(/^(\d{1,2})$/);if(m)return [+m[1],+m[1]];return null;}
+// Inscriptions actives d'un personnage : demandes non refusées sur des quêtes ouvertes ou en cours (on la récupère quand la quête est jouée)
+const INSCR_MAX=3,LV_TOL=1;
+// (les quêtes personnelles, « qp-… », ne comptent pas)
+function activeSignups(avId,exceptQ){return inscriptions.filter(s=>s.aventurier===avId&&s.statut!=="refusee"&&s.quete!==exceptQ&&String(s.quete).indexOf("qp-")!==0&&(()=>{const q=questById(s.quete);return q&&(q.statut==="ouverte"||q.statut==="encours");})());}
+// Niveau d'un inscrit par rapport à la quête : "ok", "plus1" (a dépassé d'un niveau : toléré, avec avertissement), "hors" (plus d'un niveau au-dessus)
+function lvlState(a,q){const R=questLvRange(q),lv=a&&charLevel(a);if(!R||!lv||lv<=R[1])return "ok";return lv<=R[1]+LV_TOL?"plus1":"hors";}
+function lvlWarn(a,q){const st=lvlState(a,q);if(st==="ok")return "";const lv=charLevel(a);return ' <span class="lvwarn '+st+'" title="'+(st==="plus1"?'A dépassé le niveau recommandé (toléré)':'Plus d\'un niveau au-dessus : devrait laisser sa place')+'">⚠ niv. '+lv+(st==="plus1"?' (au-dessus de la recommandation)':' (hors niveau)')+'</span>';}
 function joinCheck(a,q){if(q.debutants&&a.statutJ!=="debutant")return {ok:false,why:"Quête « Débutants » : réservée aux joueurs qui débutent à D&D."};
+  if(activeSignups(a.id,q.id).length>=INSCR_MAX)return {ok:false,why:a.nom+" a déjà "+INSCR_MAX+" inscriptions actives. Une place se libère quand une de ces quêtes est jouée, ou en se désinscrivant."};
   // pour s'inscrire, le personnage doit être dans la fourchette de niveau recommandée (le DM peut toujours ajouter quelqu'un lui-même)
   {const R=questLvRange(q),lv=charLevel(a);if(R&&lv){if(lv>R[1])return {ok:false,why:"Malheureusement, ton personnage est trop qualifié pour cette quête (niveau "+lv+" ; quête niveau "+q.niveau+"). Laisse la place aux plus jeunes aventuriers !"};
     if(lv<R[0])return {ok:false,why:"Ton personnage manque encore d'expérience pour cette quête (niveau "+lv+" ; quête niveau "+q.niveau+")."};}}const qi=gIdx(q.rang);if(qi<0)return {ok:true};const ci=gIdx(grank(a));if(qi<=ci+1)return {ok:true};
@@ -3754,7 +3765,7 @@ function render(){
     if(gq){const list=signupsFor(gq.id).filter(x=>x.statut!=="refusee"),pb=planBest(gq);
       h+='<div class="modal-bg" data-a="group-cancel"><form class="modal wide" id="groupform" role="dialog" aria-modal="true" aria-labelledby="gp-t"><h2 id="gp-t">Confirmer le groupe : « '+esc(gq.titre)+' »</h2>'+
         '<p>Coche les aventuriers qui partent. La quête passe « En cours » et les autres demandes sont marquées « non retenue ».</p>'+
-        '<fieldset class="pick"><legend>Le groupe</legend>'+list.map((x,i)=>'<label class="pickrow" for="g-'+i+'"><input type="checkbox" id="g-'+i+'" data-sid="'+esc(x.id)+'"'+(pb&&(pb.dispo||{})[x.uid]==="non"?'':' checked')+'><span><strong>'+esc(x.nom)+'</strong>'+(x.statut==="attente"?' <em>(en attente)</em>':'')+'</span></label>').join("")+'</fieldset>'+
+        '<fieldset class="pick"><legend>Le groupe</legend>'+list.map((x,i)=>'<label class="pickrow" for="g-'+i+'"><input type="checkbox" id="g-'+i+'" data-sid="'+esc(x.id)+'"'+(pb&&(pb.dispo||{})[x.uid]==="non"?'':' checked')+'><span><strong>'+esc(x.nom)+'</strong>'+(x.statut==="attente"?' <em>(en attente)</em>':'')+(()=>{const xa=x.aventurier&&aventuriers.find(a=>a.id===x.aventurier);return xa?lvlWarn(xa,gq):"";})()+'</span></label>').join("")+'</fieldset>'+
         '<label for="g-date">Date de la session<input id="g-date" maxlength="80" placeholder="ex. samedi 22 novembre, 19 h" value="'+esc(gq.date||(pb?fmtPlan(pb):""))+'"></label>'+(pb?'<p class="hint">Date et groupe pré-remplis selon la planification. Ceux qui ne sont pas libres ce jour-là sont décochés.</p>':'')+
         '<div class="actions"><button class="btn" type="submit">Confirmer et lancer la quête</button><button class="btn ghost" type="button" data-a="group-cancel">Annuler</button></div></form></div>';}}
   if(ui.plan){const pq=questById(ui.plan);if(pq)h+=planModal(pq);}
@@ -14650,7 +14661,7 @@ document.addEventListener("submit",async e=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<todayIso())return;
     if(!ui.dm&&!calDM[date]){save={state:"error",msg:"Choisis une date où le DM est disponible."};render();return;}
     // un joueur réserve au plus 2 créneaux à venir à la fois ; il les récupère quand leur date est passée
-    if(!ui.dm&&!isAdmin&&planMine().length>=PLAN_MAX){save={state:"error",msg:"Tu as déjà "+PLAN_MAX+" créneaux réservés à venir. Tu pourras en réserver un autre quand l'un d'eux sera passé."};render();return;}
+    if(!ui.dm&&!isAdmin&&planMine(q.id).length>=PLAN_MAX){save={state:"error",msg:"Ton personnage a déjà "+PLAN_MAX+" créneaux réservés à venir. Il pourra en réserver un autre quand l'un d'eux sera passé."};render();return;}
     if(!ui.dm){const tk=calTaken(date,slot[1]||"",q.id);if(tk){const oq=questById(tk.quete);save={state:"error",msg:"Ce créneau vient d'être réservé"+(oq?" pour « "+oq.titre+" »":"")+". Choisis-en un autre."};render();return;}}
     if(planDates(q.id).some(p=>p.date===date&&(p.heure||"")===heure)){save={state:"error",msg:"Cette date est déjà proposée."};render();return;}
     const by={uid:user.uid,nom:String(ui.dm?"Le DM":((signupsFor(q.id).find(x=>x.uid===user.uid)||{}).nom||user.displayName||"Aventurier")).slice(0,60)};
