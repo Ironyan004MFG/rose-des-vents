@@ -11026,7 +11026,7 @@ const EC_ROCS=["roc1","roc_pointe","roc_long","roc_mousse","roc_mousse2","trois_
 /* objet de plan remplacé par un objet peint (true = dessiné) */
 function ecPropSpr(x,p,s,TT){if(!ecTx("rochers"))return false;const X=p.x,Y=p.y,h=gHash(Math.floor(X*7),Math.floor(Y*5),880);
   if(p.k&&EC_RC[p.k]&&(p.t==="camptent"||p.t==="tente"))return ecRoc(x,p.k,X+(p.hz?(p.w||3)/2:(p.h||2)/2),Y+(p.hz?(p.h||2)/2:(p.w||3)/2),s,Math.max(p.w||3,p.h||2)*1.05,p.hz?Math.PI/2:0);
-  switch(p.t){case"hay":if(ecTx("plantes")){ecPlant(x,h<0.6?"botte_paille":h<0.85?"balle_couchee":"balle_ronde",X+0.4,Y+0.35,s,0.95,h<0.6?(Math.floor(h*10)%2?Math.PI/2:0):h*6.283);return true;}return false;
+  switch(p.t){case"hay":if(ecTx("plantes")){ecPlant(x,"botte_paille",X+0.4,Y+0.35,s,0.95,Math.floor(h*10)%2?Math.PI/2:0);/* bottes carrées seulement ; les balles rondes restent posables à la main */return true;}return false;
     case"boulder":return ecRoc(x,EC_ROCS[(p.sd!=null?Math.floor(p.sd):Math.floor(h*97))%EC_ROCS.length],X,Y,s,(p.r||0.4)*2.6,h*6.283);
     case"campfire":{ecRoc(x,"feu",X,Y,s,1.15,0,false);const f=0.85+0.15*Math.sin(TT*7+X),g2=x.createRadialGradient(X*s,Y*s,0,X*s,Y*s,1.4*s);g2.addColorStop(0,"rgba(255,170,80,"+(0.32*f)+")");g2.addColorStop(1,"rgba(255,140,60,0)");x.fillStyle=g2;x.beginPath();x.arc(X*s,Y*s,1.4*s,0,6.283);x.fill();return true;}
     case"camptent":{const w=p.w||3,hh=p.h||2;return ecRoc(x,h<0.5?"tente":"tente_ouverte",X+(p.hz?w/2:hh/2)-(p.hz?0:0),Y+(p.hz?hh/2:w/2),s,Math.max(w,hh)*1.05,p.hz?Math.PI/2:0);}
