@@ -9470,7 +9470,7 @@ const V34VEH={foin:{fe:1.15,hx:1.45,seat:[0.82,-0.91]},cariole:{fe:0.62,hx:1.2,h
   roulotte:{fe:0.95,hx:1.45,seat:[0.88,-1.12]},diligence:{fe:0.95,hx:1.45,team:2,seat:[0.82,-1.78]},carrosse:{fe:1.0,hx:1.5,team:2,seat:[0.82,-1.66],col:["#ece8e0","#c8c4bc"]}};
 // ===== Attelages vus de dessus (90°) : chevaux, chariots, cavaliers, colporteurs =====
 // Repère local : l'avant de l'attelage pointe vers +x ; 1 unité = 1 case.
-function horse90(x,s,o,TT){o=o||{};if(ecTx("animaux")&&!o.col&&!o.rider&&!o.saddle&&!o.pack&&!o.harness){const hk=["cheval_alezan","cheval_noir","cheval_alezan","cheval_gris","cheval_pie"][Math.floor((o.p||0)*7)%5];if(ecAnimSpr(x,s,hk,2.3*(o.sc||1),!!o.mv,(TT||0)*5.5+(o.p||0)*9,{front:-0.26,rear:0.22,pose:ecIdlePose(TT,(o.p||0)+0.31)}))return;}const C=o.col||V34HORSE[Math.floor((o.p||0)*7)%V34HORSE.length],c=C[0],m=C[1],K=(o.sc||1)*1.25,mv=!!o.mv,ph=(TT||0)*5.5+(o.p||0)*9;
+function horse90(x,s,o,TT){o=o||{};if(ecTx("animaux")&&!o.col&&!o.rider&&!o.saddle&&!o.pack&&!o.harness){const hk=["cheval_alezan","cheval_noir","cheval_alezan","cheval_gris","cheval_pie"][Math.floor((o.p||0)*7)%5];if(ecAnimSpr(x,s,hk,2.3*(o.sc||1),!!o.mv,(TT||0)*5.5+(o.p||0)*9,{front:-0.26,rear:0.22,...ecIdlePose(TT,(o.p||0)+0.31)}))return;}const C=o.col||V34HORSE[Math.floor((o.p||0)*7)%V34HORSE.length],c=C[0],m=C[1],K=(o.sc||1)*1.25,mv=!!o.mv,ph=(TT||0)*5.5+(o.p||0)*9;
   const E=(cx,cy,rx,ry,col,rot)=>{x.fillStyle=col;x.beginPath();x.ellipse(cx*s*K,cy*s*K,rx*s*K,ry*s*K,rot||0,0,6.283);x.fill();};
   const dk=spMix(c,-0.3),lt=spMix(c,0.22),sw=mv?Math.sin(ph):0,nod=mv?Math.sin(ph*2)*0.015:Math.sin((TT||0)*0.8+(o.p||0)*5)*0.01;
   // ombre
@@ -11646,10 +11646,14 @@ function ecAnimSpr(x,s,k,L,mv,ph,o){o=o||{};const ps=mv?null:(o.pose||(o.graze?"
   if(!hare&&mv){/* pattes vues de dessus : elles avancent et reculent le long du corps (mouvement « vertical ») et ne dépassent qu'à peine devant les épaules et derrière la croupe */const bw=({cerf:0.13,biche:0.14,vache_pie:0.17,vache_brune:0.17,taureau:0.19,ours:0.2,sanglier:0.2,renard:0.11,loup_gris:0.11,loup_noir:0.11})[k]||0.14,hw=Math.min(w*0.42,L*bw),lw=Math.max(1.5,L*0.05*s),ll=L*0.09,sw=L*0.065,fr=o.front!=null?o.front:-0.27,re=o.rear!=null?o.rear:0.3;x.lineCap="round";
     [[fr,-1,0],[fr,1,Math.PI],[re,-1,Math.PI],[re,1,0]].forEach(([yy,sd,phs])=>{const d=Math.sin(ph+phs)*sw,xl=sd*hw*0.6,yc=yy*L+d;x.strokeStyle=lc;x.lineWidth=lw;x.beginPath();x.moveTo(xl*s,(yc-ll/2)*s);x.lineTo(xl*s,(yc+ll/2)*s);x.stroke();x.fillStyle="rgba(24,18,12,.7)";x.beginPath();x.arc(xl*s,(yc+(yy<0?-ll/2:ll/2))*s,lw*0.45,0,6.283);x.fill();});}
   const bob=mv?(hare?1+0.06*Math.abs(Math.sin(ph)):1+0.012*Math.sin(ph*2)):1,sway=mv?Math.sin(ph)*0.035:0;x.rotate(sway);x.scale(1/bob*1.0+ (bob-1)*0,bob);
+  const pic=(ps2)=>{const T2={b:["animaux_b",EC_ANB],g:["animaux_g",EC_ANG],d:["animaux_d",EC_AND]}[ps2],ok=T2&&ecTx(T2[0])&&T2[1][k],im2=ok?ecTx(T2[0]):ecTx("animaux"),r2=ok?T2[1][k]:EC_AN[k],sc2=ok||gz?w*s/r2[2]:L*s/r2[3];return [im2,r2,sc2];};
+  if(!mv&&o.mix>0&&o.pose2!==ps){/* fondu enchaîné entre deux poses */const P0=pic(ps),P1=pic(o.pose2),ga=x.globalAlpha,D=(Q)=>x.drawImage(Q[0],Q[1][0],Q[1][1],Q[1][2],Q[1][3],-Q[1][2]*Q[2]/2,-Q[1][3]*Q[2]/2,Q[1][2]*Q[2],Q[1][3]*Q[2]);if(o.mix<0.5){D(P0);x.globalAlpha=ga*o.mix*2;D(P1);}else{D(P1);x.globalAlpha=ga*(1-o.mix)*2;D(P0);}x.globalAlpha=ga;x.restore();return true;}
   x.drawImage(im,r[0],r[1],r[2],r[3],-r[2]*sc/2,-r[3]*sc/2,r[2]*sc,r[3]*sc);x.restore();return true;}
 function ecAnimKey(kind,o){const p=Math.floor(((o&&o.p)||0)*7),c=String((o&&o.col)||"").toLowerCase();switch(kind){case"loup":return p%2?"loup_noir":"loup_gris";case"cerf":return"cerf";case"biche":return"biche";case"sanglier":return"sanglier";case"renard":return"renard";case"lievre":return ecSaison()==="hiver"?"lapin_blanc":"lapin_brun";case"ours":return"ours";case"taureau":return"taureau";
   case"vache":return /^#(8|9|a|7|6)/.test(c)&&c!=="#f2eee6"?"vache_brune":(p%3===2?"vache_brune":"vache_pie");}return null;}
-function ecIdlePose(TT,p){return ["b","b",null,"g","b","d","b",null][Math.floor((TT||0)*0.09+(p||0)*37)%8];}
+const EC_IDLE=["b","b",null,"g","b","d","b",null];
+/* pose au repos et fondu vers la suivante (pas de saut brusque d'une pose à l'autre) */
+function ecIdlePose(TT,p){const u=(TT||0)*0.09+(p||0)*37,i=Math.floor(u),f=u-i,a=EC_IDLE[i%8],b=EC_IDLE[(i+1)%8];return {pose:a,pose2:b,mix:a===b?0:Math.max(0,Math.min(1,(f-0.8)/0.2))};}
 const EC_ANL={loup:1.7,cerf:2.1,biche:1.75,sanglier:1.45,renard:1.35,lievre:0.55,ours:1.9,taureau:2.2,vache:2.0};
 function fauna90Dead(x,s,kind,o,TT){const F=V34FAUNA[kind]||V34FAUNA.chien,K=(F.sc||1)*1.15,u=s*K,eaten=Math.max(0,Math.min(1,o.eaten||0)),p=o.p||0,c=o.col||F.col,dk=F.dk,bl=F.belly||spMix(c,0.3),L=F.L,R=F.r*1.18,lg=Math.max(0.1,F.leg*0.85);
   const E=(cx,cy,rx,ry,col,rot)=>{x.fillStyle=col;x.beginPath();x.ellipse(cx*u,cy*u,Math.max(0.5,rx*u),Math.max(0.5,ry*u),rot||0,0,6.283);x.fill();};
@@ -11691,7 +11695,7 @@ function fauna90Dead(x,s,kind,o,TT){const F=V34FAUNA[kind]||V34FAUNA.chien,K=(F.
   const earC=F.wool?"#2a2420":dk;if(F.ears==="hare"){E(hx-hd*1.3,hy-hd*0.25,hd*0.8,hd*0.18,c,0.08);E(hx-hd*1.3,hy-hd*0.25,hd*0.6,hd*0.08,"#d8b8a8",0.08);}
   else if(F.ears==="flop")E(hx-hd*0.35,hy-hd*0.1,hd*0.35,hd*0.2,earC,0.5);else E(hx-hd*0.45,hy-hd*0.3,hd*(F.ears==="deer"?0.4:0.25),hd*0.14,F.ears==="deer"?c:earC,0.35);
   x.strokeStyle="#140c08";x.lineWidth=Math.max(1,u*0.012);x.beginPath();x.moveTo((hx+hd*0.05)*u,(hy-hd*0.12)*u);x.lineTo((hx+hd*0.25)*u,(hy-hd*0.08)*u);x.stroke();}
-function fauna90(x,s,kind,o,TT){o=o||{};if(o.dead)return fauna90Dead(x,s,kind,o,TT);{const k=ecAnimKey(kind,o);if(k&&ecTx("animaux")&&ecAnimSpr(x,s,k,EC_ANL[kind]||1.5,!!o.mv,(TT||0)*(kind==="lievre"?9:6.5)+(o.p||0)*9,{pose:o.graze?"b":ecIdlePose(TT,o.p)}))return;}const F=V34FAUNA[kind]||V34FAUNA.chien,K=(F.sc||1)*1.15*(o.sc||1),u=s*K,mv=!!o.mv,p=o.p||0,t=(TT||0),ph=t*(F.hare?9:7)+p*9,sw=mv?Math.sin(ph):0;
+function fauna90(x,s,kind,o,TT){o=o||{};if(o.dead)return fauna90Dead(x,s,kind,o,TT);{const k=ecAnimKey(kind,o);if(k&&ecTx("animaux")&&ecAnimSpr(x,s,k,EC_ANL[kind]||1.5,!!o.mv,(TT||0)*(kind==="lievre"?9:6.5)+(o.p||0)*9,(o.graze?{pose:"b"}:ecIdlePose(TT,o.p))))return;}const F=V34FAUNA[kind]||V34FAUNA.chien,K=(F.sc||1)*1.15*(o.sc||1),u=s*K,mv=!!o.mv,p=o.p||0,t=(TT||0),ph=t*(F.hare?9:7)+p*9,sw=mv?Math.sin(ph):0;
   const L=F.L,R=F.r,c=o.col||F.col,dk=F.dk,lt=spMix(c,0.2),E=(cx,cy,rx,ry,col,rot)=>{x.fillStyle=col;x.beginPath();x.ellipse(cx*u,cy*u,Math.max(0.5,rx*u),Math.max(0.5,ry*u),rot||0,0,6.283);x.fill();};
   const hop=F.hare&&mv?Math.abs(Math.sin(ph*0.5)):0,graze=!mv&&o.graze?1:0;
   // ombre
