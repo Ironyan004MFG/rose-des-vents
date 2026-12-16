@@ -10860,7 +10860,13 @@ function ecTexOver(x,tex,s,a,rot,bx){const im=EC_TEX.im[tex];if(!im)return;const
   x.save();x.globalCompositeOperation="overlay";x.globalAlpha=a;x.fillStyle=p;x.fillRect(bx[0],bx[1],bx[2],bx[3]);x.restore();}
 /* étang : eau cristalline, on devine le fond (sable, galets, herbiers), plus clair sur les berges peu profondes.
    marais : eau opaque et boueuse, ombres de troncs submergés et taches sombres, presque sans reflets. */
-function ecWaterZone(x,z,T,s,x0,y0,x1,y1,P){const bx=[x0*s-s,y0*s-s,(x1-x0+2)*s,(y1-y0+2)*s],X0=Math.floor(x0)-1,X1=Math.ceil(x1),Y0=Math.floor(y0)-1,Y1=Math.ceil(y1),sd=ecSeed(JSON.stringify(P.slice(0,4)));
+function ecWaterZone(x,z,T,s,x0,y0,x1,y1,P){ecWaterZone0(x,z,T,s,x0,y0,x1,y1,P);if(z.mix)ecWaterMix(x,z,s,x0,y0,x1,y1,P[0][0]-z.poly[0][0],P[0][1]-z.poly[0][1]);}
+/* jonction : l'eau prend peu à peu la couleur et la texture de l'eau où elle se jette (mix:[x0,y0,x1,y1,type], "~" = rivière des plans) */
+function ecWaterMix(x,z,s,x0,y0,x1,y1,dx,dy){const M=z.mix,bx=[Math.floor(x0*s-s),Math.floor(y0*s-s),Math.ceil((x1-x0+2)*s),Math.ceil((y1-y0+2)*s)];if(bx[2]<=0||bx[3]<=0)return;const T2=OVER_GR[M[4]],col=M[4]==="~"?"#2a8794":T2?T2[0]:"#2a8794";
+  const cv=document.createElement("canvas");cv.width=bx[2];cv.height=bx[3];const y=cv.getContext("2d");y.translate(-bx[0],-bx[1]);y.fillStyle=col;y.fillRect(bx[0],bx[1],bx[2],bx[3]);
+  if(M[4]==="~"){const wp=ecWaterPat(col,s,1);if(wp){y.fillStyle=wp;y.fillRect(bx[0],bx[1],bx[2],bx[3]);}}else ecTexOver(y,M[4]==="riviere"?"courant":"calme",s,M[4]==="riviere"?1:0.6,0,bx);
+  const gr=y.createLinearGradient((M[0]+dx)*s,(M[1]+dy)*s,(M[2]+dx)*s,(M[3]+dy)*s);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,1)");y.globalCompositeOperation="destination-in";y.fillStyle=gr;y.fillRect(bx[0],bx[1],bx[2],bx[3]);x.drawImage(cv,bx[0],bx[1]);}
+function ecWaterZone0(x,z,T,s,x0,y0,x1,y1,P){const bx=[x0*s-s,y0*s-s,(x1-x0+2)*s,(y1-y0+2)*s],X0=Math.floor(x0)-1,X1=Math.ceil(x1),Y0=Math.floor(y0)-1,Y1=Math.ceil(y1),sd=ecSeed(JSON.stringify(P.slice(0,4)));
   if(z.t==="etang"){x.fillStyle="#7d7658";x.fillRect(...bx);
     for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){for(let k=0;k<4;k++){const h=gHash(X,Y,k+200);x.fillStyle=h<0.4?"rgba(60,52,36,.5)":h<0.75?"rgba(175,165,128,.5)":"rgba(50,82,40,.45)";x.beginPath();x.ellipse((X+gHash(X,Y,k+210))*s,(Y+gHash(X,Y,k+220))*s,s*(0.05+gHash(X,Y,k+230)*(h>=0.75?0.25:0.09)),s*(0.04+gHash(X,Y,k+240)*0.06),gHash(X,Y,k+250)*3,0,6.283);x.fill();}}
     x.fillStyle="rgba(40,92,90,.56)";x.fillRect(...bx);
