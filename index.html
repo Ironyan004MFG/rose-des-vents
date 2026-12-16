@@ -1734,6 +1734,7 @@ function listen(){
 function listenPrivate(on){
   privUnsubs.forEach(f=>{try{f();}catch(e){}});privUnsubs=[];pointsMap={};notoMap={};meritMap={};remisesMap={};niveauVuMap={};relations=[];faveurs=[];journal=[];priv=null;compAll=[];notesDm=[];evols=[];monde=null;evoPriv=null;dossiers={};factions=[];parties=[];modules=[];butins=[];crieur=null;pnjs=[];objets=[];monstres=[];rencontres=[];scenarios={};vitrine=null;vitUi();
   if(!on)return;
+  setTimeout(planCleanup,6000);
   getDoc(doc(db,"config","version")).then(sn=>{const v=sn.exists()?String(sn.data().v||""):"";if(!v||v<APP_V)return setDoc(doc(db,"config","version"),{v:APP_V,ms:Date.now()});if(v>APP_V)verBanner();}).catch(()=>{});
   const err=e=>console.error(e);
   privUnsubs.push(onSnap(collection(db,"points"),snap=>{const m={};const nm={};const mm={},rm={},nv={};snap.docs.forEach(d=>{m[d.id]=(d.data().parRegion)||{};nm[d.id]=(d.data().notoriete)||{};if(typeof d.data().merite==="number")mm[d.id]=d.data().merite;if(typeof d.data().remises==="number")rm[d.id]=d.data().remises;if(typeof d.data().niveauVu==="number")nv[d.id]=d.data().niveauVu;});pointsMap=m;notoMap=nm;meritMap=mm;remisesMap=rm;niveauVuMap=nv;render();},err));
@@ -1939,10 +1940,12 @@ function signupList(q){
 /* ---------- planification (outil facultatif) ---------- */
 const DISPO=["oui","peut","non"],DISPO_SYM={oui:"✓",peut:"?",non:"✗"},DISPO_LBL={oui:"Disponible",peut:"Peut-être",non:"Pas disponible"};
 function todayIso(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-const PLAN_MAX=2;
+const PLAN_MAX=1;
 // Créneaux réservés à venir par un personnage (le personnage = celui que le joueur a inscrit à la quête du créneau)
 function planMine(qid){if(!user)return [];const t=todayIso(),me=signupsFor(qid||"").find(x=>x.uid===user.uid),av=me&&me.aventurier;
   return planifs.filter(p=>{if(!p.par||p.par.uid!==user.uid||p.dm||p.date<t)return false;if(!av)return true;const sg=signupsFor(p.quete).find(x=>x.uid===user.uid);return !sg||!sg.aventurier||sg.aventurier===av;});}
+// Quand une quête est terminée (ou archivée), ses réservations de date sont retirées
+function planCleanup(){if(!isAdmin)return;planifs.forEach(p=>{const q=questById(p.quete);if(q&&(q.statut==="terminee"||q.statut==="archivee"))deleteDoc(doc(db,"planif",p.id)).catch(e=>console.error(e));});}
 function planDates(qid){const t=todayIso();return planifs.filter(p=>p.quete===qid&&p.date>=t).sort((a,b)=>(a.date+(a.heure||"")).localeCompare(b.date+(b.heure||"")));}
 function fmtPlan(p){const d=new Date(p.date+"T12:00:00");return d.toLocaleDateString("fr-CA",{weekday:"short",day:"numeric",month:"short"})+(p.heure?", "+p.heure:"");}
 function planRows(q){const seen={};return signupsFor(q.id).filter(s=>s.statut!=="refusee"&&s.uid&&s.uid.indexOf("dm-")!==0&&!seen[s.uid]&&(seen[s.uid]=1));}
@@ -1954,7 +1957,7 @@ function planLine(q){
   const best=planBest(q),rows=planRows(q);
   const yes=best?rows.filter(r=>(best.dispo||{})[r.uid]==="oui").length:0;
   return '<p class="planline"><button class="mini plan" data-a="plan" data-id="'+esc(q.id)+'">📅 Planification</button>'+
-    (best?'<span>Meilleure date : <strong>'+esc(fmtPlan(best))+'</strong>'+pmodeTag(best)+' ('+yes+'/'+rows.length+')</span>':ds.length?'<span>'+ds.length+' date'+(ds.length>1?'s':'')+' proposée'+(ds.length>1?'s':'')+'</span>':'<span class="muted">Facultatif : proposez des dates</span>')+'</p>';
+    (ds.length?'<span>Date réservée : <strong>'+esc(fmtPlan(ds[0]))+'</strong>'+pmodeTag(ds[0])+(ds[0].par&&ds[0].par.nom?' (par '+esc(ds[0].par.nom)+')':'')+(ds.length>1?' <em>+'+(ds.length-1)+' autre'+(ds.length>2?'s':'')+'</em>':'')+'</span>':'<span class="muted">Aucune date : un inscrit peut en réserver une</span>')+'</p>';
 }
 function planModal(q){
   const ds=planDates(q.id),rows=planRows(q),best=planBest(q),me=user&&user.uid,open=canPlan(q);
@@ -1962,8 +1965,8 @@ function planModal(q){
     const sym=v?DISPO_SYM[v]:"·",lbl=v?DISPO_LBL[v]:"Pas de réponse";
     return '<td class="pc '+(v?'v-'+v:'v-none')+'">'+(mine?'<button class="pbtn" data-a="plan-set" data-id="'+esc(p.id)+'" data-dm="'+(isDm?1:0)+'" aria-label="'+esc(fmtPlan(p))+' : '+lbl+'. Changer" title="'+lbl+'">'+sym+'</button>':'<span title="'+lbl+'" aria-label="'+lbl+'">'+sym+'</span>')+'</td>';};
   let h='<div class="modal-bg" data-a="plan-close"><div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="pl-t"><h2 id="pl-t">Planification : « '+esc(q.titre)+' »</h2>'+
-    '<p class="desc">Outil facultatif. Proposez des dates, puis chacun touche ses cases : ✓ disponible, ? peut-être, ✗ pas disponible. Vous pouvez aussi vous organiser sur Facebook.</p>';
-  if(!ds.length)h+='<p class="empty">Aucune date proposée pour l\'instant.</p>';
+    '<p class="desc">Une seule date par quête : le premier inscrit qui réserve choisit le créneau, parmi les disponibilités du DM. Les autres indiquent s\'ils viennent : ✓ disponible, ? peut-être, ✗ pas disponible. Pour changer de date, celui qui a réservé (ou le DM) retire la réservation.</p>';
+  if(!ds.length)h+='<p class="empty">Aucune date réservée pour l\'instant.</p>';
   else{
     h+='<div class="tablewrap"><table class="plantable"><thead><tr><th scope="col">Aventurier</th>'+ds.map(p=>{const del=open&&(ui.dm||(p.par&&p.par.uid===me));
       return '<th scope="col" class="'+(best&&best.id===p.id?'best':'')+(p.dm==="non"?' dmno':'')+'">'+esc(fmtPlan(p))+(best&&best.id===p.id?'<span class="tag">Meilleure</span>':'')+(p.dm==="non"?'<span class="tag">DM pas libre</span>':'')+(del?'<button class="rm" data-a="plan-del" data-id="'+esc(p.id)+'" aria-label="Retirer la date '+esc(fmtPlan(p))+'" title="Retirer cette date">✕</button>':'')+'</th>';}).join("")+'</tr></thead><tbody>';
@@ -1971,8 +1974,8 @@ function planModal(q){
     h+=rows.slice().sort((x,y)=>(y.uid===me)-(x.uid===me)).map(r=>'<tr'+(r.uid===me?' class="merow"':'')+'><th scope="row">'+esc(r.nom)+(r.uid===me?' <em>(toi)</em>':'')+'</th>'+ds.map(p=>cell(p,r.uid,false)).join("")+'</tr>').join("");
     h+='<tr class="tot"><th scope="row">Total</th>'+ds.map(p=>{const y=rows.filter(r=>(p.dispo||{})[r.uid]==="oui").length,m=rows.filter(r=>(p.dispo||{})[r.uid]==="peut").length;return '<td>'+y+' ✓'+(m?' · '+m+' ?':'')+'</td>';}).join("")+'</tr></tbody></table></div>';
   }
-  if(open&&ds.length<6&&!ui.dm){const L=[],okDeb=!!q.debutants&&myDebFor(q);calFree().forEach(k=>calSlots(k).forEach(x=>{const ht=calHtxt(x.h),db=isDebSlot(k,x.h);if(db&&!okDeb)return;if(!ds.some(p=>p.date===k&&(p.heure||"")===ht)&&!calTaken(k,x.h,q.id))L.push({k,h:ht,raw:x.h,db});}));h+=L.length?'<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date (disponibilités du DM)<select id="pl-date" required data-plh="1"><option value="">Choisir…</option>'+L.map(x=>'<option value="'+x.k+'|'+esc(x.raw||"")+'">'+esc(fmtPlan({date:x.k}))+(x.h?' · '+esc(x.h):'')+(x.db?' · 🌱 débutants':'')+'</option>').join("")+'</select></label><button class="btn" type="submit">Proposer</button><span class="desc">Le créneau choisi est réservé pour cette quête : les autres groupes ne pourront plus le prendre. '+(ui.dm||isAdmin?'':'Ton personnage peut réserver '+PLAN_MAX+' créneaux à venir à la fois ('+planMine(q.id).length+' utilisé'+(planMine(q.id).length>1?'s':'')+').')+'</span></form>':'<p class="hint">📅 Le DM n\'a pas encore indiqué d\'autres disponibilités. Les dates qu\'il ouvre dans son calendrier apparaîtront ici.</p>';}
-  else if(open&&ds.length<6)h+='<form class="inline planadd" id="planform"><label for="pl-date">Proposer une date<input id="pl-date" type="date" required min="'+todayIso()+'"></label><label for="pl-heure">Heure (facultatif)<input id="pl-heure" maxlength="30" placeholder="ex. 19 h"></label><button class="btn" type="submit">Proposer</button></form>';
+  if(open&&!ds.length&&!ui.dm){const L=[],okDeb=!!q.debutants&&myDebFor(q);calFree().forEach(k=>calSlots(k).forEach(x=>{const ht=calHtxt(x.h),db=isDebSlot(k,x.h);if(db&&!okDeb)return;if(!ds.some(p=>p.date===k&&(p.heure||"")===ht)&&!calTaken(k,x.h,q.id))L.push({k,h:ht,raw:x.h,db});}));h+=L.length?'<form class="inline planadd" id="planform"><label for="pl-date">Réserver la date (disponibilités du DM)<select id="pl-date" required data-plh="1"><option value="">Choisir…</option>'+L.map(x=>'<option value="'+x.k+'|'+esc(x.raw||"")+'">'+esc(fmtPlan({date:x.k}))+(x.h?' · '+esc(x.h):'')+(x.db?' · 🌱 débutants':'')+'</option>').join("")+'</select></label><button class="btn" type="submit">Proposer</button><span class="desc">Le créneau choisi est réservé pour cette quête : les autres groupes ne pourront plus le prendre. '+(ui.dm||isAdmin?'':(planMine(q.id).length?'Ton personnage a déjà une date réservée à venir : retire-la pour réserver celle-ci.':'Ton personnage peut réserver une date à la fois.'))+'</span></form>':'<p class="hint">📅 Le DM n\'a pas encore indiqué d\'autres disponibilités. Les dates qu\'il ouvre dans son calendrier apparaîtront ici.</p>';}
+  else if(open&&!ds.length)h+='<form class="inline planadd" id="planform"><label for="pl-date">Réserver une date<input id="pl-date" type="date" required min="'+todayIso()+'"></label><label for="pl-heure">Heure (facultatif)<input id="pl-heure" maxlength="30" placeholder="ex. 19 h"></label><button class="btn" type="submit">Proposer</button></form>';
   else if(!open)h+='<p class="hint">'+(user&&!user.isAnonymous?'Inscris-toi à la quête pour proposer des dates et répondre.':'Connecte-toi et inscris-toi à la quête pour participer.')+'</p>';
   return h+'<div class="actions"><button class="btn ghost" type="button" data-a="plan-close">Fermer</button></div></div></div>';
 }
@@ -14575,6 +14578,7 @@ document.addEventListener("submit",async e=>{
     await run("Fin de quête",async()=>{
       const bt=writeBatch(db);
       bt.set(doc(db,"quetes",q.id),{statut:"terminee",rapport,majLe:serverTimestamp()},{merge:true});
+      planifs.filter(p=>p.quete===q.id).forEach(p=>bt.delete(doc(db,"planif",p.id)));
       if(C.notesDM!=null&&C.notesDM!==ptNotesDM(q))bt.set(doc(db,"parties",q.id),{notesDM:C.notesDM},{merge:true});
       if(C.writer)bt.set(doc(db,"quetes",q.id),{redacteur:C.writer},{merge:true});
       setTimeout(()=>ptRestAll([...new Set(C.parts.map(x=>x.aventurier).filter(Boolean))]),0);
@@ -14660,8 +14664,9 @@ document.addEventListener("submit",async e=>{
     const q=questById(ui.plan);if(!q)return;const pv=v("pl-date"),slot=!ui.dm?pv.split("|"):null,date=slot?slot[0]:pv,heure=slot?calHtxt(slot[1]||""):v("pl-heure").slice(0,30);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<todayIso())return;
     if(!ui.dm&&!calDM[date]){save={state:"error",msg:"Choisis une date où le DM est disponible."};render();return;}
-    // un joueur réserve au plus 2 créneaux à venir à la fois ; il les récupère quand leur date est passée
-    if(!ui.dm&&!isAdmin&&planMine(q.id).length>=PLAN_MAX){save={state:"error",msg:"Ton personnage a déjà "+PLAN_MAX+" créneaux réservés à venir. Il pourra en réserver un autre quand l'un d'eux sera passé."};render();return;}
+    // une seule date par quête ; un personnage réserve une date à la fois et la récupère quand elle est passée
+    if(planDates(q.id).length){save={state:"error",msg:"Cette quête a déjà une date réservée."};render();return;}
+    if(!ui.dm&&!isAdmin&&planMine(q.id).length>=PLAN_MAX){save={state:"error",msg:"Ton personnage a déjà une date réservée à venir ("+(()=>{const p=planMine(q.id)[0],pq=p&&questById(p.quete);return (pq?pq.titre+", ":"")+(p?fmtPlan(p):"");})()+"). Il pourra en réserver une autre quand elle sera passée, ou en retirant celle-là."};render();return;}
     if(!ui.dm){const tk=calTaken(date,slot[1]||"",q.id);if(tk){const oq=questById(tk.quete);save={state:"error",msg:"Ce créneau vient d'être réservé"+(oq?" pour « "+oq.titre+" »":"")+". Choisis-en un autre."};render();return;}}
     if(planDates(q.id).some(p=>p.date===date&&(p.heure||"")===heure)){save={state:"error",msg:"Cette date est déjà proposée."};render();return;}
     const by={uid:user.uid,nom:String(ui.dm?"Le DM":((signupsFor(q.id).find(x=>x.uid===user.uid)||{}).nom||user.displayName||"Aventurier")).slice(0,60)};
