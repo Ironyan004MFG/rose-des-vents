@@ -7303,7 +7303,7 @@ function ecCounterSpr(x,o,s){const id=["waterdeep","luskan","baldurs-gate","dagg
     for(let i=1;i<n;i++){const bx=-L/2+sw*i;x.fillStyle="#3a2414";x.fillRect((bx-0.035)*s,(y0+0.02)*s,0.07*s,(D*0.62)*s);x.fillStyle="rgba(255,225,170,.35)";x.fillRect((bx-0.035)*s,(y0+0.02)*s,0.02*s,(D*0.62)*s);}});return true;}
 /* meuble en segments d'une case (bibliothèque d'archive « ar », plan de travail « tr ») : bout gauche, milieux (1 spécial pour 2 neutres), bout droit ; une case seule = pièce simple */
 function ecGridRun(x,pre,L,s){const n=Math.max(1,Math.round(L)),w=L/n,im=ecTx("grille");if(!im)return false;const NEU=[pre+"03",pre+"10",pre+"11",pre+"12",pre+"13"],SPE=[pre+"20",pre+"21",pre+"22",pre+"23"];let ni=0,si=0;
-  for(let i=0;i<n;i++){const key=n===1?pre+"00":i===0?pre+"01":i===n-1?pre+"02":(i%3===2?SPE[(si++)%SPE.length]:NEU[(ni++ + n)%NEU.length]),r=EC_GRL[key];x.drawImage(im,r[0],r[1],r[2],r[3],(-L/2+w*i)*s,-0.5*s,w*s+0.5,s);}return true;}
+  for(let i=0;i<n;i++){const fill=pre==="tr"/* plans de travail : objets jusqu'aux bouts (les bouts de la planche sont vides) */,mid=()=>i%3===1?NEU[(ni++ + n)%NEU.length]:SPE[(si++ + n)%SPE.length]/* 2 spéciaux pour 1 neutre */,key=fill?mid():n===1?pre+"00":i===0?pre+"01":i===n-1?pre+"02":mid(),r=EC_GRL[key];x.drawImage(im,r[0],r[1],r[2],r[3],(-L/2+w*i)*s,-0.5*s,w*s+0.5,s);}return true;}
 function gFurnB(x,o,s){const k=o.k;
   if(k==="C"&&TOP90&&ecTx("comptoirs")&&ecCounterSpr(x,o,s))return;
   if(TOP90&&ecTx("meubles")){/* meubles peints (planches mobilier et pupitres) */const FS={H:["meubles",EC_MB,"cheminee",0.95],S:["meubles",EC_MB,"poele",0.85]}[k];
