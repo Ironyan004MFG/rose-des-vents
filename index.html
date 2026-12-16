@@ -11342,6 +11342,15 @@ function ecStatic(c,s){const g=ecGeo(c),cv=document.createElement("canvas");cv.w
     const base=g.V==="foret"?GR[1]:g.V==="collines"?GR[2]:GR[0],hv=SA==="hiver",dirt=hv?["#c4b8a6","#ddd4c6","#a89a86"]:["#c29a5e","#dcbb80","#a07a48"];
     const edge=(side,wd,k)=>{const P=[];for(let i=0;i<=N;i++){const u=i/N,q=ecAt(RP,u),h=wd/2*(1+0.13*wob(u,k));P.push([(q[0]-Math.sin(q[2])*h*side)*s,(q[1]+Math.cos(q[2])*h*side)*s,q[2]]);}return P;};
     const path=P=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));},shape=(wd)=>{const A=edge(1,wd,0),B=edge(-1,wd,1).reverse();path(A.concat(B));x.closePath();};
+    if(ecTx("terre")){/* chemin de terre texturé : bord qui se fond dans l'herbe (pas de frange en triangles), terre plus sombre et tassée au milieu, cailloux */
+      const W1=Math.ceil(g.W*s),H1=Math.ceil(g.H*s),P2=(wd,k0,k1)=>{const A=edge(1,wd,k0),B=edge(-1,wd,k1).reverse(),p=new Path2D();A.concat(B).forEach((q,i)=>i?p.lineTo(q[0],q[1]):p.moveTo(q[0],q[1]));p.closePath();return p;};
+      const t=document.createElement("canvas");t.width=W1;t.height=H1;const y=t.getContext("2d");y.fillStyle=dirt[0];y.fillRect(0,0,W1,H1);ecTexOver(y,"terre",s,1,0,[0,0,W1,H1],5);ecTexOver(y,"terre",s,0.5,0,[0,0,W1,H1],5);
+      y.save();y.filter="blur("+Math.max(1,Math.round(s*0.5))+"px)";y.fillStyle=hv?"rgba(120,110,95,.25)":"rgba(110,78,40,.28)";y.fill(P2(W0*0.45,2,3));y.restore();
+      for(let i=0;i<RP.len*2.5;i++){const q=ecAt(RP,R2()),o=(R2()-0.5)*W0*0.8,px=(q[0]-Math.sin(q[2])*o)*s,py=(q[1]+Math.cos(q[2])*o)*s,r=s*(0.025+R2()*0.05);y.fillStyle="rgba(60,40,20,.35)";y.beginPath();y.arc(px+r*0.4,py+r*0.4,r,0,6.283);y.fill();y.fillStyle=["#b8a888","#9a8a6e","#cfc2a4"][Math.floor(R2()*3)];y.beginPath();y.arc(px,py,r,0,6.283);y.fill();}
+      const m=document.createElement("canvas");m.width=W1;m.height=H1;const mm=m.getContext("2d");mm.filter="blur("+Math.max(1,Math.round(s*0.28))+"px)";mm.fillStyle="#000";mm.fill(P2(W0*0.96,0,1));
+      y.globalCompositeOperation="destination-in";y.drawImage(m,0,0);
+      x.save();x.filter="blur("+Math.max(1,Math.round(s*0.5))+"px)";x.fillStyle="rgba(60,45,20,.18)";x.fill(P2(W0+0.5,0,1));x.restore();x.drawImage(t,0,0);}
+    else{
     x.fillStyle="rgba(50,70,25,.55)";shape(W0+0.25);x.fill();x.fillStyle=dirt[0];shape(W0);x.fill();
     x.save();shape(W0);x.clip();
     // stries : longs coups de pinceau qui suivent le chemin
@@ -11355,7 +11364,7 @@ function ecStatic(c,s){const g=ecGeo(c),cv=document.createElement("canvas");cv.w
     [1,-1].forEach(side=>{const P=edge(side,W0,side>0?0:1),gc=hv?["#e4e9ec","#cfd6da"]:[spMix(base,0.08),spMix(base,-0.05)];for(let i=0;i<P.length-1;i++){const [px,py,a]=P[i],nx=Math.sin(a)*side,ny=-Math.cos(a)*side,tx=Math.cos(a),ty=Math.sin(a);
       for(let k=0;k<2;k++){const f=R2(),bx=px+tx*f*s*0.25,by=py+ty*f*s*0.25,L=s*(0.12+R2()*0.32),w=s*(0.07+R2()*0.08),lean=(R2()-0.5)*0.6,ex=bx+(nx+tx*lean)*L,ey=by+(ny+ty*lean)*L;
         x.fillStyle="rgba(40,60,20,.6)";x.beginPath();x.moveTo(bx-tx*w-nx*s*0.05,by-ty*w-ny*s*0.05);x.lineTo(ex+nx*s*0.05,ey+ny*s*0.05);x.lineTo(bx+tx*w-nx*s*0.05,by+ty*w-ny*s*0.05);x.fill();
-        x.fillStyle=gc[k];x.beginPath();x.moveTo(bx-tx*w-nx*s*0.1,by-ty*w-ny*s*0.1);x.lineTo(ex,ey);x.lineTo(bx+tx*w-nx*s*0.1,by+ty*w-ny*s*0.1);x.fill();}}});}
+        x.fillStyle=gc[k];x.beginPath();x.moveTo(bx-tx*w-nx*s*0.1,by-ty*w-ny*s*0.1);x.lineTo(ex,ey);x.lineTo(bx+tx*w-nx*s*0.1,by+ty*w-ny*s*0.1);x.fill();}}});}}
   (g.logs||[]).forEach(l=>{x.save();x.translate(l.x*s,l.y*s);x.rotate(l.a);x.fillStyle="rgba(0,0,0,.25)";x.fillRect(-l.l/2*s+s*0.1,-0.18*s+s*0.12,l.l*s,0.36*s);x.fillStyle="#5a4128";x.fillRect(-l.l/2*s,-0.18*s,l.l*s,0.36*s);x.fillStyle="#8a6a44";x.beginPath();x.arc(l.l/2*s,0,0.18*s,0,6.283);x.fill();x.restore();});
   if(g.bridge){const b=g.bridge;x.save();x.translate(b.x*s,b.y*s);x.rotate(b.a);x.scale(1.75,1.35);x.fillStyle="#7d7466";x.fillRect(-2.2*s,-1.35*s,4.4*s,2.7*s);x.fillStyle="#a39886";x.fillRect(-2*s,-1.1*s,4*s,2.2*s);
     x.strokeStyle="rgba(60,50,40,.4)";x.lineWidth=Math.max(1,s*0.04);for(let i=-1.8;i<2;i+=0.4){x.beginPath();x.moveTo(i*s,-1.1*s);x.lineTo(i*s,1.1*s);x.stroke();}x.restore();}
@@ -11365,7 +11374,8 @@ function ecStatic(c,s){const g=ecGeo(c),cv=document.createElement("canvas");cv.w
     x.fillStyle="rgba(0,0,0,.25)";x.fillRect((h.x+0.4)*s,(h.y+0.5)*s,h.w*s,h.h*s);});
   g.rocks.forEach(r=>{const R=ecRng(r.s);x.fillStyle="rgba(0,0,0,.25)";x.beginPath();x.ellipse((r.x+0.12)*s,(r.y+0.15)*s,r.r*s,r.r*0.8*s,0,0,6.283);x.fill();x.fillStyle="#8d8a80";x.beginPath();for(let i=0;i<7;i++){const a=i/7*6.283,d=r.r*(0.75+R()*0.3);x.lineTo((r.x+Math.cos(a)*d)*s,(r.y+Math.sin(a)*d*0.8)*s);}x.closePath();x.fill();x.fillStyle="rgba(255,255,255,.18)";x.beginPath();x.arc((r.x-r.r*0.25)*s,(r.y-r.r*0.25)*s,r.r*0.35*s,0,6.283);x.fill();});
   // touffes d'herbe peintes : la teinte suit de grandes plages douces (plus clair / plus sombre), chaque brin reste net ; quelques touffes débordent sur la route
-  {const R3=ecRng(ecSeed(c.seed+"brins")),base=g.V==="foret"?GR[1]:g.V==="collines"?GR[2]:GR[0],hv=SA==="hiver",rw=(g.V==="foret"?2:3.3)/2-0.2,p1=R3()*9,p2=R3()*9,fld=(X,Y)=>Math.sin(X*0.11+p1)*Math.cos(Y*0.13+p2)*0.6+Math.sin((X+Y)*0.07+p2)*0.4;x.lineCap="round";
+  if(ecTx("herbe")&&ecTx("plantes")){/* touffes et fleurs peintes, comme sur les plans */const R3=ecRng(ecSeed(c.seed+"brins")),rw=(g.V==="foret"?2:3.3)/2+0.3,Lp=EC_PLSET[SA==="hiver"?"herbe":"prairie"];for(let i=0;i<g.W*g.H*0.08;i++){const bx=R3()*g.W,by=R3()*g.H;if(ecDist(g.road,bx,by)<rw||(g.river&&ecDist(g.river,bx,by)<3.4)||g.fields.some(f=>bx>f.x-0.3&&bx<f.x+f.w+0.3&&by>f.y-0.3&&by<f.y+f.h+0.3)||g.houses.some(h=>bx>h.x-0.6&&bx<h.x+h.w+0.6&&by>h.y-0.6&&by<h.y+h.h+0.6))continue;const k=Lp[Math.floor(R3()*Lp.length)];ecPlant(x,k,bx,by,s,ecPlSize(k,R3()),R3()*6.283);}}
+  else{const R3=ecRng(ecSeed(c.seed+"brins")),base=g.V==="foret"?GR[1]:g.V==="collines"?GR[2]:GR[0],hv=SA==="hiver",rw=(g.V==="foret"?2:3.3)/2-0.2,p1=R3()*9,p2=R3()*9,fld=(X,Y)=>Math.sin(X*0.11+p1)*Math.cos(Y*0.13+p2)*0.6+Math.sin((X+Y)*0.07+p2)*0.4;x.lineCap="round";
     for(let i=0;i<g.W*g.H*(hv?1:2.5);i++){const bx=R3()*g.W,by=R3()*g.H;if(ecDist(g.road,bx,by)<rw||(g.river&&ecDist(g.river,bx,by)<3.3)||g.fields.some(f=>bx>f.x&&bx<f.x+f.w&&by>f.y&&by<f.y+f.h)||g.houses.some(h=>bx>h.x-0.6&&bx<h.x+h.w+0.6&&by>h.y-0.6&&by<h.y+h.h+0.6))continue;
       const col=hv?spMix(base,0.25+R3()*0.2):spMix(base,R3()<0.5?0.2:-0.18),n=3+Math.floor(R3()*3),X=bx*s,Y=by*s,sz=s*(0.14+R3()*0.16);
       x.strokeStyle=hv?"rgba(120,130,135,.35)":"rgba(30,45,15,.28)";x.lineWidth=Math.max(1,s*0.035);x.beginPath();for(let q=0;q<n;q++){const a=-1.57+(q/(n-1)-0.5)*1.5+(R3()-0.5)*0.3;x.moveTo(X+s*0.03,Y+s*0.03);x.quadraticCurveTo(X+Math.cos(a)*sz*0.5+s*0.03,Y+Math.sin(a)*sz*0.6+s*0.03,X+Math.cos(a)*sz+s*0.03,Y+Math.sin(a)*sz+s*0.03);}x.stroke();
@@ -11375,7 +11385,9 @@ function ecStatic(c,s){const g=ecGeo(c),cv=document.createElement("canvas");cv.w
     /* sous-bois : fougères, buissons, ronces autour des arbres (forêt), quelques buissons ailleurs ; arbres peints dans le décor fixe (plus redessinés à chaque image) */
     const RU=ecRng(ecSeed(c.seed+"sousbois")),LU=SA==="hiver"?["herbe_seche","seche1","ronce"]:EC_PLSET.sousbois,nu=g.V==="foret"?g.trees.length*1.2:g.trees.length*0.4;
     for(let i=0;i<nu;i++){const t=g.trees[Math.floor(RU()*g.trees.length)],a=RU()*6.283,d=t.r*(0.8+RU()*0.9),px=t.x+Math.cos(a)*d,py=t.y+Math.sin(a)*d;if(ecDist(g.road,px,py)<1.6||(g.river&&ecDist(g.river,px,py)<3.4)||(g.clear&&px>g.clear.x&&px<g.clear.x+g.clear.w&&py>g.clear.y&&py<g.clear.y+g.clear.h))continue;const k=LU[Math.floor(RU()*LU.length)];ecPlant(x,k,px,py,s,ecPlSize(k,RU()),RU()*6.283);}
-    g.trees.forEach(tr=>{const k=ecTreeKind(tr,SA),sz=tr.r*2.05,rot=tr.ph;if(EC_FA[k])ecArbreF(x,k,tr.x,tr.y,s,sz,rot);else ecArbre(x,k,tr.x,tr.y,s,sz,rot);});}
+    /* arbres : couche « canopée » à part, dessinée par-dessus les animaux, clôtures et objets (une seule image par rafraîchissement) ; appareils à peu de mémoire : dans le décor */
+    let tx=x,can=null;if(!ecLowMem()){can=document.createElement("canvas");can.width=cv.width;can.height=cv.height;tx=can.getContext("2d");}
+    g.trees.forEach(tr=>{const k=ecTreeKind(tr,SA),sz=tr.r*2.05,rot=tr.ph;if(EC_FA[k])ecArbreF(tx,k,tr.x,tr.y,s,sz,rot);else ecArbre(tx,k,tr.x,tr.y,s,sz,rot);});if(can)cv._can=can;}
   ecOverStat(x,c,s);return cv;}
 // Animaux et passants (état propre à chaque rendu)
 // Animaux et passants : simulation déterministe (même position sur la télé et sur l'écran du DM, réglée sur l'heure réelle).
@@ -12139,7 +12151,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
       if(ok){r.key=key;r.statFail=null;}else r.statFail={k:key,t:performance.now()+3000};}}
   EC_VIEW=s>0?[-ox/s,-oy/s,(cw-ox)/s,(ch-oy)/s]:null;
   x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle="#000";x.fillRect(0,0,cw,ch);x.save();x.translate(ox,oy);x.beginPath();x.rect(0,0,c.w*s,c.h*s);x.clip();
-  if(c.type==="image"){if(r.img)x.drawImage(r.img,0,0,c.w*s,c.h*s);}else if(r.stat){x.drawImage(r.stat,0,0,c.w*s,c.h*s);x.save();ecLumNow=(st&&st.lum)||"";EC_CALME=ecCalme(st);if(EC_GEN[c.type]){ecOpenDoors(x,c,s);ecGenGeo(c)._off=c.off||null;EC_GEN[c.type].dyn(x,ecGenGeo(c),s,t,dt,r.A,c,st);}else ecDynamic(x,c,s,t,dt,r.A,st);ecOverDyn(x,c,s);x.restore();}
+  if(c.type==="image"){if(r.img)x.drawImage(r.img,0,0,c.w*s,c.h*s);}else if(r.stat){x.drawImage(r.stat,0,0,c.w*s,c.h*s);x.save();ecLumNow=(st&&st.lum)||"";EC_CALME=ecCalme(st);if(EC_GEN[c.type]){ecOpenDoors(x,c,s);ecGenGeo(c)._off=c.off||null;EC_GEN[c.type].dyn(x,ecGenGeo(c),s,t,dt,r.A,c,st);}else ecDynamic(x,c,s,t,dt,r.A,st);ecOverDyn(x,c,s);if(r.stat._can)x.drawImage(r.stat._can,0,0,c.w*s,c.h*s);x.restore();}
   const M=EC_METEO[st.meteo]||EC_METEO.clair;if(r.A){r.A.wind=!!M.wind;r.A.cloudy=st.meteo==="nuageux"||!!M.rain;}
   if(M.snow>=1){x.fillStyle="rgba(244,247,251,.42)";x.fillRect(0,0,c.w*s,c.h*s);}
   if(M.fog)ecMist(x,c,s,t,M.fog,r);
