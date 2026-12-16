@@ -10864,6 +10864,7 @@ function ecWaterZone(x,z,T,s,x0,y0,x1,y1,P){const bx=[x0*s-s,y0*s-s,(x1-x0+2)*s,
   if(z.t==="etang"){x.fillStyle="#7d7658";x.fillRect(...bx);
     for(let Y=Y0;Y<=Y1;Y++)for(let X=X0;X<=X1;X++){for(let k=0;k<4;k++){const h=gHash(X,Y,k+200);x.fillStyle=h<0.4?"rgba(60,52,36,.5)":h<0.75?"rgba(175,165,128,.5)":"rgba(50,82,40,.45)";x.beginPath();x.ellipse((X+gHash(X,Y,k+210))*s,(Y+gHash(X,Y,k+220))*s,s*(0.05+gHash(X,Y,k+230)*(h>=0.75?0.25:0.09)),s*(0.04+gHash(X,Y,k+240)*0.06),gHash(X,Y,k+250)*3,0,6.283);x.fill();}}
     x.fillStyle="rgba(40,92,90,.56)";x.fillRect(...bx);
+    {/* le centre est profond (on n'y voit plus le fond), les berges restent claires */const dw=Math.min(1.5,Math.max(0.5,Math.min(x1-x0,y1-y0)*0.32)),W0=Math.ceil(bx[2]),H0=Math.ceil(bx[3]);if(W0>0&&H0>0){const cv=document.createElement("canvas");cv.width=W0;cv.height=H0;const y=cv.getContext("2d");y.fillStyle="rgba(20,58,62,.8)";y.fillRect(0,0,W0,H0);y.translate(-bx[0],-bx[1]);y.globalCompositeOperation="destination-out";ecOverPath(y,P,s,z.sharp);y.lineJoin="round";for(let i=7;i>0;i--){y.lineWidth=2*dw*s*i/7;y.strokeStyle="rgba(0,0,0,.2)";y.stroke();}x.drawImage(cv,bx[0],bx[1]);}}
     x.save();ecOverPath(x,P,s,z.sharp);x.strokeStyle="rgba(165,158,118,.07)";for(let w=2.6;w>0.2;w-=0.3){x.lineWidth=s*w;x.stroke();}x.restore();
     ecTexOver(x,"calme",s,0.35,0,bx);return;}
   if(z.t==="marais"){x.fillStyle="#3a3c25";x.fillRect(...bx);
@@ -10883,6 +10884,10 @@ const OVER_GR={neige:["#e6ecf0","rgba(255,255,255,.55)","rgba(140,160,185,.2)"],
 function ecOverPath(x,P,s,sh){x.beginPath();if(sh){P.forEach((q,i)=>i?x.lineTo(q[0]*s,q[1]*s):x.moveTo(q[0]*s,q[1]*s));x.closePath();return;}const n=P.length,m=i=>[(P[i%n][0]+P[(i+1)%n][0])/2,(P[i%n][1]+P[(i+1)%n][1])/2];let a0=m(n-1);x.moveTo(a0[0]*s,a0[1]*s);for(let i=0;i<n;i++){const b=m(i);x.quadraticCurveTo(P[i][0]*s,P[i][1]*s,b[0]*s,b[1]*s);}x.closePath();}
 function ecOverStat(x,c,s){const O=ecOv(c);if(!O||!O.paint)return;O.paint.forEach(z=>ecOverZone(x,z,s,0,0));}
 function ecOverZone(x,z,s,dx,dy){{const P=(z.poly||[]).map(q=>[q[0]+dx,q[1]+dy]);if(P.length<3)return;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;P.forEach(q=>{x0=Math.min(x0,q[0]);y0=Math.min(y0,q[1]);x1=Math.max(x1,q[0]);y1=Math.max(y1,q[1]);});
+  if(z.fade&&!z._in){const pad=Math.ceil(s*2),bx=Math.floor(x0*s)-pad,by=Math.floor(y0*s)-pad,bw=Math.ceil((x1-x0)*s)+pad*2,bh=Math.ceil((y1-y0)*s)+pad*2;if(bw<=0||bh<=0)return;
+    const cv=document.createElement("canvas");cv.width=bw;cv.height=bh;const y=cv.getContext("2d");y.translate(-bx,-by);ecOverZone(y,Object.assign({},z,{_in:1}),s,dx,dy);
+    const F=z.fade,gr=y.createLinearGradient((F[0]+dx)*s,(F[1]+dy)*s,(F[2]+dx)*s,(F[3]+dy)*s);gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(1,"rgba(0,0,0,1)");y.globalCompositeOperation="destination-out";y.fillStyle=gr;y.fillRect(bx,by,bw,bh);
+    x.save();x.globalAlpha=z.alpha||1;x.drawImage(cv,bx,by);x.restore();return;}
   if(z.soft&&!z._in){const pad=Math.ceil(z.soft*s*2)+2,bx=Math.floor(x0*s)-pad,by=Math.floor(y0*s)-pad,bw=Math.ceil((x1-x0)*s)+pad*2,bh=Math.ceil((y1-y0)*s)+pad*2;if(bw<=0||bh<=0)return;
     const cv=document.createElement("canvas");cv.width=bw;cv.height=bh;const y=cv.getContext("2d");y.translate(-bx,-by);ecOverZone(y,Object.assign({},z,{_in:1,soft:0,edge:false,poly:[[x0-3,y0-3],[x1+3,y0-3],[x1+3,y1+3],[x0-3,y1+3]]}),s,0,0);
     const m=document.createElement("canvas");m.width=bw;m.height=bh;const mm=m.getContext("2d");mm.translate(-bx,-by);mm.filter="blur("+Math.max(1,Math.round(s*z.soft))+"px)";ecOverPath(mm,P,s,z.sharp);mm.fillStyle="#000";mm.fill();
