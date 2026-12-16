@@ -10901,6 +10901,48 @@ function ecZonePlants(x,z,P,s,WP){if(z._in||z.plantes===0||!ecTx("plantes"))retu
   if(typeof z.plantes==="string")ecPlScatter(x,P,s,z.plantes,z.dens!=null?+z.dens:0.15,sd+720,ecSaison&&ecSaison()==="hiver");
   if(Array.isArray(z.pl)){const dx=P[0][0]-z.poly[0][0],dy=P[0][1]-z.poly[0][1];z.pl.forEach(q=>ecPlant(x,q[0],q[1]+dx,q[2]+dy,s,q[3]||ecPlSize(q[0],0.5),q[4]||0));}}
 /* vie du marais : îlots de végétation, tapis de mousse flottante, débris (brindilles, feuilles) */
+function ecVN(u,v,k){const X=Math.floor(u),Y=Math.floor(v),fx=u-X,fy=v-Y,sx=fx*fx*(3-2*fx),sy=fy*fy*(3-2*fy),a=gHash(X,Y,k),b=gHash(X+1,Y,k),c=gHash(X,Y+1,k),d=gHash(X+1,Y+1,k);return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy;}
+/* marais : un champ de profondeur (bruit) donne les chenaux sombres, les hauts-fonds bruns où l'on voit le fond, et les buttes de tourbe et d'herbe
+   (bord vert, dessus ocre et vert) ; tiges qui sortent de l'eau peu profonde, algues en dentelle, débris. ilots: part de terre (0.2 à 0.5, défaut 0.3). */
+function ecMarsh2(x,z,P,s,bx,x0,y0,x1,y1,sd){const R4=6,gx0=Math.floor(x0)-1,gy0=Math.floor(y0)-1,gw=Math.ceil(x1)-gx0+2,gh=Math.ceil(y1)-gy0+2,mw=gw*R4,mh=gh*R4,K=sd*13,TH=z.ilots!=null?+z.ilots:0.3,n=P.length;
+  const N=new Float32Array(mw*mh);
+  const edge=(px,py)=>{let dm=1e9;for(let a=0,b=n-1;a<n;b=a++){const A=P[a],B=P[b],vx=B[0]-A[0],vy=B[1]-A[1],l=vx*vx+vy*vy||1,t=Math.max(0,Math.min(1,((px-A[0])*vx+(py-A[1])*vy)/l));dm=Math.min(dm,Math.hypot(px-A[0]-vx*t,py-A[1]-vy*t));}return dm;};
+  /* profondeur brute (bruit à trois échelles), atténuée près des berges de la zone (hauts-fonds) ; distance au bord calculée un point sur deux */
+  const F=new Float32Array(mw*mh);for(let j=0;j<mh;j+=2)for(let i=0;i<mw;i+=2){const f=0.8+0.2*Math.min(1,edge(gx0+(i+0.5)/R4,gy0+(j+0.5)/R4)/3);F[j*mw+i]=f;if(i+1<mw)F[j*mw+i+1]=f;if(j+1<mh){F[(j+1)*mw+i]=f;if(i+1<mw)F[(j+1)*mw+i+1]=f;}}
+  for(let j=0;j<mh;j++)for(let i=0;i<mw;i++){const px=gx0+(i+0.5)/R4,py=gy0+(j+0.5)/R4;N[j*mw+i]=(ecVN(px*0.16,py*0.16,K+1)*0.58+ecVN(px*0.42,py*0.42,K+2)*0.3+ecVN(px*1.2,py*1.2,K+3)*0.12)*F[j*mw+i];}
+  const at=(px,py)=>{const i=Math.max(0,Math.min(mw-1,Math.floor((px-gx0)*R4))),j=Math.max(0,Math.min(mh-1,Math.floor((py-gy0)*R4)));return N[j*mw+i];};
+  const sm=(a,b,v)=>{const k=Math.max(0,Math.min(1,(v-a)/(b-a)));return k*k*(3-2*k);},mix=(c1,c2,t)=>c1.map((v,q)=>v+(c2[q]-v)*t);
+  /* eau : peu profonde (fond brun visible) → profonde (presque noire) */
+  const W1=[104,98,58],W2=[58,66,40],W3=[22,32,30],cw=document.createElement("canvas");cw.width=mw;cw.height=mh;const wx=cw.getContext("2d"),wi=wx.createImageData(mw,mh);
+  const cf=document.createElement("canvas");cf.width=mw;cf.height=mh;const fx=cf.getContext("2d"),fi=fx.createImageData(mw,mh);
+  const cl=document.createElement("canvas");cl.width=mw;cl.height=mh;const lx=cl.getContext("2d"),li=lx.createImageData(mw,mh);
+  for(let q=0;q<mw*mh;q++){const v=N[q],d=sm(TH,TH+0.42,v),c=d<0.4?mix(W1,W2,d/0.4):mix(W2,W3,(d-0.4)/0.6);wi.data[q*4]=c[0];wi.data[q*4+1]=c[1];wi.data[q*4+2]=c[2];wi.data[q*4+3]=255;
+    const fr=1-sm(TH+0.004,TH+0.03,v);fi.data[q*4]=96;fi.data[q*4+1]=118;fi.data[q*4+2]=46;fi.data[q*4+3]=Math.round(fr*190);
+    const ld=1-sm(TH-0.02,TH+0.005,v);li.data[q*4+3]=Math.round(ld*255);}
+  wx.putImageData(wi,0,0);fx.putImageData(fi,0,0);lx.putImageData(li,0,0);
+  const put=(c)=>{x.save();x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.drawImage(c,0,0,mw,mh,gx0*s,gy0*s,gw*s,gh*s);x.restore();};
+  put(cw);ecTexOver(x,"calme",s,0.25,0,bx);
+  /* ombres de troncs submergés, dans l'eau profonde seulement */
+  {const R=ecRng(sd*7+3),nt=Math.max(1,Math.round((x1-x0)*(y1-y0)/30));x.lineCap="round";for(let i=0;i<nt;i++){const px=x0+R()*(x1-x0),py=y0+R()*(y1-y0),a=R()*3.14,L=1.8+R()*2.4;if(at(px,py)<TH+0.2)continue;const dx=Math.cos(a)*L/2,dy=Math.sin(a)*L/2;[[0.7,".1"],[0.36,".22"]].forEach(([w,al])=>{x.strokeStyle="rgba(8,10,6,"+al+")";x.lineWidth=s*w;x.beginPath();x.moveTo((px-dx)*s,(py-dy)*s);x.lineTo((px+dx)*s,(py+dy)*s);x.stroke();});}}
+  /* tiges qui sortent de l'eau peu profonde */
+  {const R=ecRng(sd*11+5);x.lineCap="round";for(let Y=Math.floor(y0);Y<=Math.ceil(y1);Y++)for(let X=Math.floor(x0);X<=Math.ceil(x1);X++)for(let k=0;k<7;k++){const px=X+R(),py=Y+R(),v=at(px,py);if(v<TH+0.01||v>TH+0.2||R()>1-(v-TH)/0.2*0.8)continue;const a=-1.57+(R()-0.5)*1.2,l=0.12+R()*0.2;x.strokeStyle=R()<0.5?"rgba(150,160,90,.7)":"rgba(120,130,70,.7)";x.lineWidth=Math.max(1,s*0.022);x.beginPath();x.moveTo(px*s,py*s);x.lineTo((px+Math.cos(a)*l)*s,(py+Math.sin(a)*l)*s);x.stroke();}}
+  /* algues en dentelle : plaques de petites taches vertes là où un second bruit est fort */
+  {const R=ecRng(sd*17+9);for(let Y=Math.floor(y0);Y<=Math.ceil(y1);Y++)for(let X=Math.floor(x0);X<=Math.ceil(x1);X++){const g=ecVN(X*0.35,Y*0.35,K+7);if(g<0.58)continue;for(let k=0;k<10;k++){const px=X+R(),py=Y+R(),v=at(px,py);if(v<TH+0.04||ecVN(px*2.5,py*2.5,K+8)<0.45)continue;x.fillStyle=R()<0.5?"rgba(128,152,62,.75)":"rgba(150,170,75,.7)";x.beginPath();x.ellipse(px*s,py*s,s*(0.05+R()*0.09),s*(0.04+R()*0.07),R()*3,0,6.283);x.fill();}}}
+  /* buttes : liseré vert, puis dessus tourbe/mousse (texture sous-bois + teintes ocre et rouille) */
+  put(cf);
+  {const W0=Math.ceil(gw*s),H0=Math.ceil(gh*s),c=document.createElement("canvas");c.width=W0;c.height=H0;const y=c.getContext("2d");y.translate(-gx0*s,-gy0*s);const B=[gx0*s,gy0*s,W0,H0];
+    const im=ecTx("foret");if(im){const k="c|foret|"+s;let p=EC_TEX.c.get(k);if(!p){p=y.createPattern(im,"repeat");if(p.setTransform)p.setTransform(new DOMMatrix([6*s/512,0,0,6*s/512,0,0]));EC_TEX.c.set(k,p);}y.fillStyle=p;}else y.fillStyle="#5a5a2e";y.fillRect(...B);
+    const ct=document.createElement("canvas");ct.width=gw*2;ct.height=gh*2;const tx=ct.getContext("2d"),ti=tx.createImageData(gw*2,gh*2);for(let j=0;j<gh*2;j++)for(let i=0;i<gw*2;i++){const px=gx0+(i+0.5)/2,py=gy0+(j+0.5)/2,o=ecVN(px*0.5,py*0.5,K+11),q=(j*gw*2+i)*4;if(o>0.55){ti.data[q]=190;ti.data[q+1]=120;ti.data[q+2]=50;ti.data[q+3]=Math.round((o-0.55)*2.2*255*0.55);}else if(o<0.35){ti.data[q]=150;ti.data[q+1]=165;ti.data[q+2]=60;ti.data[q+3]=Math.round((0.35-o)*2.8*255*0.5);}}
+    tx.putImageData(ti,0,0);y.imageSmoothingEnabled=true;y.drawImage(ct,0,0,gw*2,gh*2,gx0*s,gy0*s,gw*s,gh*s);ecTexOver(y,"herbe",s,0.6,0,B,6);
+    y.setTransform(1,0,0,1,0,0);y.globalCompositeOperation="destination-in";y.imageSmoothingEnabled=true;y.imageSmoothingQuality="high";y.drawImage(cl,0,0,mw,mh,0,0,W0,H0);x.drawImage(c,gx0*s,gy0*s);}
+  /* plantes : carex et joncs sur les buttes, lentilles d'eau et quelques souches dans l'eau */
+  if(z.plantes!==0&&ecTx("plantes")){const R=ecRng(sd*19+1);for(let Y=Math.floor(y0);Y<=Math.ceil(y1);Y++)for(let X=Math.floor(x0);X<=Math.ceil(x1);X++){const px=X+R(),py=Y+R(),v=at(px,py),h=R(),k2=R();
+    if(v<TH-0.05&&h<0.16){const L=["carex1","carex2","jonc2","seche1","herbe_seche","buisson_olive","buisson_jeune","fougere2"],k=L[Math.floor(k2*L.length)];ecPlant(x,k,px,py,s,ecPlSize(k,R())*0.85,R()*6.283);}
+    else if(v>TH+0.03&&v<TH+0.12&&h<0.1){const L=["jonc1","carex1","quenouille1","roseau2"],k=L[Math.floor(k2*L.length)];ecPlant(x,k,px,py,s,ecPlSize(k,R()),R()*6.283);}
+    else if(v>TH+0.1&&h<0.035){const L=["lentilles1","lentilles2","nenuphar1","souche_eau"],k=L[Math.floor(k2*L.length)];ecPlant(x,k,px,py,s,ecPlSize(k,R()),R()*6.283);}}}
+  /* débris : brindilles et feuilles sur l'eau */
+  {const R=ecRng(sd*23+4),nd=Math.round((x1-x0)*(y1-y0)*0.5);x.lineCap="round";for(let i=0;i<nd;i++){const px=x0+R()*(x1-x0),py=y0+R()*(y1-y0);if(at(px,py)<TH+0.02)continue;if(R()<0.5){const a=R()*6.283,l=0.25+R()*0.5;x.strokeStyle=R()<0.5?"rgba(176,160,120,.7)":"rgba(90,70,42,.75)";x.lineWidth=Math.max(1,s*(0.025+R()*0.025));x.beginPath();x.moveTo((px-Math.cos(a)*l/2)*s,(py-Math.sin(a)*l/2)*s);x.lineTo((px+Math.cos(a)*l/2)*s,(py+Math.sin(a)*l/2)*s);x.stroke();}
+    else{x.fillStyle=["rgba(140,105,48,.7)","rgba(115,85,40,.7)","rgba(170,140,60,.6)"][Math.floor(R()*3)];x.beginPath();x.ellipse(px*s,py*s,s*0.07,s*0.04,R()*3,0,6.283);x.fill();}}}}
 function ecMarshLife(x,P,s,x0,y0,x1,y1,sd){const R=ecRng(sd*31+7),A=(x1-x0)*(y1-y0);
   const pin=(px,py)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>py)!==(b[1]>py)&&px<(b[0]-a[0])*(py-a[1])/(b[1]-a[1])+a[0])c=!c;}return c;};
   const spot=()=>{for(let t=0;t<40;t++){const px=x0+R()*(x1-x0),py=y0+R()*(y1-y0);if(pin(px,py))return [px,py];}return null;};
@@ -10954,6 +10996,7 @@ function ecWaterZone0(x,z,T,s,x0,y0,x1,y1,P){const bx=[x0*s-s,y0*s-s,(x1-x0+2)*s
     {/* le centre est profond (on n'y voit plus le fond), les berges restent claires */const dw=Math.min(1.5,Math.max(0.5,Math.min(x1-x0,y1-y0)*0.32)),W0=Math.ceil(bx[2]),H0=Math.ceil(bx[3]);if(W0>0&&H0>0){const cv=document.createElement("canvas");cv.width=W0;cv.height=H0;const y=cv.getContext("2d");y.fillStyle="rgba(20,58,62,.8)";y.fillRect(0,0,W0,H0);y.translate(-bx[0],-bx[1]);y.globalCompositeOperation="destination-out";ecOverPath(y,P,s,z.sharp);y.lineJoin="round";for(let i=7;i>0;i--){y.lineWidth=2*dw*s*i/7;y.strokeStyle="rgba(0,0,0,.2)";y.stroke();}x.drawImage(cv,bx[0],bx[1]);}}
     x.save();ecOverPath(x,P,s,z.sharp);x.strokeStyle="rgba(165,158,118,.07)";for(let w=2.6;w>0.2;w-=0.3){x.lineWidth=s*w;x.stroke();}x.restore();
     ecTexOver(x,"calme",s,0.35,0,bx);if(z.plantes!==0)ecPlScatter(x,P,s,"etang",0.04,sd%997+910);return;}
+  if(z.t==="marais"&&z.prof!==-1){ecMarsh2(x,z,P,s,bx,x0,y0,x1,y1,sd%997);return;}
   if(z.t==="marais"){x.fillStyle="#3a3c25";x.fillRect(...bx);
     for(let Y=Y0;Y<=Y1;Y+=2)for(let X=X0;X<=X1;X+=2){if(gHash(X,Y,300)<0.45)continue;const cx=(X+gHash(X,Y,301)*2)*s,cy=(Y+gHash(X,Y,302)*2)*s,r=s*(0.8+gHash(X,Y,303)*1.4),g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,"rgba(14,16,6,.32)");g.addColorStop(1,"rgba(14,16,6,0)");x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2);}
     const R=ecRng(sd),n=Math.max(1,Math.round((x1-x0)*(y1-y0)/28));x.lineCap="round";
