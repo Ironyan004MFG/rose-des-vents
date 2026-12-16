@@ -10951,9 +10951,9 @@ function ecMarsh2(x,z,P,s,bx,x0,y0,x1,y1,sd){const R4=6,gx0=Math.floor(x0)-1,gy0
     else if(v>TH+0.03&&v<TH+0.12&&h<0.1){const L=["jonc1","carex1","quenouille1","roseau2"],k=L[Math.floor(k2*L.length)];ecPlant(x,k,px,py,s,ecPlSize(k,R()),R()*6.283);}
     else if(v>TH+0.1&&h<0.035){const L=["lentilles1","lentilles2","nenuphar1","souche_eau"],k=L[Math.floor(k2*L.length)];ecPlant(x,k,px,py,s,ecPlSize(k,R()),R()*6.283);}}}
   /* restes et objets : quelques-uns discrets partout (botte, lanterne, os, pieu), les momies, mains et cages seulement avec l'option sinistre */
-  if(ecTx("sinistre")){const R=ecRng(sd*43+8),A3=(x1-x0)*(y1-y0),nn=SIN?Math.max(3,Math.round(A3/45)):Math.round(A3/160);for(let i=0;i<nn;i++){const px=x0+R()*(x1-x0),py=y0+R()*(y1-y0),v=at(px,py),h=R();
+  if(ecTx("sinistre")){const R=ecRng(sd*43+8),A3=(x1-x0)*(y1-y0),nn=SIN?Math.max(3,Math.round(A3/90)):Math.round(A3/200);for(let i=0;i<nn;i++){const px=x0+R()*(x1-x0),py=y0+R()*(y1-y0),v=at(px,py),h=R();
       if(v<TH-0.04){const L=SIN?["momie","corps_corde","crane_mousse","cage_thoracique","cercle_figurine","main_squelette","os_epee","cage_fer"]:["os_epee","pieu_corde","botte_os"],k=L[Math.floor(h*L.length)];ecSin(x,k,px,py,s,ecSinSize(k,R()),R()*6.283);}
-      else if(v<TH+0.16){const L=SIN?["main_eau","cape_noire","cercueil","lanterne_eau","botte_os","main_eau"]:["lanterne_eau","botte_os"],k=L[Math.floor(h*L.length)];ecSin(x,k,px,py,s,ecSinSize(k,R()),R()*6.283);}}}
+      else if(v<TH+0.16){const L=SIN?["main_eau","cercueil","lanterne_eau","botte_os","main_eau"]:["lanterne_eau","botte_os"]/* la cape reste posable à la main : semée au hasard, elle ne se lisait pas */,k=L[Math.floor(h*L.length)];ecSin(x,k,px,py,s,ecSinSize(k,R()),R()*6.283);}}}
   /* arbres du marais : saules, aulnes, bouleaux et chicots sur les grandes buttes, arbres tombés et souches dans l'eau */
   if(z.arbres!==0&&ecTx("arbres")){const R=ecRng(sd*37+2),A2=(x1-x0)*(y1-y0),nt=Math.round(A2/10*(z.arbres!=null?+z.arbres:1));for(let i=0;i<nt;i++){const px=x0+R()*(x1-x0),py=y0+R()*(y1-y0),v=at(px,py),h=R();
       if(v<TH-0.09){const L=["saule1","saule2","aulne1","aulne2","bouleaux","saule_jeune","mi_mort","mort2","chicot","bouleau_mort_grand"],k=L[Math.floor(h*L.length)];ecArbre(x,k,px,py,s,/chicot/.test(k)?1.1:/jeune/.test(k)?1.6:2.4+R()*1.2,R()*6.283);}
