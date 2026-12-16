@@ -7469,6 +7469,7 @@ function gDecoB(x,d,s,ox,oy,R){const k=d[0],X=d[1]+ox,Y=d[2]+oy;
   else if(k==="plaque"){x.fillStyle="#8a8f94";x.fillRect(X*s,Y*s,0.45*s,0.28*s);x.fillStyle="#cfd4d8";x.fillRect((X+0.08)*s,(Y+0.08)*s,0.29*s,0.06*s);}
   else if(k==="lute"){x.fillStyle="#a8743a";x.beginPath();x.ellipse(X*s,Y*s,0.22*s,0.16*s,0.5,0,6.283);x.fill();x.strokeStyle="#5a3e22";x.lineWidth=Math.max(1,s*0.05);x.beginPath();x.moveTo(X*s,Y*s);x.lineTo((X+0.4)*s,(Y-0.25)*s);x.stroke();}
   else if(k==="clock"){gRect(x,X-0.4,Y,0.8,0.5,s,"#5a3e22","#2e1d0e");x.fillStyle="#e8dcc0";x.beginPath();x.arc(X*s,(Y+0.25)*s,0.18*s,0,6.283);x.fill();}
+  else if(k==="sign"&&TOP90&&BUR_G&&[[0,0],[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]].some(([a,b])=>gAt(BUR_G,Math.floor(X)+a,Math.floor(Y)+b)==="D")){/* enseigne suspendue : invisible vue de dessus quand elle tomberait en travers d'une porte */}
   else if(k==="sign"){x.fillStyle="#6b4a2b";x.fillRect((X-0.6)*s,Y*s,1.2*s,0.3*s);x.fillStyle="#d8b45e";x.fillRect((X-0.45)*s,(Y+0.08)*s,0.9*s,0.14*s);}
   else if(k==="shield"){x.fillStyle="#7a2e2a";x.beginPath();x.moveTo((X-0.25)*s,Y*s);x.lineTo((X+0.25)*s,Y*s);x.lineTo((X+0.25)*s,(Y+0.3)*s);x.lineTo(X*s,(Y+0.5)*s);x.lineTo((X-0.25)*s,(Y+0.3)*s);x.fill();x.fillStyle="#d8b45e";x.fillRect((X-0.04)*s,(Y+0.05)*s,0.08*s,0.35*s);}
   else if(k==="bollard"&&ecTx("ville")&&EC_VL.bitte_amarrage)ecVil(x,"bitte_amarrage",X,Y,s,0.8,(Math.floor(X*5+Y*3)%6)*1.05);
