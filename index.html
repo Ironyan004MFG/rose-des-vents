@@ -10459,7 +10459,7 @@ function burProp90(x,p,s,TT){const X=p.x,Y=p.y,E=(cx,cy,rx,ry,c,r)=>{x.fillStyle
   if(p.t==="anvil"){sh(X,Y,0.32,0.18);E(X,Y,0.24,0.24,"#6a4a2a");x.fillStyle="#3a3a40";x.beginPath();x.moveTo((X-0.32)*s,(Y-0.1)*s);x.lineTo((X+0.18)*s,(Y-0.1)*s);x.quadraticCurveTo((X+0.36)*s,Y*s,(X+0.18)*s,(Y+0.1)*s);x.lineTo((X-0.32)*s,(Y+0.1)*s);x.closePath();x.fill();x.fillStyle="#6a6a72";x.fillRect((X-0.3)*s,(Y-0.06)*s,0.42*s,0.05*s);return true;}
   return false;}
 const FARM_PT=new Set(["billot","botte","brouette","buches","charrue","chevalet","enclos","epouvantail","faux","fourche","meule","rateau","seau"]);
-function burProps(x,g,s,TT){if(!isFinite(TT))TT=Date.now()/1000;(g.props||[]).forEach(p=>{const X=p.x,Y=p.y;if(ecPropSpr(x,p,s,TT))return;if(TOP90&&burProp90(x,p,s,TT))return;if(FARM_PT.has(p.t)){farmProp(x,p,s,TT);return;}
+function burProps(x,g,s,TT){if(!isFinite(TT))TT=Date.now()/1000;EC_HAYMIX=String(g.bid||"").startsWith("p|");(g.props||[]).forEach(p=>{const X=p.x,Y=p.y;if(ecPropSpr(x,p,s,TT))return;if(TOP90&&burProp90(x,p,s,TT))return;if(FARM_PT.has(p.t)){farmProp(x,p,s,TT);return;}
   if(p.t==="boulder"){v34Defer(x,(Y+0.05)*s,()=>{x.save();const r=p.r||0.4,R2=ecRng((p.sd||1)*53+3);x.fillStyle="rgba(0,0,0,.28)";x.beginPath();x.ellipse((X+0.08)*s,(Y+0.03)*s,r*1.2*s,r*0.35*s,0,0,6.283);x.fill();
       const pts=[];for(let i=0;i<8;i++){const a=Math.PI+i/7*Math.PI,rr=r*(0.8+R2()*0.35);pts.push([X+Math.cos(a)*rr*1.15,Y-0.02+Math.sin(a)*rr*1.3]);}x.fillStyle="#6e6a62";x.beginPath();x.moveTo(pts[0][0]*s,Y*s);pts.forEach(q=>x.lineTo(q[0]*s,q[1]*s));x.lineTo(pts[7][0]*s,Y*s);x.closePath();x.fill();
       x.fillStyle="rgba(255,250,240,.18)";x.beginPath();x.ellipse((X-r*0.3)*s,(Y-r*0.9)*s,r*0.55*s,r*0.3*s,-0.3,0,6.283);x.fill();x.fillStyle="rgba(20,18,16,.3)";x.beginPath();x.ellipse((X+r*0.35)*s,(Y-r*0.3)*s,r*0.5*s,r*0.35*s,0,0,6.283);x.fill();
@@ -11024,9 +11024,10 @@ const EC_RC={"tente_orc":[0,0,157,160],"tente_gobelin":[159,0,153,160],"tente_ve
 function ecRoc(x,k,px,py,s,sz,rot,sh){const im=ecTx("rochers"),r=EC_RC[k];if(!im||!r)return false;const sc=sz*s/Math.max(r[2],r[3]);x.save();if(sh!==false){x.shadowColor="rgba(0,0,0,.35)";x.shadowBlur=s*0.12;x.shadowOffsetX=s*0.12;x.shadowOffsetY=s*0.16;}x.translate(px*s,py*s);if(rot)x.rotate(rot);x.drawImage(im,r[0],r[1],r[2],r[3],-r[2]*sc/2,-r[3]*sc/2,r[2]*sc,r[3]*sc);x.restore();return true;}
 const EC_ROCS=["roc1","roc_pointe","roc_long","roc_mousse","roc_mousse2","trois_pierres","roc_fendu","roc_lichen","roc_herbe","roc_plat","roc_dresse"];
 /* objet de plan remplacé par un objet peint (true = dessiné) */
+let EC_HAYMIX=false;
 function ecPropSpr(x,p,s,TT){if(!ecTx("rochers"))return false;const X=p.x,Y=p.y,h=gHash(Math.floor(X*7),Math.floor(Y*5),880);
   if(p.k&&EC_RC[p.k]&&(p.t==="camptent"||p.t==="tente"))return ecRoc(x,p.k,X+(p.hz?(p.w||3)/2:(p.h||2)/2),Y+(p.hz?(p.h||2)/2:(p.w||3)/2),s,Math.max(p.w||3,p.h||2)*1.05,p.hz?Math.PI/2:0);
-  switch(p.t){case"hay":if(ecTx("plantes")){ecPlant(x,"botte_paille",X+0.4,Y+0.35,s,0.95,Math.floor(h*10)%2?Math.PI/2:0);/* bottes carrées seulement ; les balles rondes restent posables à la main */return true;}return false;
+  switch(p.t){case"hay":if(ecTx("plantes")){{/* fermes (plans dessinés) : bottes carrées et balles rondes ; forêts, routes, campements : bottes carrées seulement */const mix=EC_HAYMIX&&h>=0.6,k=mix?(h<0.85?"balle_couchee":"balle_ronde"):"botte_paille";ecPlant(x,k,X+0.4,Y+0.35,s,0.95,mix?h*6.283:(Math.floor(h*10)%2?Math.PI/2:0));}return true;}return false;
     case"boulder":return ecRoc(x,EC_ROCS[(p.sd!=null?Math.floor(p.sd):Math.floor(h*97))%EC_ROCS.length],X,Y,s,(p.r||0.4)*2.6,h*6.283);
     case"campfire":{ecRoc(x,"feu",X,Y,s,1.15,0,false);const f=0.85+0.15*Math.sin(TT*7+X),g2=x.createRadialGradient(X*s,Y*s,0,X*s,Y*s,1.4*s);g2.addColorStop(0,"rgba(255,170,80,"+(0.32*f)+")");g2.addColorStop(1,"rgba(255,140,60,0)");x.fillStyle=g2;x.beginPath();x.arc(X*s,Y*s,1.4*s,0,6.283);x.fill();return true;}
     case"camptent":{const w=p.w||3,hh=p.h||2;return ecRoc(x,h<0.5?"tente":"tente_ouverte",X+(p.hz?w/2:hh/2)-(p.hz?0:0),Y+(p.hz?hh/2:w/2),s,Math.max(w,hh)*1.05,p.hz?Math.PI/2:0);}
