@@ -4018,7 +4018,7 @@ function ptSync(qid){
   // l'écho d'un de NOS enregistrements (même en retard) n'est jamais un changement venu d'ailleurs : on l'ignore (sinon il ramenait un jeton en arrière)
   if(d&&d!==ui.ptSeenObj&&d.by===PT_CLIENT){ui.ptSeenObj=d;ui.ptRev=Math.max(ui.ptRev||0,d.rev||0);return;}
   if(d&&d!==ui.ptSeenObj&&Date.now()-(ui.ptEditMs||0)>1500){ui.ptSeenObj=d;const R=Object.assign(ptBlank(qid),ptClone(d)),nk=o=>{const c=Object.assign({},o);delete c.rev;delete c.by;delete c.majLe;delete c.id;return ptStab(c);};
-    if(!ui.ptBase||nk(R)!==nk(ui.ptBase)){ui.pt=ptMerge3(ui.ptBase||R,ui.pt,R);ui.ptBase=R;ui.ptSeen=d.rev;ui.ptRev=Math.max(ui.ptRev||0,d.rev||0);if(ui.ptMapOnly)setTimeout(()=>{try{const b0=ptStab(ecP());ecFoeSync();if(ptStab(ecP())!==b0)ptSave(true);ecUpd();ecPush(true);}catch(e){console.error(e);}},0);}}
+    if(!ui.ptBase||nk(R)!==nk(ui.ptBase)){ui.pt=ptMerge3(ui.ptBase||R,ui.pt,R);ui.ptBase=R;ui.ptSeen=d.rev;ui.ptRev=Math.max(ui.ptRev||0,d.rev||0);if(ui.ptMapOnly)setTimeout(()=>{try{const b0=ptStab(ecP());ecFoeSync();if(ptCrescSync()||ptStab(ecP())!==b0)ptSave(true);ecUpd();ecPush(true);}catch(e){console.error(e);}},0);}}
 }
 // Fusion à trois voies (base commune, ici, là-bas) : champ par champ ; listes de jetons, cartes et combattants par identifiant.
 // Différences champ par champ entre deux états (les listes sont envoyées en entier)
@@ -4097,7 +4097,7 @@ function ptSave(force){if(!ui.pt)return;try{ptPvPush();}catch(e){}if(!ptActive()
   // écrans séparés : c'est l'onglet de la carte qui gère les jetons du combat (pas de doublons)
   // un ennemi qui tombe (ou se relève) change son jeton : on l'envoie tout de suite à la télé et aux joueurs (avant : il attendait le prochain envoi, jusqu'à 30 s)
   if(!ui.ptInfoOnly)try{const cb=!!(ui.pt.combat&&ui.pt.combat.phase==="combat");if(cb!==ui.ecCbLast){const was=ui.ecCbLast;ui.ecCbLast=cb;if(was!==undefined)setTimeout(()=>{try{ecPush(true);}catch(e){console.error(e);}},0);}}catch(e){console.error(e);}
-  if(!ui.ptInfoOnly)try{const b0=ptStab(ecP());ecFoeSync();if(ptStab(ecP())!==b0)setTimeout(()=>{try{ecPush(true);}catch(e){console.error(e);}},0);}catch(e){console.error(e);}
+  if(!ui.ptInfoOnly)try{const b0=ptStab(ecP());ecFoeSync();if(ptCrescSync()||ptStab(ecP())!==b0)setTimeout(()=>{try{ecPush(true);}catch(e){console.error(e);}},0);}catch(e){console.error(e);}
   try{ptObjSync();}catch(e){console.error(e);}
   ui.ptEditMs=Date.now();ui.pt.rev=Math.max(Date.now(),(ui.ptRev||0)+1);ui.ptRev=ui.pt.rev;ui.pt.by=PT_CLIENT;
   // on ne copie l'état qu'au moment d'écrire (pas à chaque petit changement : c'était lourd pendant un glisser)
@@ -12959,7 +12959,17 @@ const CAR_L={for:"Force",dex:"Dextérité",con:"Constitution",int:"Intelligence"
 let ptTourK="";
 function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):null;if(c&&c.inv&&c.owner){const ow=(P.liste||[]).find(x=>x.cid===c.owner&&x.kind==="pj"&&x.ref);return ow?{a:ow.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),inv:1,cp:c.cp||"",tg:ptTgList(c),cb:ptCresc(c)}:null;}return c&&c.kind==="pj"&&c.ref?{a:c.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),tg:ptTgList(c),cb:ptCresc(c)}:null;}
 // Crescendo (Don d'Aurora) : +2 aux attaques, dégâts et soins de qui porte l'effet (pas la concentration de la barde elle-même)
-function ptCresc(c){const e=c&&(c.effets||[]).find(x=>!x.conc&&/crescendo/i.test(x.nom||""));if(!e)return 0;const m=String(e.nom).match(/\+\s*(\d+)/);return m?+m[1]:2;}
+function ptCrescOn(x){return !!(x&&(x.effets||[]).some(e=>e.conc&&/^crescendo/i.test(e.nom||"")));}
+function ptCrescTok(x){const E=ui.pt&&ui.pt.ecran,c=E&&(E.cartes||[]).find(k=>k.id===E.active);if(!c||!x)return null;const nk=ptNorm(x.nom).trim();return (c.tokens||[]).find(t=>x.kind==="pj"?t.k==="pj"&&ptNorm(t.n).trim()===nk:t.cid===x.cid)||null;}
+function ptCrescProf(x){const a=x&&x.ref&&aventuriers.find(v=>v.id===x.ref),lv=(a&&charLevel(a))||1;return 2+Math.floor((lv-1)/4);}
+// Crescendo : un allié dans l'aura de 30 pi d'une barde qui le joue (sa concentration) reçoit son bonus de maîtrise ; sans carte ni jetons, on le lui donne
+function ptCresc(c){if(!c)return 0;{const e=(c.effets||[]).find(x=>!x.conc&&/crescendo/i.test(x.nom||""));if(e){const m=String(e.nom).match(/\+\s*(\d+)/);return m?+m[1]:2;}}
+  const P=ui.pt;if(!P||!P.combat)return 0;let b=0;(P.liste||[]).forEach(x=>{if(x.cid===c.cid||!ptCrescOn(x)||ptCamp(x)!==ptCamp(c)||x.pv<=0)return;const A=ptCrescTok(x),B=ptCrescTok(c);
+    const ok=!A||!B||Math.hypot(+A.x-B.x,+A.y-B.y)<=6.5;/* même cercle que l'aura dessinée */if(ok)b=Math.max(b,ptCrescProf(x));});return b;}
+// l'aura de 30 pi suit le jeton de la barde tant qu'elle joue (concentration, 1 minute) et que le combat dure
+function ptCrescSync(){const P=ui.pt,E=P&&P.ecran,c=E&&(E.cartes||[]).find(k=>k.id===E.active);if(!c)return false;let ch=false;const want=new Set();
+  if(P.combat)(P.liste||[]).forEach(x=>{if(!ptCrescOn(x)||x.pv<=0)return;const t=ptCrescTok(x);if(!t)return;want.add(t);if(+t.au!==30||!t.auA){t.au=30;t.aun="🎵 Crescendo";t.auA=1;ch=true;}});
+  (c.tokens||[]).forEach(t=>{if(t.auA&&!want.has(t)){delete t.au;delete t.aun;delete t.auA;ch=true;}});return ch;}
 function tbCrescX(A){return A.k==="obj"||/moon\s*beam|rayon de lune|spirit guardians|gardiens spirituels|cloud of daggers|nuage de dagues|flaming sphere|sph[eè]re de feu/i.test(String(A.sp||A.n||""));}
 function ptTgList(c){return (ui.pt.liste||[]).slice().sort((a,b)=>(ptCamp(a)===ptCamp(c))-(ptCamp(b)===ptCamp(c))||String(a.nom).localeCompare(String(b.nom),"fr")).filter(x=>x.cid!==c.cid&&(x.pv>0||x.kind==="pj")).slice(0,40).map(x=>({cid:x.cid,n:String(x.nom||"?").slice(0,40),e:ptCamp(x)!==ptCamp(c)?1:0}));}
 // Compagnon joué par son joueur : attaques et capacités lues dans son bloc de stats
@@ -14594,7 +14604,7 @@ function partySubmit(e){
     ptStats().rounds+=(P.round||0);
     const d=new Date();(P.combats=P.combats||[]).push({butin:C.butin||[],nom:C.nom,notes:C.notes,rounds:P.round||0,xp:xp,vaincus:v,ko:C.ko||[],crits:C.crits||{},fails:C.fails||{},log:C.log||[],h:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")});
     if(clean)P.liste=P.liste.filter(x=>x.kind==="pj"||x.pv>0);
-    P.sauvDem=null;if(P.initDem){P.initDem=null;ptIniPublish(q().id,null);}P.combat=null;P.round=0;P.cur=null;ui.ptClose=false;ui.ptSel=null;ptSave();render();return true;}
+    P.liste.forEach(x=>{if(ptCrescOn(x)){x.effets=x.effets.filter(e=>!(e.conc&&/^crescendo/i.test(e.nom||"")));if(!x.effets.some(e=>e.conc))x.conc=false;ptLog("🎵 Le Crescendo de "+x.nom+" s'éteint avec la fin du combat.");}});P.sauvDem=null;if(P.initDem){P.initDem=null;ptIniPublish(q().id,null);}P.combat=null;P.round=0;P.cur=null;ui.ptClose=false;ui.ptSel=null;ptSave();render();return true;}
   if(f.id==="pt-expr"){const el=document.getElementById("pt-expr-in"),r=ptRollShow(el.value);if(r){(ui.ptDice=ui.ptDice||[]).unshift(r);ui.ptDice=ui.ptDice.slice(0,12);}render();const n=document.getElementById("pt-expr-in");if(n){n.value=el.value;n.focus();}return true;}
   if(f.id==="pt-note"){const ni=document.getElementById("pt-note-in"),t=ni.value.trim();ni.value="";if(t){ptLog(t);ptSave();}render();const n=document.getElementById("pt-note-in");if(n)n.focus();return true;}
   if(f.id==="pt-pj"){const a=aventuriers.find(x=>x.id===document.getElementById("pt-pj-sel").value);if(!a)return true;const bf=ptIds();ptAddPC({aventurier:a.id,nom:a.nom});ptLog(a.nom+" entre en scène.");ptJoin(bf);ui.ptAddOpen=true;ptSave();render();return true;}
