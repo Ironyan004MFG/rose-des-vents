@@ -13157,7 +13157,7 @@ function diceMyCol(){try{const c=localStorage.getItem("rdv-dcol")||"";return /^#
 function diceColBox(){return '<a class="btn sm dcolpick" href="#des" target="_blank" rel="noopener" title="Crée tes dés (couleurs, matière, motif…) dans un nouvel onglet">🎨 Atelier de dés</a>';}
 function diceRoll(f,who,col){const P=diceParse(f);if(!P)return null;{const mc=diceMyCol();if(mc&&!(ui.dm&&isAdmin))col=mc;}const d=[],dt=[];P.g.forEach(g=>{for(let i=0;i<g.n;i++){d.push(diceRand(g.t));dt.push(g.t);}});
   const R={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),n:String(who||"?").slice(0,40),c:col||"#d8b45e",t:dt[0],dt,d,m:P.m,tot:d.reduce((a,b)=>a+b,0)+P.m,f:P.f,ms:Date.now()};
-  /* dés de l'Atelier du personnage (sauf les cartes du Don, toujours violettes) */if(col!=="#b07fd8"){const aid=atAid(who);if(aid&&ATELIER[aid]){R.sty=aid;R.c=atClean(ATELIER[aid]).bg;}}return R;}
+  /* dés de l'Atelier du personnage (sauf les cartes du Don, toujours violettes) */if(col!=="#b07fd8"){let aid=atAid(who);try{if(!aid&&isAdmin&&ATELIER.dm&&(col==="#ff6b3d"||who==="DM"||ui.dm||!myChars().length))aid="dm";}catch(e){}if(aid&&ATELIER[aid]){R.sty=aid;R.c=atClean(ATELIER[aid]).bg;}}return R;}
 // Jet d'attaque d20 (+ bonus), avec avantage ou désavantage : 2d20, on garde le plus haut ou le plus bas
 function diceD20(hb,who,col,kh,label){const R=diceRoll((kh?"2d20":"1d20")+(hb?(hb>0?"+":"")+hb:""),who,col);if(!R)return null;if(kh){R.kh=kh;R.nat=kh==="adv"?Math.max(R.d[0],R.d[1]):Math.min(R.d[0],R.d[1]);R.tot=R.nat+R.m;}else R.nat=R.d[0];
   R.f=label+(kh?" ("+(kh==="adv"?"avantage":"désavantage")+")":"")+" · "+R.f;return R;}
@@ -13233,7 +13233,7 @@ function diceFromState(r,st){if(!r||!st||r.mode==="dm")return;if(r.diceClr==null
 // DM : ajoute un jet à la liste publiée, le montre sur sa carte et l'inscrit au journal
 function diceDmAdd(R){ui.diceRolls=(ui.diceRolls||[]).concat([R]).slice(-6);const r=ecRenderers["ec-dm"];if(r){DICE_SEEN.add("dm|"+R.id);diceShowIn(r.cv,R);}try{if(ui.pt)ptLog("🎲 "+diceTxt(R));}catch(e){console.error(e);}try{ptSave();}catch(e){}try{ecPush(true);}catch(e){console.error(e);}
   /* le journal et l'historique se mettent à jour tout de suite (les dés sont dans une couche à part : le redessin ne les efface pas) */try{render();}catch(e){console.error(e);}}
-function diceBar(pre){const f=((ui.diceSel||{})[pre]||{}).f||"";return '<div class="dicebar"><strong>🎲 Dés</strong>'+(pre!=="pt-ec-dice"?diceColBox():'')+DICE_T.map(t=>'<button class="btn sm dq" data-a="'+pre+'-add" data-v="'+t+'" title="Ajouter un d'+t+'">d'+t+'</button>').join("")+'<label class="sr" for="'+pre+'-f">Formule</label><input id="'+pre+'-f" maxlength="40" placeholder="ex. 2d6+1d4+3" value="'+esc(f)+'" autocomplete="off"><button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
+function diceBar(pre){const f=((ui.diceSel||{})[pre]||{}).f||"";return '<div class="dicebar"><strong>🎲 Dés</strong>'+diceColBox()+DICE_T.map(t=>'<button class="btn sm dq" data-a="'+pre+'-add" data-v="'+t+'" title="Ajouter un d'+t+'">d'+t+'</button>').join("")+'<label class="sr" for="'+pre+'-f">Formule</label><input id="'+pre+'-f" maxlength="40" placeholder="ex. 2d6+1d4+3" value="'+esc(f)+'" autocomplete="off"><button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
 // Table de dés hors partie (#des) : chacun lance pour soi, sur son appareil ; rien n'est envoyé aux autres
 
 // ---------- Atelier de dés : un style par personnage (atelier/<aventurier>), que toute la table voit à chaque lancer ----------
@@ -13266,11 +13266,13 @@ function atCss(){if(document.getElementById("at-css"))return;const st=document.c
   ".atform{flex:1 1 320px;display:flex;flex-direction:column;gap:10px}.atrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.atrow label{display:flex;gap:6px;align-items:center;white-space:nowrap}.atrow input[type=color]{width:44px;height:32px;padding:0;border:1px solid #8a7550;border-radius:6px;background:none}"+
   ".atmotif{border:1px dashed rgba(216,180,94,.6);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}.atdrawwrap{width:min(256px,100%);aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid #8a7550}"+
   ".atdrawwrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.atfile{cursor:pointer}";document.head.appendChild(st);}
-function atelierView(){atCss();const w=user&&!user.isAnonymous?fdWho():null;
+// pour qui on crée les dés : le DM a aussi les siens (atelier/dm), en plus de ses personnages
+function atTarget(){if(!user||user.isAnonymous)return null;if(isAdmin){const id=ui.atFor||"dm",a=id!=="dm"&&myChars().find(x=>x.id===id);return a||{id:"dm",nom:"DM",dm:true};}return fdWho();}
+function atelierView(){atCss();const w=atTarget();
   if(!w)return '<section class="atelier" aria-label="Atelier de dés"><h3 class="fdh">🎨 Atelier de dés</h3><p class="desc">Connecte-toi avec ton compte joueur pour créer les dés de ton personnage.</p></section>';
   if(!ui.atD||ui.atD.aid!==w.id)ui.atD=Object.assign(atClean(ATELIER[w.id]),{aid:w.id,_rev:Date.now()});
   const D=ui.atD,sel=(id,L,v)=>'<select id="'+id+'">'+L.map(x=>'<option value="'+x[0]+'"'+(x[0]===v?' selected':'')+'>'+esc(x[1])+'</option>').join("")+'</select>',symk=D.symImg?"img":D.sym?"sym":"";
-  let h='<section class="atelier" aria-label="Atelier de dés"><h3 class="fdh">🎨 Atelier de dés de '+esc(w.nom)+'</h3><p class="desc">Tes dés, comme tu les veux. Une fois enregistrés, toute la table les voit quand tu lances : sur la carte, à la télé, et ici.</p><div class="atgrid">';
+  let h='<section class="atelier" aria-label="Atelier de dés"><h3 class="fdh">🎨 Atelier de dés '+(w.dm?'du DM':'de '+esc(w.nom))+'</h3>'+(isAdmin&&myChars().length?'<p><label>Pour <select id="at-for"><option value="dm"'+(w.dm?' selected':'')+'>🎲 Mes dés de DM</option>'+myChars().map(a=>'<option value="'+esc(a.id)+'"'+(a.id===w.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label></p>':'')+'<p class="desc">'+(w.dm?'Tes dés de DM : toute la table les voit quand tu lances (monstres, PNJ, jets libres), sur la carte et à la télé. Tes jets cachés gardent ces dés, mais toi seul les vois.':'Tes dés, comme tu les veux. Une fois enregistrés, toute la table les voit quand tu lances : sur la carte, à la télé, et ici.')+'</p><div class="atgrid">';
   h+='<div class="atprev"><canvas id="at-prev" width="264" height="264" role="img" aria-label="Aperçu d\'une face de ton d20"></canvas><canvas id="at-prev20" width="264" height="264" role="img" aria-label="Aperçu de ta face 20"></canvas><div class="atbtns"><button class="btn sm" data-a="at-try">🎲 Essayer</button><button class="btn sm" data-a="at-try" data-v="max">✨ Essayer un 20</button></div></div><div class="atform">';
   h+='<div class="atrow"><label>Fond <input type="color" id="at-bg" value="'+D.bg+'"></label><label>Chiffres <input type="color" id="at-fg" value="'+D.fg+'"></label><label>Contour <input type="color" id="at-ol" value="'+(D.ol==="none"?"#000000":D.ol)+'"'+(D.ol==="none"?' disabled':'')+'></label><label><input type="checkbox" id="at-olx"'+(D.ol==="none"?' checked':'')+'> Sans contour</label></div>';
   h+='<div class="atrow"><label>Matière '+sel("at-mat",AT_MAT,D.mat)+'</label><label>Texture '+sel("at-tex",AT_TEX,D.tex)+'</label></div>';
@@ -13305,14 +13307,14 @@ document.addEventListener("input",e=>{const t=e.target,D=ui.atD;if(!t||!D||!t.id
   else if(t.id==="at-fg")D.fg=t.value;else if(t.id==="at-ol")D.ol=t.value;else if(t.id==="at-sym")D.sym=t.value.slice(0,4);
   else if(t.id==="at-pen"){ui.atPen=t.value;if(ui.atGum){ui.atGum=false;const g=document.querySelector('[data-a="at-gum"]');if(g){g.classList.remove("on");g.setAttribute("aria-pressed","false");}}return;}
   else if(t.id==="at-sz"){ui.atSz=t.value;return;}else return;atBump();});
-document.addEventListener("change",e=>{const t=e.target,D=ui.atD;if(!t||!D||!t.id||t.id.indexOf("at-")!==0)return;D._t=1;
+document.addEventListener("change",e=>{const t=e.target,D=ui.atD;if(t&&t.id==="at-for"){ui.atFor=t.value;ui.atD=null;render();return;}if(!t||!D||!t.id||t.id.indexOf("at-")!==0)return;D._t=1;
   if(t.id==="at-olx"){D.ol=t.checked?"none":((document.getElementById("at-ol")||{}).value||"#000000");render();}
   else if(t.id==="at-mat"){D.mat=t.value;atBump();}
   else if(t.id==="at-tex"){D.tex=t.value;D._rev=Date.now();render();}
   else if(t.id==="at-comp"){D.comp=t.value;atBump();}
   else if(t.id==="at-symk"){D.symImg=t.value==="img";D.sym=t.value==="sym"?(D.sym||"★"):"";D._rev=Date.now();render();}
   else if(t.id==="at-file"){atFile(t.files&&t.files[0]);t.value="";}});
-function atClick(a,b){const w=fdWho(),D=ui.atD;
+function atClick(a,b){const w=atTarget(),D=ui.atD;
   if(a==="at-gum"){ui.atGum=!ui.atGum;b.classList.toggle("on",ui.atGum);b.setAttribute("aria-pressed",String(ui.atGum));return true;}
   if(a==="at-clr"){const cv=document.getElementById("at-draw");if(cv){cv.getContext("2d").clearRect(0,0,256,256);}if(D){D.img="";atBump();}return true;}
   if(a==="at-try"){const t=document.getElementById("fd-tray");if(!t||!D)return true;const R=diceRoll("1d20",w?w.nom:"Moi",D.bg);if(!R)return true;delete R.sty;R.styD=Object.assign({},D);R.c=D.bg;if(b.getAttribute("data-v")==="max"){R.d=[20];R.tot=20;}R.f="Essai · "+R.f;try{t.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){}fdHosts().forEach(h=>{if(h.style.display==="none"&&h.id&&h.id.indexOf("dice3d-")===0)h.style.display="";});diceShowIn(t,R);return true;}
