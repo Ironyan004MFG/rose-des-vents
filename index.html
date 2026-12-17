@@ -13201,7 +13201,7 @@ function dice3dShow(cv,R){const key=cv.id||"cv",p=(DICE3D_Q[key]||Promise.resolv
 async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
-    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
+    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
     if(lite){try{box.world.solver.iterations=8;}catch(e){}}
     B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
@@ -13210,10 +13210,10 @@ async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),
   const K=[];R.d.forEach((v,i)=>{if(dt[i]===100){const d=Math.floor(v/10)%10,u=v%10;T.push(100,10);V.push(d===0?100:d*10,u===0?10:u);K.push("100","100");}else{T.push(dt[i]);V.push(v);K.push(String(dt[i]));}});
   const order=[...new Set(T)],vals=order.flatMap(t=>V.filter((v,i)=>T[i]===t)),nota=order.map(t=>T.filter(x=>x===t).length+"d"+t).join("+")+"@"+vals.join(",");
   // dés à la couleur du jeton de celui qui lance
-  try{await atApply3d(B,R,order.flatMap(t=>K.filter((k,i)=>T[i]===t)));}catch(e){console.warn(e);}
-  if(B.n+T.length>24){try{B.box.clearDice();}catch(e){}B.n=0;}
+  try{await atApply3d(B,R,order.flatMap(t=>K.filter((k,i)=>T[i]===t)),order.flatMap(t=>T.filter(x=>x===t)));}catch(e){console.warn(e);}
+  if(B.n+T.length>24||R.prev){try{B.box.clearDice();}catch(e){}B.n=0;}
   const go=B.n>0&&B.box.add?B.box.add(nota):B.box.roll(nota);B.n+=T.length;
-  await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);diceBanner(cv,R);diceAuto(cv);}
+  await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);if(!R.prev){diceBanner(cv,R);diceAuto(cv);}}
 // Les dés sur les cartes (pas la Table de dés) disparaissent tout seuls 5 s après le dernier lancer posé
 const DICE_AUTO={};
 function diceAuto(cv){const key=cv&&cv.id||"cv";if(key==="fd-tray")return;clearTimeout(DICE_AUTO[key]);DICE_AUTO[key]=setTimeout(()=>{Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf(key+"|")===0){try{DICE2D_HOST[k].remove();}catch(e){}delete DICE2D_HOST[k];}});const B=DICE3D_HOST[key];if(B){B.n=0;try{B.box.clearDice();}catch(e){}}},5000);}
@@ -13256,15 +13256,18 @@ function atImg(u){if(!AT_IMG[u])AT_IMG[u]=new Promise((res,rej)=>{const i=new Im
 function atAid(who){try{if(!user||(ui.dm&&isAdmin))return "";const mc=typeof myChars==="function"?myChars():[];if(!mc.length)return "";const a=mc.find(x=>x.nom===who);if(a)return a.id;const T=tbDoc&&tbDoc.tour;if(T&&mc.some(x=>x.id===T.a))return T.a;const w=fdWho();return w?w.id:"";}catch(e){return "";}}
 function atOf(R){return R&&(R.styD||(R.sty&&ATELIER[R.sty]))||null;}
 // dés 3D : chaque dé prend le set qui lui revient (couleurs, matière, texture ou motif, symbole de la face maximale)
-async function atApply3d(B,R,keys){const raw=atOf(R),F=B.box.DiceFactory;F._rdvQ=null;
+// le motif entier sur chaque face : réduit pour tenir dans la face (le dé ne montre que le centre de son carré de texture)
+const AT_FIT={d4:.52,d6:.78,d8:.5,d10:.52,d100:.52,d12:.6,d20:.58},AT_FITC=new WeakMap();
+function atFit(img,type){let M=AT_FITC.get(img);if(!M){M={};AT_FITC.set(img,M);}if(M[type])return M[type];const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),f=(AT_FIT[type]||.5)*256,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=Math.min(f/w,f/h);x.drawImage(img,128-w*k/2,128-h*k/2,w*k,h*k);return M[type]=c;}
+async function atApply3d(B,R,keys,vt){const raw=atOf(R),F=B.box.DiceFactory;F._rdvQ=null;
   if(!raw){const c=/^#[0-9a-f]{6}$/i.test(R.c||"")?R.c:"#d8b45e",n=parseInt(c.slice(1),16),lum=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000,fg=lum>140?"#1b140c":"#ffffff";await B.box.updateConfig({theme_customColorset:{name:"rdv"+c.slice(1),background:c,foreground:fg,outline:fg==="#ffffff"?"#000000":"#fff6dc",texture:"none",material:"plastic"}});atSymReset(F);return;}
   const N=atN(raw),base=R.styD?"d"+(+R.styD._rev||0):R.sty+"-"+(+raw.majLe||0),C=B.box.DiceColors,items={};
-  const prep=async i=>{if(items[i])return items[i];const S=N.sets[i],tex=S.tex==="img"?(S.img?"img":"none"):S.tex,name="rdvS"+base+"-"+i,cs={name,background:S.bg,foreground:S.fg,outline:S.ol,texture:tex==="img"?"none":tex,material:S.mat};
-    let img=null;if(S.img&&(tex==="img"||S.symImg))img=await atImg(S.img).catch(()=>null);let n=C.colorsets[name];
-    if(!n){n=await C.makeColorSet(Object.assign({},cs));/* texture copiée : la librairie partage ses textures entre tous les sets */n.texture=tex==="img"&&img?{name:"img-"+name,composite:S.comp,texture:img,material:S.mat}:Object.assign({},n.texture,{material:S.mat});}
-    return items[i]={cs,n,S,img};};
-  const ks=keys&&keys.length?keys:diceDt(R).map(String),list=[];for(const k of ks)list.push({k,it:await prep(atKey(N,k).i)});
-  await B.box.updateConfig({theme_customColorset:(list[0]?list[0].it:await prep(N.tous)).cs});
+  const prep=async(i,type)=>{const S=N.sets[i],tex=S.tex==="img"?(S.img?"img":"none"):S.tex,per=!!(S.img&&(tex==="img"||S.symImg)),key=i+"|"+(per?type:"");if(items[key])return items[key];const name="rdvS"+base+"-"+i+(per?"-"+type:""),cs={name,background:S.bg,foreground:S.fg,outline:S.ol,texture:tex==="img"?"none":tex,material:S.mat};
+    let fit=null,lab=null;if(per){const img=await atImg(S.img).catch(()=>null);if(img){fit=atFit(img,type);if(S.symImg)lab=await atImg(fit.toDataURL("image/png")).catch(()=>null);}}let n=C.colorsets[name];
+    if(!n){n=await C.makeColorSet(Object.assign({},cs));/* texture copiée : la librairie partage ses textures entre tous les sets */n.texture=tex==="img"&&fit?{name:"img-"+name,composite:S.comp,texture:fit,material:S.mat}:Object.assign({},n.texture,{material:S.mat});}
+    return items[key]={cs,n,S,img:lab};};
+  const ks=keys&&keys.length?keys:diceDt(R).map(String),list=[];for(let j=0;j<ks.length;j++){const k=ks[j],ty="d"+((vt&&vt[j])||(k==="100"?"100":k));list.push({k,it:await prep(atKey(N,k).i,ty)});}
+  await B.box.updateConfig({theme_customColorset:(list[0]?list[0].it:await prep(N.tous,"d20")).cs});
   if(!F._rdvC){const o=F.create.bind(F);F._rdvC=o;F.create=function(type,cd){const q=F._rdvQ;let x=null;if(q&&q.length){x=q.shift();try{F.applyColorSet(x.it.n);atSym1(F,type,x.k,x.it.S,x.it.img);}catch(e){console.warn(e);}}const m=o(type,cd);if(m)m._rdvX=x;return m;};
     /* le d4 refait ses faces pour montrer le bon résultat : avec le set de ce dé-là */const bx=B.box,s4=bx.swapDiceFace_D4&&bx.swapDiceFace_D4.bind(bx);if(s4)bx.swapDiceFace_D4=function(e,t){const x=e&&e._rdvX;if(x){try{F.applyColorSet(x.it.n);F.setMaterialInfo();}catch(er){}}return s4(e,t);};}
   F._rdvQ=list;}
@@ -13281,7 +13284,7 @@ function atCss(){if(document.getElementById("at-css"))return;const st=document.c
   ".atprev{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:260px}.atshapes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.atshapes figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}.atshapes canvas{width:100px;height:100px;border-radius:10px;background:radial-gradient(circle at 50% 40%,#3a3328,#15110c)}.atshapes figcaption{font-size:12px;opacity:.8}.atbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}"+
   ".atform{flex:1 1 320px;display:flex;flex-direction:column;gap:10px}.atrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.atrow label{display:flex;gap:6px;align-items:center;white-space:nowrap}.atrow input[type=color]{width:44px;height:32px;padding:0;border:1px solid #8a7550;border-radius:6px;background:none}"+
   ".atsets{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 10px}.atsets .btn.on{outline:2px solid #ffe9a8}.atmotif .btn.on{background:#d8b45e!important;color:#1b140c!important;outline:2px solid #ffe9a8;box-shadow:0 0 10px rgba(255,233,168,.6)}.atgum .atdrawwrap canvas{cursor:cell}.atsw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid rgba(0,0,0,.5)}"+
-  ".atmotif,.atroll{border:1px dashed rgba(216,180,94,.6);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}.atbig{grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px 14px;margin:8px 0}.atbig canvas{width:120px;height:120px}.atbig figure select{max-width:130px}.atsets .atact{margin-right:10px}.atsets .btn.on{background:#d8b45e!important;color:#1b140c!important}.atactsel label{font-size:1.05em}.atpar{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 12px}.atpar label{display:flex;gap:6px;align-items:center}"+
+  ".atmotif,.atroll{border:1px dashed rgba(216,180,94,.6);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}.at3dwrap{position:relative;width:min(320px,100%);height:320px;border-radius:12px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2c5a3c,#163222);border:1px solid #8a7550}.at3dwrap.big{width:100%;height:380px}.at3d{position:absolute;inset:0}.at3dre{position:absolute;right:6px;bottom:6px;z-index:2}.atsel{grid-template-columns:repeat(4,minmax(110px,1fr))}.atsel figure{padding:4px}.atbig{grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px 14px;margin:8px 0}.atbig canvas{width:120px;height:120px}.atbig figure select{max-width:130px}.atsets .atact{margin-right:10px}.atsets .btn.on{background:#d8b45e!important;color:#1b140c!important}.atactsel label{font-size:1.05em}.atpar{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px 12px}.atpar label{display:flex;gap:6px;align-items:center}"+
   ".atdrawwrap{width:min(256px,100%);aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid #8a7550}"+
   ".atdrawwrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.atmove .atdrawwrap canvas{cursor:grab}.atfile{cursor:pointer}";document.head.appendChild(st);}
 // pour qui on crée les dés : le personnage choisi ; le DM sans personnage crée directement ses dés de DM (atelier/dm)
@@ -13301,9 +13304,9 @@ function atelierView(){atCss();const w=atTarget();
   const tryRow='<div class="atbtns"><button class="btn sm" data-a="at-try">🎲 Essayer</button><button class="btn sm" data-a="at-try" data-v="max">✨ Essayer un 20</button><button class="btn sm" data-a="at-try" data-v="all">🎲 Tous les dés</button></div>';
   if(ACT){const PAR=D.mode==="par";
     h+='<div class="atrow atactsel"><label><strong>Set actif</strong> '+sel("at-actif",SL.concat([["par","🎲 Par dé (combiner mes sets)"]]),PAR?"par":D.tous,"Set actif")+'</label><span class="desc">'+(PAR?'Choisis le set de chaque dé, sous son aperçu.':'Tous tes dés roulent avec ce set.')+'</span></div>';
-    h+='<div class="atshapes atbig">'+AT_SHAPES.map((x,i)=>'<figure><canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x[0])+'"></canvas><figcaption>'+esc(x[0])+'</figcaption>'+(PAR?(i===7?'<span class="desc">même set que le d20</span>':sel("at-par-"+x[5],SL,D.par[x[5]],"Set du "+x[0])):'')+'</figure>').join("")+'</div>'+tryRow+saveRow;
+    h+=at3dBox("big")+(at3dOk()&&!PAR?'':'<div class="atshapes atbig'+(at3dOk()?' atsel':'')+'">'+AT_SHAPES.map((x,i)=>'<figure>'+(at3dOk()?'':'<canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x[0])+'"></canvas>')+'<figcaption>'+esc(x[0])+'</figcaption>'+(PAR?(i===7?'<span class="desc">même set que le d20</span>':sel("at-par-"+x[5],SL,D.par[x[5]],"Set du "+x[0])):'')+'</figure>').join("")+'</div>')+tryRow+saveRow;
     h+='</section>';setTimeout(atInit,0);return h;}
-  h+='<div class="atgrid"><div class="atprev"><div class="atshapes">'+AT_SHAPES.map((x,i)=>'<figure><canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x[0])+'"></canvas><figcaption>'+esc(x[0])+'</figcaption></figure>').join("")+'</div>'+tryRow+'</div><div class="atform">';
+  h+='<div class="atgrid"><div class="atprev">'+(at3dOk()?at3dBox("")+'<p class="desc">Aperçu 3D : un dé de chaque sorte, comme ils rouleront.</p>':'<div class="atshapes">'+AT_SHAPES.map((x,i)=>'<figure><canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x[0])+'"></canvas><figcaption>'+esc(x[0])+'</figcaption></figure>').join("")+'</div>')+tryRow+'</div><div class="atform">';
   h+='<div class="atrow"><label>✏️ Nom du set <input id="at-nom" maxlength="30" size="16" value="'+esc(E.nom)+'" placeholder="ex. Feu, Boss, Chanceux"></label>'+(D.sets.length>1?'<button class="btn sm" data-a="at-set-del">🗑 Supprimer ce set</button>':'')+'</div>';
   h+='<div class="atrow"><label>Fond <input type="color" id="at-bg" value="'+E.bg+'"></label><label>Chiffres <input type="color" id="at-fg" value="'+E.fg+'"></label><label>Contour <input type="color" id="at-ol" value="'+(E.ol==="none"?"#000000":E.ol)+'"'+(E.ol==="none"?' disabled':'')+'></label><label><input type="checkbox" id="at-olx"'+(E.ol==="none"?' checked':'')+'> Sans contour</label></div>';
   h+='<div class="atrow"><label>Matière '+sel("at-mat",AT_MAT,E.mat)+'</label><label>Texture '+sel("at-tex",AT_TEX,E.tex)+'</label></div>';
@@ -13312,11 +13315,18 @@ function atelierView(){atCss();const w=atTarget();
   h+=saveRow;
   h+='</div></div></section>';setTimeout(atInit,0);return h;}
 function atBump(){if(!ui.atD)return;ui.atD._rev=Date.now();ui.atD._t=1;atPrevDraw();}
+function at3dBox(cls){return at3dOk()?'<div class="at3dwrap'+(cls?' '+cls:'')+'"><div id="at-3d" class="at3d" role="img" aria-label="Aperçu 3D de tes dés"></div><button class="btn sm at3dre" data-a="at-3d-re" title="Relancer l\'aperçu">🔄</button></div>':'';}
 function atSt(t){const el=document.getElementById("at-st");if(el)el.textContent=t;}
 // aperçu : une face de chaque dé (d4, d6, d8, d10, d100, d12, d20 avec un 1 et avec un 20), dessinée comme sur le dé
 const AT_SHAPES=[["d4","3",[[.5,.08],[.94,.86],[.06,.86]],.64,false,"4"],["d6","5","sq",.53,false,"6"],["d8","7",[[.5,.05],[.95,.5],[.5,.95],[.05,.5]],.53,false,"8"],["d10","7",[[.5,.05],[.94,.56],[.5,.95],[.06,.56]],.55,false,"10"],["d100","70",[[.5,.05],[.94,.56],[.5,.95],[.06,.56]],.55,false,"100"],["d12","11",[[.5,.05],[.95,.38],[.78,.93],[.22,.93],[.05,.38]],.56,false,"12"],["d20 (1)","1",[[.5,.08],[.94,.86],[.06,.86]],.62,false,"20"],["d20 (20)","20",[[.5,.08],[.94,.86],[.06,.86]],.62,true,"20"]];
 async function atTex(S){const T=AT_TEX.find(t=>t[0]===S.tex);try{if(S.tex==="img"&&S.img)return [await atImg(S.img),S.comp];if(T&&T[2])return [await atImg(DICE_ASSET+"textures/"+T[2]+".webp"),T[3]||"multiply"];}catch(e){}return [null,""];}
-async function atPrevDraw(){const D=ui.atD;if(!D)return;const rev=D._rev,N=atN(atTry());if(!N)return;
+// aperçu 3D : les vrais dés, tels qu'ils rouleront (une seule fenêtre 3D) ; sinon les faces dessinées
+let AT3D_T=null;
+function at3dOk(){try{return !DICE3D_FAIL&&dice3dOk({});}catch(e){return false;}}
+function at3dPreview(){clearTimeout(AT3D_T);AT3D_T=setTimeout(()=>{const el=document.getElementById("at-3d"),St=atTry();if(!el||!St)return;const dt=[4,6,8,10,12,20,20,100],d=[3,5,7,7,11,20,1,70];
+  const R={id:"atp"+Date.now().toString(36),n:"",c:atKey(atN(St),"20").S.bg,t:20,dt,d,m:0,tot:0,f:"",ms:Date.now(),styD:St,prev:1};
+  dice3dShow(el,R).catch(e=>{console.warn("Aperçu 3D indisponible",e);DICE3D_FAIL=true;render();});setTimeout(fdPlaceAll,50);},450);}
+async function atPrevDraw(){const D=ui.atD;if(!D)return;if(document.getElementById("at-3d")){at3dPreview();return;}const rev=D._rev,N=atN(atTry());if(!N)return;
   const cvs=[...document.querySelectorAll("canvas.at-shape")],St=cvs.map(cv=>{const sh=AT_SHAPES[+cv.getAttribute("data-i")];return sh?atKey(N,sh[5]).S:null;}),L=[];
   for(const S of St){if(!S){L.push(null);continue;}const [tx,tc]=await atTex(S);const si=S.symImg&&S.img?await atImg(S.img).catch(()=>null):null;L.push({S,tx,tc,si});}
   if(!ui.atD||ui.atD._rev!==rev)return;
@@ -13381,6 +13391,7 @@ document.addEventListener("change",e=>{const t=e.target,D=ui.atD,E=atE();if(!t||
 // outils du motif : crayon, gomme ou déplacer l'image ; un seul actif, bien en évidence
 function atTool(t){ui.atGum=t==="gum";ui.atMove=t==="move";document.querySelectorAll('[data-a="at-tool"]').forEach(x=>{const on=x.getAttribute("data-v")===t;x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on));});const f=document.querySelector(".atmotif");if(f){f.classList.toggle("atgum",ui.atGum);f.classList.toggle("atmove",ui.atMove);}}
 function atClick(a,b){const w=atTarget(),D=ui.atD,E=atE(),v=b.getAttribute("data-v");
+  if(a==="at-3d-re"){at3dPreview();return true;}
   if(a==="at-view"){ui.atView="actif";if(D)D._rev=Date.now();render();return true;}
   if(a==="at-set"){if(!D)return true;ui.atView="set";ui.atAdj=null;D.cur=Math.max(0,Math.min(D.sets.length-1,+v||0));D._rev=Date.now();render();return true;}
   if(a==="at-set-new"){if(!D||D.sets.length>=AT_MAX)return true;ui.atAdj=null;D.sets.push(Object.assign(atDef(),{bg:"#000000",fg:"#ffffff",ol:"none",nom:"Set "+(D.sets.length+1)}));ui.atView="set";D.cur=D.sets.length-1;D._t=1;D._rev=Date.now();render();return true;}
@@ -13417,8 +13428,8 @@ function fdSettings(){const pf=dicePref();let lm=false;try{lm=localStorage.getIt
   return '<details class="fdset"'+(lm||pf!=="auto"?' open':'')+'><summary>⚙ Réglages de cet appareil</summary><div class="fdopts"><label>Dés <select id="fd-pref"><option value="auto"'+(pf==="auto"?' selected':'')+'>Automatique</option><option value="3d"'+(pf==="3d"?' selected':'')+'>Toujours en 3D</option><option value="2d"'+(pf==="2d"?' selected':'')+'>Toujours en 2D</option></select></label>'+
     '<label class="ck"><input type="checkbox" id="fd-lowmem"'+(lm?' checked':'')+'> Mode mémoire basse (carte en basse définition, dés en 2D)</label></div>'+
     '<p class="desc">'+(lm?'⚠ Le mode mémoire basse est actif sur cet appareil (il s\'active tout seul quand une carte a planté). Décoche-le pour retrouver la carte nette et les dés 3D. ':'')+(why.length?'En automatique, les dés restent en 2D ici : '+esc(why.join(", "))+'.':'')+'</p></details>';}
-function fdHosts(){const L=[];Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf("fd-tray|")===0&&DICE2D_HOST[k])L.push(DICE2D_HOST[k]);});const B=DICE3D_HOST["fd-tray"];if(B&&B.host)L.push(B.host);return L;}
-function fdPlaceAll(){const t=document.getElementById("fd-tray");if(!t)return;fdHosts().forEach(el=>{if(el.isConnected&&el.style.display!=="none")dicePlace(el,t);});}
+function fdHosts(pre){const L=[];(pre?[pre]:["fd-tray","at-3d"]).forEach(p=>{Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf(p+"|")===0&&DICE2D_HOST[k])L.push(DICE2D_HOST[k]);});const B=DICE3D_HOST[p];if(B&&B.host)L.push(B.host);});return L;}
+function fdPlaceAll(){["fd-tray","at-3d"].forEach(p=>{const t=document.getElementById(p);fdHosts(p).forEach(el=>{if(!el.isConnected)return;if(!t){el.style.display="none";return;}if(el.style.display!=="none"||p==="at-3d")dicePlace(el,t);});});}
 function fdHide(){fdHosts().forEach(el=>{el.style.display="none";});}
 function fdRoll(){const el=document.getElementById("fd-f"),t=document.getElementById("fd-tray");if(!el||!t)return;const who=fdWho(),R=diceRoll(el.value,who?who.nom:((user&&user.displayName)||"Moi"),fdGet("col","#d8b45e"));
   if(!R){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);return;}
