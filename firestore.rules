@@ -22,7 +22,8 @@ service cloud.firestore {
     function validFeuille(d) {
       return d.keys().hasOnly(['proprietaire', 'sousclasse', 'historique', 'car', 'sauv', 'comp', 'pv', 'dv', 'mort', 'ca', 'vitesse',
                                'taille', 'inspi', 'armes', 'traits', 'maitr', 'sorts', 'equip', 'bourse', 'notes', 'majLe',
-                               'inv', 'absorbes', 'recus', 'caMods', 'formes'])
+                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don'])
+        && (!('don' in d) || (d.don is map && d.don.size() <= 2 && (!('c' in d.don) || (d.don.c is list && d.don.c.size() <= 52))))
         && d.proprietaire is string
         && (!('caMods' in d) || (d.caMods is map && d.caMods.size() <= 6))
         && (!('formes' in d) || (d.formes is map && d.formes.size() <= 3 && (!('liste' in d.formes) || (d.formes.liste is list && d.formes.liste.size() <= 30))))
