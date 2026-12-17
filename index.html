@@ -12995,7 +12995,8 @@ function tbHitBon(s){s=String(s||"").replace(/−/g,"-");if(!s||/\bDD\b/i.test(s
 function tbDmgF(s){s=String(s||"").toLowerCase().replace(/−/g,"-");{const av=s.match(/^\s*\d+\s*\(([^)]*\dd\d[^)]*)\)/);s=av?av[1]+s.slice(av[0].length):s;}s=s.split(/[(\/]/)[0];const G=[],re=/(\d*)\s*d\s*(\d+)(\s*[+-]\s*\d+(?!\d|\s*d\s*\d))?/g;let m,fl=0;while((m=re.exec(s))){G.push((m[1]||"1")+"d"+m[2]);if(m[3])fl+=+m[3].replace(/\s/g,"");}
   if(!G.length){const n=s.match(/^\s*(\d+)/);return n?{flat:+n[1]}:null;}const f=G.join("+")+(fl?(fl>0?"+":"")+fl:"");return diceParse(f)?{f}:null;}
 function tbCritF(f){return String(f).replace(/(\d*)d(\d+)/g,(x,n,t)=>(2*(+n||1))+"d"+t);}
-function tbRollMap(f,label,hb){const r=ecRenderers["ec-pl"],qid=tbSubQ,T=tbDoc&&tbDoc.tour,av=T&&aventuriers.find(x=>x.id===T.a),me=r&&r.st&&(r.st.figs||[]).find(x=>x.u===user.uid),who=(T&&T.inv?T.n:(av&&av.nom))||(me&&me.n)||"Joueur",col=(me&&me.c)||"#d8b45e";
+let TB_WHO="";
+function tbRollMap(f,label,hb){const r=ecRenderers["ec-pl"],qid=tbSubQ,T=tbDoc&&tbDoc.tour,av=T&&aventuriers.find(x=>x.id===T.a),me=r&&r.st&&(r.st.figs||[]).find(x=>x.u===user.uid),who=TB_WHO||(T&&T.inv?T.n:(av&&av.nom))||(me&&me.n)||"Joueur",col=(me&&me.c)||"#d8b45e";
   let R;if(f===null){R=diceD20(hb,who,col,ui.tbAdv||"",label);ui.tbAdv="";}else{R=diceRoll(f,who,col);if(R)R.f=label+" · "+R.f;}if(!R)return null;DICE_SEEN.add("joueur|"+R.id);if(r)diceShowIn(r.cv,R);
   if(qid)setDoc(doc(db,"table",qid,"des",user.uid),{r:R,ms:Date.now()}).catch(e=>console.error(e));return R;}
 function tbRollSave(A,key,val){const qid=tbSubQ;if(!qid||!A)return;A[key]=val;tbMyAct=Object.assign({},tbMyAct,{act:A});tbTourUpdate();
@@ -13018,7 +13019,30 @@ function tbPhysBox(A){let h=A.cb?'<p class="tbtourw">🎵 <em>Crescendo : inscri
   else if(needDmg)h+='<form class="tbcap" onsubmit="return false"><label>Total des dégâts'+(A.hf?' <em>('+esc(A.hit.crit?tbCritF(A.hf):A.hf)+(tbSneakN()?' + attaque sournoise '+(A.hit.crit?2*tbSneakN():tbSneakN())+'d6 si tu y as droit':'')+')</em>':'')+'<input id="tb-ph-dmg" type="number" inputmode="numeric" min="0" max="999"></label><button class="btn sm gold" data-a="tb-ph-dmg">💥 Envoyer mes dégâts</button></form>';
   return h;}
 function tbRollTxt(A){if(A&&A.hl)return '💚 <strong>'+A.hl.tot+'</strong> PV de soins'+(A.tgt?' pour <strong>'+esc(A.tgt.n)+'</strong>':'');if(!A||(!A.hit&&!A.dmg))return "";return (A.hit?'🎯 <strong>'+A.hit.tot+'</strong> pour toucher <span class="desc">('+(A.hit.phys?'vrais dés':'d20 : '+A.hit.nat)+')</span>'+(A.hit.crit?' <strong>✨ Critique !</strong>':A.hit.fum?' <strong>💀 Échec critique</strong>':''):'')+(A.hit&&A.dmg?' · ':'')+(A.dmg?'💥 <strong>'+A.dmg.tot+'</strong> dégât'+(A.dmg.tot>1?'s':'')+' <span class="desc">('+esc(A.dmg.f)+')</span>':'');}
-function tbTourBox(){const st=tbDoc,T=st&&st.tour;if(!T||!user)return "";const mine=myChars().map(a=>a.id);if(mine.indexOf(T.a)<0)return "";
+// ---------- Réactions : hors de son tour (attaque d'opportunité, capacité « Réaction », sort de réaction, autre) ----------
+// Le joueur l'envoie au DM comme une action (même traitement : touche, dégâts, sauvegarde…) ; le DM coche sa réaction.
+function tbReacF(t){const m=String(t||"").match(/\d*\s*d\s*\d+(\s*[+−-]\s*\d+(?!\s*d))?/i);return m?m[0].replace(/\s+/g,"").replace("−","-"):"";}
+function tbReacCaps(a,F){const L=[],seen={},add=(x,ic)=>{const k=ptNorm(x.n);if(seen[k])return;seen[k]=1;L.push({n:(ic||"⚡")+" "+x.n,t:x.t});};const FA=feuFormeAct(a,F);
+  if(FA)fsCapItems(fsCap(FA,fsPal(a))).forEach(x=>{if(/r[ée]action/i.test(x.sec))add(x,"🐾");});
+  const tt=[(F.traits||{}).classe,(F.traits||{}).espece,(F.traits||{}).dons].filter(Boolean).join("\n");fsCapItems(tt).forEach(x=>{if(/r[ée]action/i.test(x.sec)||/(en|par une|utilise ta|ta|sa) r[ée]action/i.test(x.t))add(x);});return L;}
+const TB_REAC_SP=/r[ée]action|bouclier|shield|contresort|counterspell|repr[ée]sailles|hellish rebuke|absorption des [ée]l[ée]ments|absorb elements|feuille morte|feather fall|moquerie|silvery barbs|riposte/i;
+function tbReacSpells(F){return (F.sorts.liste||[]).map((x,i)=>({x,i})).filter(o=>o.x&&o.x.n&&TB_REAC_SP.test(o.x.n+" "+(o.x.notes||"")));}
+function tbReacT(T,a){const me=(T.tg||[]).find(x=>ptNorm(x.n).trim()===ptNorm(a.nom).trim());if(!me)return null;const myE=me.e?1:0;
+  const tg=[{cid:T.cid,n:T.n,e:myE}].concat((T.tg||[]).filter(x=>x.cid!==me.cid).map(x=>({cid:x.cid,n:x.n,e:(x.e?1:0)===myE?0:1})));return {a:a.id,cid:me.cid,n:a.nom,r:T.r,tg,reac:1};}
+function tbReacBox(T){const qid=tbSubQ,aid=qid?tbMyAid(qid):"",a=aid&&aventuriers.find(x=>x.id===aid);if(!a||(T.inv&&T.a===aid))return "";const TX=tbReacT(T,a);if(!TX)return "";
+  const F=feuMerge(feuBlank(),tbFeuA===aid&&tbFeuD||{}),A=tbMyAct&&tbMyAct.act,open=ui.tbReacOpen||"",S=ui.tbReacSel;
+  let h='<div class="tbtour tbreac"><div class="tbtourh"><strong>⚡ Réaction</strong> <span class="desc">pendant le tour de '+esc(T.n)+'</span></div>';
+  if(A&&A.reac&&!A.done&&A.r>=(T.r||1)-1)return h+'<p class="tbtourw">📣 <strong>'+esc(A.n)+'</strong>'+(A.tgt?' → <strong>'+esc(A.tgt.n)+'</strong>':'')+(A.f?' <span>'+esc(A.f)+'</span>':'')+(A.hit||A.dmg?'<br>'+tbRollTxt(A):'')+'<br><em>Envoyé au DM, il s\'en occupe…</em></p>'+(A.phys?tbPhysBox(A):'')+'</div>';
+  if(S){const G=e=>TX.tg.filter(x=>!!x.e===e),bt=x=>'<li><button class="btn sm" data-a="tb-reac-go" data-k="'+esc(S.k)+'" data-v="'+esc(S.v)+'"'+(S.n?' data-n="'+esc(S.n)+'"':'')+' data-t="'+esc(x.cid)+'"><strong>'+esc(x.n)+'</strong>'+(x.cid===T.cid?' <span class="desc">(dont c\'est le tour)</span>':'')+'</button></li>';
+    return h+'<p class="tbtourw">🎯 <strong>'+(S.heal?'Qui soignes-tu ?':'Qui vises-tu ?')+'</strong></p>'+(tbDesV()?advBox(ui.tbAdv,"tb-adv"):'')+(G(true).length?'<p class="tbtourw"><em>Adversaires</em></p><ul class="tbtourl">'+G(true).map(bt).join("")+'</ul>':'')+(G(false).length?'<p class="tbtourw"><em>Alliés</em></p><ul class="tbtourl">'+G(false).map(bt).join("")+'</ul>':'')+'<div class="tbtourb"><button class="btn sm" data-a="tb-reac-x">Retour</button></div></div>';}
+  const caps=tbReacCaps(a,F),sps=tbReacSpells(F),atks=tbAtkList(F,a);
+  h+='<div class="tbtourb"><button class="btn sm'+(open==="atk"?' on':'')+'" data-a="tb-reac-open" data-v="atk">⚔ Attaque d\'opportunité</button>'+caps.map((x,i)=>'<button class="btn sm" data-a="tb-reac-go" data-k="rcap" data-v="'+i+'" title="'+esc(x.t)+'">'+esc(x.n)+(tbReacF(x.t)?' <span class="desc">'+esc(tbReacF(x.t))+'</span>':'')+'</button>').join("")+(sps.length?'<button class="btn sm'+(open==="sort"?' on':'')+'" data-a="tb-reac-open" data-v="sort">✨ Sort de réaction</button>':'')+'<button class="btn sm'+(open==="autre"?' on':'')+'" data-a="tb-reac-open" data-v="autre">… Autre</button></div>';
+  if(open==="atk")h+='<ul class="tbtourl">'+atks.map((x,i)=>'<li><button class="btn sm" data-a="tb-reac-pick" data-k="atk" data-v="'+i+'"><strong>'+esc(x.n)+'</strong>'+(x.f?' <span>'+esc(x.f)+'</span>':'')+'</button></li>').join("")+'</ul>';
+  if(open==="sort")h+='<ul class="tbtourl">'+sps.map(o=>'<li><button class="btn sm" data-a="tb-reac-pick" data-k="sort" data-v="'+o.i+'" data-n="'+(+o.x.niv||0)+'"><strong>'+esc(o.x.n)+'</strong>'+(o.x.notes?' <span>'+esc(String(o.x.notes).slice(0,80))+'</span>':'')+'</button></li>').join("")+'</ul>';
+  if(open==="autre")h+='<div class="tbcap"><label>Ta réaction<input id="tb-rx-n" maxlength="80" placeholder="Ex. Je m\'interpose devant Aurora"></label><div class="tbcaprow"><label>Dés à lancer (facultatif)<input id="tb-rx-f" maxlength="30" placeholder="Ex. 1d6+3"></label></div><button class="btn gold sm" data-a="tb-reac-go" data-k="rfree" data-v="0">Envoyer au DM</button></div>';
+  if(!tbDesV())h+='<p class="desc">Vrais dés : tu inscriras ton total après l\'envoi.</p>';
+  return h+'</div>';}
+function tbTourBox(){const st=tbDoc,T=st&&st.tour;if(!T||!user)return "";const mine=myChars().map(a=>a.id);if(mine.indexOf(T.a)<0)return tbReacBox(T);
   const a=aventuriers.find(x=>x.id===T.a),F=feuMerge(feuBlank(),tbFeuA===T.a&&tbFeuD||{}),A=tbMyAct&&tbMyAct.act,pend=A&&!A.done&&A.r===T.r&&A.cid===T.cid,V=ui.tbTourV||"",min=(()=>{try{return localStorage.getItem("rdv-tourmin")==="1";}catch(e){return false;}})();
   let h='<div class="tbtour'+(min?' min':'')+'"><div class="tbtourh"><strong>'+(T.inv?'🐾 C\'est le tour de '+esc(T.n)+' !':'⚔ C\'est ton tour'+(a?', '+esc(a.nom):'')+' !')+'</strong><button class="btn sm" data-a="tb-tour-min" aria-expanded="'+!min+'">'+(min?'▾ Ouvrir':'▴ Réduire')+'</button></div>';
   if(min)return h+'</div>';
@@ -13050,8 +13074,8 @@ function tbTourUpdate(){const bn=document.getElementById("pl-tourban");if(bn){co
 function tbActClick(b){const k=b.getAttribute("data-k"),T=tbDoc&&tbDoc.tour,F=feuMerge(feuBlank(),tbFeuD||{}),sp=k==="sort"?F.sorts.liste[+b.getAttribute("data-v")]:k==="don"?((F.don||{}).c||[])[+b.getAttribute("data-v")]:null;
   if(!b.hasAttribute("data-t")&&T&&(T.tg||[]).length&&(k==="atk"||k==="catk"||(sp&&(sp.jet==="att"||tbIsHeal(sp))))){ui.tbAtkSel={k,v:b.getAttribute("data-v"),n:b.getAttribute("data-n")||"",heal:!!(sp&&tbIsHeal(sp))};tbTourUpdate();return;}
   ui.tbAtkSel=null;if(k==="don")ui.tbDonPick=false;tbActSend(b);}
-async function tbActSend(b){const T=tbDoc&&tbDoc.tour,qid=tbSubQ;if(!T||!user)return;if(tbAtkOpen(tbMyAct&&tbMyAct.act)&&tbMyAct.act.r===T.r&&tbMyAct.act.cid===T.cid)return;const k=b.getAttribute("data-k"),i=+b.getAttribute("data-v"),a=aventuriers.find(x=>x.id===T.a),F=feuMerge(feuBlank(),tbFeuD||{});
-  let A={id:Date.now().toString(36),k,a:T.a,cid:T.cid,r:T.r,ms:Date.now(),done:false};
+async function tbActSend(b,TX){const T=TX||tbDoc&&tbDoc.tour,qid=tbSubQ;if(!T||!user)return;if(tbAtkOpen(tbMyAct&&tbMyAct.act)&&tbMyAct.act.r===T.r&&tbMyAct.act.cid===T.cid)return;const k=b.getAttribute("data-k"),i=+b.getAttribute("data-v"),a=aventuriers.find(x=>x.id===T.a),F=feuMerge(feuBlank(),tbFeuD||{});
+  let A={id:Date.now().toString(36),k,a:T.a,cid:T.cid,r:T.r,ms:Date.now(),done:false};if(T.reac)A.reac=1;TB_WHO=T.reac?T.n:"";
   {const tc=b.getAttribute("data-t"),tx=tc&&(tc===T.cid?{cid:T.cid,n:T.n}:(T.tg||[]).find(x=>x.cid===tc));if(tx)A.tgt={cid:tx.cid,n:tx.n};}
   if(T.inv)A.inv=1;
   if(k==="catk"){const x=tbCompAtk(tbCompOf(T))[i];if(!x)return;A.n=T.n+" : attaque avec "+x.n;A.f=x.f||"";tbAtkRaw(A,x.a,x.dg);}
@@ -13064,11 +13088,15 @@ async function tbActSend(b){const T=tbDoc&&tbDoc.tour,qid=tbSubQ;if(!T||!user)re
   else if(k==="cap"){const g=id=>document.getElementById(id),n=String((g("tb-cap-n")||{}).value||"").trim().slice(0,80);if(!n){const el=g("tb-cap-n");if(el)el.focus();return;}const dd=Math.round(+(g("tb-cap-dd")||{}).value||0),car=(g("tb-cap-car")||{}).value||"";A.n=n;if(dd){A.dd=dd;A.car=car;A.f="DD "+dd+(car?" "+CAR_L[car]:"");}if(T.inv)A.n=T.n+" : "+A.n;}
   else if(k==="fcap"){const FA=feuFormeAct(a,F),x=FA&&fsCapItems(fsCap(FA,fsPal(a)))[i];if(!x)return;A.n="🐾 "+x.n;A.f=String(x.t||"").slice(0,160);const dd=(x.t.match(/DD\s*(\d+)/)||[])[1],car=Object.keys(CAR_L).find(k2=>new RegExp(CAR_L[k2],"i").test(x.t));if(dd){A.dd=+dd;if(car)A.car=car;}}
   else if(k==="fin"){A.n=T.inv?T.n+" a fini son tour":"J'ai fini mon tour";}
+  else if(k==="rcap"){const x=tbReacCaps(a,F)[i];if(!x)return;A.n=x.n;A.f=String(x.t||"").slice(0,200);const fo=tbReacF(x.t);if(fo){A.rf=fo;if(tbDesV()){const R0=tbRollMap(fo,x.n);if(R0){A.rv=R0.tot;A.f="🎲 "+fo+" = "+R0.tot+" · "+A.f;}}}const dd=(x.t.match(/DD\s*(\d+)/)||[])[1],car=Object.keys(CAR_L).find(k2=>new RegExp(CAR_L[k2],"i").test(x.t));if(dd){A.dd=+dd;if(car)A.car=car;}}
+  else if(k==="rfree"){const g=id=>document.getElementById(id),n=String((g("tb-rx-n")||{}).value||"").trim().slice(0,80),fo=String((g("tb-rx-f")||{}).value||"").replace(/\s+/g,"").slice(0,30);if(!n){const el=g("tb-rx-n");if(el)el.focus();return;}A.n=n;if(fo&&tbDesV()){const R0=tbRollMap(fo,n);if(R0){A.rv=R0.tot;A.f="🎲 "+fo+" = "+R0.tot;}}else if(fo)A.f=fo;}
+  if(A.reac)A.n="⚡ Réaction : "+String(A.n||"").replace(/^⚡\s*/,"");
   if(!tbDesV()&&tbAtkOpen(A))A.phys=1;
   {const cb=+T.cb||0;if(cb&&k!=="fin"&&!tbCrescX(A)&&(A.hb!=null||A.hf||A.dmg||A.heal||A.dd)){A.cb=cb;if(!A.phys){if(A.hb!=null)A.hb+=cb;if(A.hf)A.hf+="+"+cb;if(A.heal)A.heal+="+"+cb;}if(A.dmg&&A.dmg.f==="fixe")A.dmg.tot+=cb;A.f=[A.f,"🎵 Crescendo +"+cb].filter(Boolean).join(" · ");}}
   if(A.heal&&!A.phys){const R=tbRollMap(A.heal,"Soins");if(R)A.hl={tot:Math.max(0,R.tot)};}
   if(A.hb!=null&&!A.phys){const R=tbRollMap(null,"Attaque",A.hb);if(R){const nat=R.nat;A.hit={tot:R.tot,nat,crit:nat===20,fum:nat===1};}}
   ui.tbTourV="";ui.tbSpell=null;tbMyAct=Object.assign({},tbMyAct,{act:A});tbTourUpdate();
+  TB_WHO="";if(A.reac){ui.tbReacSel=null;ui.tbReacOpen="";}
   setDoc(doc(db,"table",qid,"actions",user.uid),{act:A,ms:Date.now()},{mergeFields:["act","ms"]}).catch(e=>console.error(e));}
 // Une attaque envoyée au DM et pas encore conclue : le joueur ne peut pas finir son tour
 function tbAtkOpen(A){return !!(A&&!A.done&&(A.k==="atk"||A.k==="catk"||(A.k==="sort"&&(A.jet==="att"||A.heal))));}
@@ -13493,8 +13521,11 @@ function diceRead(pre){const el=document.getElementById(pre+"-f"),f=el?el.value:
 function diceKeep(el){const m=/^(pt-ec-dice|tb-dice|fd)-f$/.exec(el&&el.id||"");if(!m)return false;ui.diceSel=ui.diceSel||{};ui.diceSel[m[1]]={f:el.value};return true;}
 let ptActQ=null,ptActUnsub=null,ptActs={},ptDesUnsub=null;
 function ptActListen(qid){if(!isAdmin||ui.ptInfoOnly||ptActQ===qid)return;if(ptActUnsub){try{ptActUnsub();}catch(e){}}ptActQ=qid;ptActs={};
-  const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin();ptActAuto();render();},e=>console.error(e));ptActUnsub=un;
+  const un=onSnap(collection(db,"table",qid,"actions"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});ptActs=o;const a1=ptIniApply(),a2=ptActFin(),a3=ptReacMark();ptActAuto();if(a3)ptSave();render();},e=>console.error(e));ptActUnsub=un;
   if(ptDesUnsub){try{ptDesUnsub();}catch(e){}}ptDesUnsub=onSnap(collection(db,"table",qid,"des"),snap=>{snap.docs.forEach(d=>{const R=(d.data()||{}).r;if(!R||!R.id||!Array.isArray(R.d))return;const k="in|"+R.id;if(DICE_SEEN.has(k))return;DICE_SEEN.add(k);if(Math.abs(Date.now()-(+R.ms||0))>45000)return;diceDmAdd(R);});},e=>console.error(e));}
+// DM : une réaction envoyée par un joueur coche sa case « Réaction » et s'inscrit au journal (une seule fois)
+const PT_REAC_SEEN=new Set();
+function ptReacMark(){const P=ui.pt;if(!P||!P.combat||P.id!==ptActQ)return false;let ch=false;Object.keys(ptActs).forEach(u=>{const A=(ptActs[u]||{}).act;if(!A||!A.reac||!A.id||PT_REAC_SEEN.has(A.id))return;PT_REAC_SEEN.add(A.id);if(A.done||Date.now()-(+A.ms||0)>120000)return;const c=P.liste.find(y=>y.kind==="pj"&&y.ref===A.a);if(!c)return;c.tr=Object.assign({},c.tr||{},{r:true});const nm=String(A.n||"").replace(/^⚡ Réaction : /,"")+(A.rv!=null?" ("+A.rv+")":"");ptLog("⚡ "+c.nom+" utilise sa réaction : "+nm+".");ui.ptAlert="⚡ "+c.nom+" : "+nm+" — voir son encadré.";ch=true;});return ch;}
 function ptIniPend(P){const D=P&&P.initDem;if(!D||!P.combat)return [];return (D.l||[]).filter(x=>{const c=P.liste.find(y=>y.kind==="pj"&&y.ref===x.a);return c&&(c.init===""||c.init==null);});}
 // Demande d'initiative : chaque personnage joueur, et chaque invocation de ce joueur (facultative : vide = juste après lui)
 function ptIniList(P){const L=P.liste.filter(x=>x.kind==="pj"&&x.ref).map(x=>({a:x.ref,n:x.nom}));P.liste.forEach(x=>{if(!x.inv||!x.owner||!ptInvOwn(x))return;const o=P.liste.find(y=>y.cid===x.owner&&y.kind==="pj"&&y.ref);if(o)L.push({a:o.ref,n:x.nom,cid:x.cid,cp:x.cp||"",inv:1});});return L;}
@@ -14978,6 +15009,11 @@ document.addEventListener("click",async e=>{
   if(a==="tb-spell"){const v=b.getAttribute("data-v");ui.tbSpell=v===""?null:+v;tbTourUpdate();return;}
   if(a==="tb-tour-min"){let on=false;try{on=localStorage.getItem("rdv-tourmin")==="1";localStorage.setItem("rdv-tourmin",on?"0":"1");}catch(e){}tbTourUpdate();return;}
   if(a==="tb-act"){tbActClick(b);return;}
+  if(a==="tb-reac-open"){const v=b.getAttribute("data-v")||"";ui.tbReacOpen=ui.tbReacOpen===v?"":v;ui.tbReacSel=null;tbTourUpdate();return;}
+  if(a==="tb-reac-x"){ui.tbReacSel=null;tbTourUpdate();return;}
+  if(a==="tb-reac-pick"||a==="tb-reac-go"){const T=tbDoc&&tbDoc.tour,qid=tbSubQ,aid=qid?tbMyAid(qid):"",av=aid&&aventuriers.find(x=>x.id===aid),TX=T&&av&&tbReacT(T,av);if(!TX)return;const k=b.getAttribute("data-k");
+    if(a==="tb-reac-pick"){const F=feuMerge(feuBlank(),tbFeuD||{}),sp=k==="sort"?F.sorts.liste[+b.getAttribute("data-v")]:null;if(k==="atk"||(sp&&(sp.jet==="att"||tbIsHeal(sp)))){ui.tbReacSel={k,v:b.getAttribute("data-v"),n:b.getAttribute("data-n")||"",heal:!!(sp&&tbIsHeal(sp))};tbTourUpdate();return;}}
+    tbActSend(b,TX);return;}
   if(a==="tb-don-pick"){ui.tbDonPick=!ui.tbDonPick;tbTourUpdate();return;}
   if(a==="dcol-x"){try{localStorage.removeItem("rdv-dcol");}catch(e2){}if(document.getElementById("feuform")){feuRead();render();}else tbTourUpdate();return;}
   if(a==="don-man"){try{localStorage.setItem("rdv-donman",donManOn()?"0":"1");}catch(e2){}ui.feuDonManF=ui.tbDonManF=false;if(document.getElementById("feuform"))render();else tbTourUpdate();return;}
