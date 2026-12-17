@@ -13301,9 +13301,9 @@ function atelierView(){atCss();const w=atTarget();
   const tryRow='<div class="atbtns"><button class="btn sm" data-a="at-try">🎲 Essayer</button><button class="btn sm" data-a="at-try" data-v="max">✨ Essayer un 20</button><button class="btn sm" data-a="at-try" data-v="all">🎲 Tous les dés</button></div>';
   if(ACT){const PAR=D.mode==="par";
     h+='<div class="atrow atactsel"><label><strong>Set actif</strong> '+sel("at-actif",SL.concat([["par","🎲 Par dé (combiner mes sets)"]]),PAR?"par":D.tous,"Set actif")+'</label><span class="desc">'+(PAR?'Choisis le set de chaque dé, sous son aperçu.':'Tous tes dés roulent avec ce set.')+'</span></div>';
-    h+='<div class="atshapes atbig">'+AT_SHAPES.map((x,i)=>'<figure><canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x[0])+'"></canvas><figcaption>'+esc(x[0])+'</figcaption>'+(PAR?(i===7?'<span class="desc">même set que le d20</span>':sel("at-par-"+x[5],SL,D.par[x[5]],"Set du "+x[0])):'')+'</figure>').join("")+'</div>'+tryRow+saveRow;
+    h+='<div class="atshapes atbig">'+AT_SHAPES.map((x,i)=>'<figure><canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x.n)+'"></canvas><figcaption>'+esc(x.n)+'</figcaption>'+(PAR?(i===7?'<span class="desc">même set que le d20</span>':sel("at-par-"+x.k,SL,D.par[x.k],"Set du "+x.n)):'')+'</figure>').join("")+'</div>'+tryRow+saveRow;
     h+='</section>';setTimeout(atInit,0);return h;}
-  h+='<div class="atgrid"><div class="atprev"><div class="atshapes">'+AT_SHAPES.map((x,i)=>'<figure><canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x[0])+'"></canvas><figcaption>'+esc(x[0])+'</figcaption></figure>').join("")+'</div>'+tryRow+'</div><div class="atform">';
+  h+='<div class="atgrid"><div class="atprev"><div class="atshapes">'+AT_SHAPES.map((x,i)=>'<figure><canvas class="at-shape" data-i="'+i+'" width="200" height="200" role="img" aria-label="Aperçu : '+esc(x.n)+'"></canvas><figcaption>'+esc(x.n)+'</figcaption></figure>').join("")+'</div>'+tryRow+'</div><div class="atform">';
   h+='<div class="atrow"><label>✏️ Nom du set <input id="at-nom" maxlength="30" size="16" value="'+esc(E.nom)+'" placeholder="ex. Feu, Boss, Chanceux"></label>'+(D.sets.length>1?'<button class="btn sm" data-a="at-set-del">🗑 Supprimer ce set</button>':'')+'</div>';
   h+='<div class="atrow"><label>Fond <input type="color" id="at-bg" value="'+E.bg+'"></label><label>Chiffres <input type="color" id="at-fg" value="'+E.fg+'"></label><label>Contour <input type="color" id="at-ol" value="'+(E.ol==="none"?"#000000":E.ol)+'"'+(E.ol==="none"?' disabled':'')+'></label><label><input type="checkbox" id="at-olx"'+(E.ol==="none"?' checked':'')+'> Sans contour</label></div>';
   h+='<div class="atrow"><label>Matière '+sel("at-mat",AT_MAT,E.mat)+'</label><label>Texture '+sel("at-tex",AT_TEX,E.tex)+'</label></div>';
@@ -13314,17 +13314,29 @@ function atelierView(){atCss();const w=atTarget();
 function atBump(){if(!ui.atD)return;ui.atD._rev=Date.now();ui.atD._t=1;atPrevDraw();}
 function atSt(t){const el=document.getElementById("at-st");if(el)el.textContent=t;}
 // aperçu : une face de chaque dé (d4, d6, d8, d10, d100, d12, d20 avec un 1 et avec un 20), dessinée comme sur le dé
-const AT_SHAPES=[["d4","3",[[.5,.08],[.94,.86],[.06,.86]],.64,false,"4"],["d6","5","sq",.53,false,"6"],["d8","7",[[.5,.05],[.95,.5],[.5,.95],[.05,.5]],.53,false,"8"],["d10","7",[[.5,.05],[.94,.56],[.5,.95],[.06,.56]],.55,false,"10"],["d100","70",[[.5,.05],[.94,.56],[.5,.95],[.06,.56]],.55,false,"100"],["d12","11",[[.5,.05],[.95,.38],[.78,.93],[.22,.93],[.05,.38]],.56,false,"12"],["d20 (1)","1",[[.5,.08],[.94,.86],[.06,.86]],.62,false,"20"],["d20 (20)","20",[[.5,.08],[.94,.86],[.06,.86]],.62,true,"20"]];
+// silhouettes des dés : contour, face avant (où va le chiffre), arêtes ; les faces de côté sont ombrées
+const AT_SHAPES=(()=>{const P=(n,r,a0,cx=.5,cy=.5)=>Array.from({length:n},(_,k)=>{const a=a0+k*2*Math.PI/n;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];}),up=-Math.PI/2;
+  const H=[[.5,.04],[.92,.28],[.92,.72],[.5,.96],[.08,.72],[.08,.28]],T=[[.5,.25],[.78,.71],[.22,.71]];
+  const d20={out:H,face:T,lines:[[T[0],H[0]],[T[0],H[1]],[T[0],H[5]],[T[1],H[1]],[T[1],H[2]],[T[1],H[3]],[T[2],H[5]],[T[2],H[4]],[T[2],H[3]]],ty:.57,fs:.24};
+  const D10=P(10,.47,up),P5=P(5,.27,up,.5,.53);const d12={out:D10,face:P5,lines:P5.map((q,k)=>[q,D10[k*2]]),ty:.55,fs:.25};
+  const K=[[.5,.04],[.95,.5],[.5,.96],[.05,.5]],KF=[[.5,.04],[.77,.55],[.5,.73],[.23,.55]];const d10={out:K,face:KF,lines:[[KF[1],K[1]],[KF[2],K[2]],[KF[3],K[3]]],ty:.5,fs:.24};
+  const d8={out:K,face:[[.5,.04],[.95,.5],[.05,.5]],lines:[[K[3],K[1]]],ty:.36,fs:.26};
+  const T4=[[.5,.07],[.95,.88],[.05,.88]],C4=[.5,.61];const d4={out:T4,face:null,lines:T4.map(q=>[C4,q]),ty:.63,fs:.26};
+  const C6=[[.12,.3],[.68,.3],[.68,.86],[.12,.86]];const d6={out:[[.12,.3],[.32,.1],[.88,.1],[.88,.66],[.68,.86],[.12,.86]],face:C6,lines:[[C6[1],[.88,.1]]],ty:.6,tx:.4,fs:.3};
+  return [["d4","3",d4,"4"],["d6","5",d6,"6"],["d8","7",d8,"8"],["d10","7",d10,"10"],["d100","70",d10,"100"],["d12","11",d12,"12"],["d20 (1)","1",d20,"20"],["d20 (20)","20",d20,"20",true]].map(([n,lab,g,k,mx])=>Object.assign({n,lab,k,mx:!!mx},g));})();
 async function atTex(S){const T=AT_TEX.find(t=>t[0]===S.tex);try{if(S.tex==="img"&&S.img)return [await atImg(S.img),S.comp];if(T&&T[2])return [await atImg(DICE_ASSET+"textures/"+T[2]+".webp"),T[3]||"multiply"];}catch(e){}return [null,""];}
 async function atPrevDraw(){const D=ui.atD;if(!D)return;const rev=D._rev,N=atN(atTry());if(!N)return;
-  const cvs=[...document.querySelectorAll("canvas.at-shape")],St=cvs.map(cv=>{const sh=AT_SHAPES[+cv.getAttribute("data-i")];return sh?atKey(N,sh[5]).S:null;}),L=[];
+  const cvs=[...document.querySelectorAll("canvas.at-shape")],St=cvs.map(cv=>{const sh=AT_SHAPES[+cv.getAttribute("data-i")];return sh?atKey(N,sh.k).S:null;}),L=[];
   for(const S of St){if(!S){L.push(null);continue;}const [tx,tc]=await atTex(S);const si=S.symImg&&S.img?await atImg(S.img).catch(()=>null):null;L.push({S,tx,tc,si});}
   if(!ui.atD||ui.atD._rev!==rev)return;
-  cvs.forEach((cv,ci)=>{const sh=AT_SHAPES[+cv.getAttribute("data-i")],Z=L[ci];if(!sh||!Z)return;const [nm,lab,pts,ty,mx]=sh,{S,tx,tc,si}=Z,x=cv.getContext("2d"),W=cv.width;x.clearRect(0,0,W,W);x.save();
-    const P=new Path2D();if(pts==="sq"){const a=W*.14,b=W*.72,r=W*.1;P.roundRect?P.roundRect(a,a,b,b,r):P.rect(a,a,b,b);}else{pts.forEach((q,k)=>k?P.lineTo(q[0]*W,q[1]*W):P.moveTo(q[0]*W,q[1]*W));P.closePath();}x.clip(P);
+  cvs.forEach((cv,ci)=>{const sh=AT_SHAPES[+cv.getAttribute("data-i")],Z=L[ci];if(!sh||!Z)return;const {S,tx,tc,si}=Z,x=cv.getContext("2d"),W=cv.width,poly=(pts,pa)=>{pts.forEach((q,k)=>k?pa.lineTo(q[0]*W,q[1]*W):pa.moveTo(q[0]*W,q[1]*W));pa.closePath();return pa;};x.clearRect(0,0,W,W);x.save();
+    const P=new Path2D();if(sh.out==="sq"){const a=W*.14,b=W*.72,r=W*.1;P.roundRect?P.roundRect(a,a,b,b,r):P.rect(a,a,b,b);}else poly(sh.out,P);x.clip(P);
     const o=document.createElement("canvas");o.width=o.height=W;const y=o.getContext("2d");y.fillStyle=S.bg;y.fillRect(0,0,W,W);if(tx){y.globalCompositeOperation=tc;y.drawImage(tx,0,0,W,W);y.globalCompositeOperation="source-over";}
-    if(mx&&si){y.drawImage(si,0,0,W,W);}else{const t=mx&&S.sym?S.sym:lab;y.font="800 "+Math.round(W*(t.length>2?0.2:t.length>1?0.27:0.32))+"px system-ui,sans-serif";y.textAlign="center";y.textBaseline="middle";if(S.ol!=="none"){y.lineWidth=W*0.03;y.strokeStyle=S.ol;y.lineJoin="round";y.strokeText(t,W/2,W*ty);}y.fillStyle=S.fg;y.fillText(t,W/2,W*ty);}
     x.drawImage(o,0,0);
+    if(sh.face){const sd=new Path2D();poly(sh.out,sd);poly(sh.face,sd);x.fillStyle="rgba(0,0,0,.3)";x.fill(sd,"evenodd");}
+    if(sh.lines.length){x.strokeStyle="rgba(0,0,0,.4)";x.lineWidth=Math.max(1.5,W*.012);x.beginPath();sh.lines.forEach(([a,b])=>{x.moveTo(a[0]*W,a[1]*W);x.lineTo(b[0]*W,b[1]*W);});if(sh.face)poly(sh.face,x);x.stroke();}
+    if(sh.mx&&si){const fp=new Path2D();poly(sh.face||sh.out,fp);x.save();x.clip(fp);x.drawImage(si,0,0,W,W);x.restore();}
+    else{const t=sh.mx&&S.sym?S.sym:sh.lab;x.font="800 "+Math.round(W*sh.fs*(t.length>2?0.7:t.length>1?0.85:1))+"px system-ui,sans-serif";x.textAlign="center";x.textBaseline="middle";if(S.ol!=="none"){x.lineWidth=W*0.028;x.strokeStyle=S.ol;x.lineJoin="round";x.strokeText(t,W*(sh.tx||.5),W*sh.ty);}x.fillStyle=S.fg;x.fillText(t,W*(sh.tx||.5),W*sh.ty);}
     const g=x.createLinearGradient(0,0,W,W),k=S.mat==="glass"?[.35,.04]:S.mat==="perfectmetal"?[.4,.4]:S.mat==="metal"?[.25,.4]:S.mat==="wood"?[.08,.12]:[.18,.06];g.addColorStop(0,"rgba(255,255,255,"+k[0]+")");g.addColorStop(.55,"rgba(255,255,255,0)");g.addColorStop(1,"rgba(0,0,0,"+(0.25+k[1])+")");x.fillStyle=g;x.fillRect(0,0,W,W);
     x.restore();x.lineWidth=3;x.strokeStyle="rgba(0,0,0,.45)";x.stroke(P);});}
 // ajuster l'image : la déplacer et la rapetisser (ou l'agrandir) dans le carré du motif ; la source reste nette pendant la séance
