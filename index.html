@@ -12502,7 +12502,8 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   else if(pl){const f=tbFollow(r,st,cw,ch),me=tbMine&&st.carte&&tbMine.carte===st.carte.id?{x:+tbMine.x+0.5,y:+tbMine.y+0.5}:null;if(!r.free){/* la vue suit la figurine du joueur (sinon le cadre de la table) tant qu'il ne déplace pas la carte lui-même */const k=Math.min(1,dt*2.5),tx=me?me.x:f.x,ty=me?me.y:f.y;if(r.vx==null||Math.abs(r.vx-tx)>60){r.vx=tx;r.vy=ty;r.vs=f.s;}r.vx+=(tx-r.vx)*k;r.vy+=(ty-r.vy)*k;if(!me)r.vs+=(f.s-r.vs)*k;}s=r.vs;ox=cw/2-r.vx*s;oy=ch/2-r.vy*s;}
   else{const V=ecDmView(cw,ch,c);s=V.s;ox=V.ox;oy=V.oy;}
   // Le décor fixe est préparé à une échelle arrondie (le zoom libre du joueur ne le redessine pas à chaque cran), sans dépasser la taille d'un canevas.
-  const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?Math.min(Math.pow(2,Math.round(Math.log2(Math.max(1,s))*3)/3),(ecLowMem()?1500:2600)/(Math.max(c.w,c.h)*dpr)):s;
+  /* zoom : le décor fixe n'est préparé qu'à deux définitions au plus (la moitié du maximum, puis le maximum) ; entre les deux, on l'agrandit ou on le réduit, sans le redessiner */
+  const sqMax=(ecLowMem()?1500:2600)/(Math.max(c.w,c.h)*dpr),sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?(s<=sqMax/2?sqMax/2:sqMax):s;
   const key=c.type+"|"+c.seed+"|"+c.w+"x"+c.h+"|"+(c.url||"")+"|"+Math.round(sq*dpr*10)+"|"+ecSaison()+"|"+(c.bureau||"")+"|"+(+c.etage||0)+"|"+(c.niv?c.niv.min+":"+c.niv.max:"")+maisonEnvK(c)+"|off"+JSON.stringify(c.off||[])+"|tx"+(EC_TEX.ok>=EC_TEX.n?1:0);
   // Décor fixe : si sa préparation échoue (mémoire, toile trop grande…), on garde l'ancien décor et on réessaie plus petit, au lieu de laisser la carte noire jusqu'au rechargement
   /* zoom : tant que seule l'échelle change, on étire l'ancien décor et on attend que le zoom se stabilise (300 ms) avant de le redessiner net */
