@@ -13329,7 +13329,14 @@ function atInit(){const D=ui.atD;if(!D)return;atPrevDraw();const cv=document.get
   cv.addEventListener("pointermove",e=>{if(!dn)return;const p=P(e);seg(lp,p);lp=p;});
   const up=()=>{if(!dn)return;dn=false;atFromCanvas();};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);}
 // motif : léger, pour que 6 sets avec image tiennent dans un document
-function atFromCanvas(){const cv=document.getElementById("at-draw"),E=atE();if(!cv||!E)return;let u=cv.toDataURL("image/png");if(u.length>110000)u=cv.toDataURL("image/jpeg",0.85);if(u.length>130000)u=cv.toDataURL("image/jpeg",0.6);E.img=u;atBump();}
+// une image avec de la transparence la garde (PNG/WebP, réduite au besoin) : sinon la couleur du dé disparaîtrait sous un fond noir
+function atEnc(cv){const LIM=130000;let al=false;try{const d=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;for(let i=3;i<d.length;i+=16)if(d[i]<250){al=true;break;}}catch(e){al=true;}
+  let u=cv.toDataURL("image/png");if(u.length<=LIM)return u;
+  if(!al){u=cv.toDataURL("image/jpeg",0.85);return u.length<=LIM?u:cv.toDataURL("image/jpeg",0.6);}
+  for(const q of [0.9,0.75]){const w=cv.toDataURL("image/webp",q);if(/^data:image\/webp/.test(w)&&w.length<=LIM)return w;}
+  for(const z of [208,176,144,112]){const c=document.createElement("canvas");c.width=c.height=z;c.getContext("2d").drawImage(cv,0,0,z,z);for(const q of [0.85,0.7]){const w=c.toDataURL("image/webp",q);if(/^data:image\/webp/.test(w)&&w.length<=LIM)return w;}u=c.toDataURL("image/png");if(u.length<=LIM)return u;}
+  return u;}
+function atFromCanvas(){const cv=document.getElementById("at-draw"),E=atE();if(!cv||!E)return;E.img=atEnc(cv);atBump();}
 function atFile(f){if(!f||!/^image\//.test(f.type||""))return;const rd=new FileReader();rd.onload=()=>{const i=new Image();i.onload=()=>{const cv=document.getElementById("at-draw");if(!cv)return;const x=cv.getContext("2d"),k=Math.max(256/i.width,256/i.height),w=i.width*k,h=i.height*k;x.clearRect(0,0,256,256);x.drawImage(i,(256-w)/2,(256-h)/2,w,h);atFromCanvas();};i.src=rd.result;};rd.readAsDataURL(f);}
 document.addEventListener("input",e=>{const t=e.target,D=ui.atD,E=atE();if(!t||!D||!E||!t.id||t.id.indexOf("at-")!==0)return;
   if(t.id==="at-bg"){E.bg=t.value;const w=document.querySelector(".atdrawwrap");if(w)w.style.backgroundColor=t.value;const sw=document.querySelector('[data-a="at-set"].on .atsw');if(sw)sw.style.background=t.value;}
