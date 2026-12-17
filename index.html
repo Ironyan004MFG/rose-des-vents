@@ -7943,7 +7943,27 @@ function statBureau(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA
     x.save();x.beginPath();if(z.cells){for(let Y=0;Y<ph;Y++)for(let X=0;X<pw;X++){const t=(g.rows[Y]||"")[X];if(t&&t!=="#"&&BUR_OUT.indexOf(t)<0)x.rect((X+ox)*s-0.5,(Y+oy)*s-0.5,s+1,s+1);}}else{const n=P.length,m=i=>[(P[i%n][0]+P[(i+1)%n][0])/2,(P[i%n][1]+P[(i+1)%n][1])/2];let a0=m(n-1);x.moveTo(a0[0]*s,a0[1]*s);for(let i=0;i<n;i++){const b=m(i);x.quadraticCurveTo(P[i][0]*s,P[i][1]*s,b[0]*s,b[1]*s);}x.closePath();}x.clip();
     x.fillStyle=z.tint||"rgba(40,95,100,.55)";x.fillRect(0,0,W*s,H*s);if(z.marsh){for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++)for(let k=0;k<3;k++){x.fillStyle=gHash(X,Y,k+90)<0.5?"rgba(120,150,100,.12)":"rgba(10,20,10,.18)";x.beginPath();x.ellipse((X+gHash(X,Y,k+91))*s,(Y+gHash(X,Y,k+92))*s,s*(0.1+gHash(X,Y,k+93)*0.15),s*0.05,gHash(X,Y,k+94)*3,0,6.283);x.fill();}}x.strokeStyle=z.marsh?"rgba(160,190,150,.13)":"rgba(220,250,250,.22)";x.lineWidth=Math.max(1,s*0.03);for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){if(gHash(X,Y,77)<0.5)continue;const yy=(Y+0.3+gHash(X,Y,78)*0.4)*s;x.beginPath();x.moveTo((X+0.1)*s,yy);x.quadraticCurveTo((X+0.4)*s,yy-s*0.08,(X+0.7)*s,yy);x.stroke();}x.restore();});}
   if(TOP90&&ecTx("meubles3")&&g.mats.length){/* tapis de la Guilde peint devant l'entrée : un seul tapis par entrée */const G2={};g.mats.forEach(m=>{const k=m.d[0]+","+m.d[1];(G2[k]=G2[k]||[]).push(m);});Object.values(G2).forEach(L=>{const x0=Math.min(...L.map(m=>m.x)),y0=Math.min(...L.map(m=>m.y)),x1=Math.max(...L.map(m=>m.x))+1,y1=Math.max(...L.map(m=>m.y))+1,w=x1-x0,h=y1-y0,vert=h>w;ecSpr(x,"meubles3",EC_MB3,"tapis_guilde",(x0+x1)/2,(y0+y1)/2,s,(vert?h:w)-0.08,vert?Math.PI/2:0,false,(vert?w:h)-0.12);});}
-  else g.mats.forEach(m=>{x.fillStyle="#1d3a4a";x.fillRect((m.x+0.1)*s,(m.y+0.1)*s,0.8*s,0.8*s);x.fillStyle="#d8b45e";x.beginPath();x.arc((m.x+0.5)*s,(m.y+0.5)*s,0.15*s,0,6.283);x.fill();});}
+  else g.mats.forEach(m=>{x.fillStyle="#1d3a4a";x.fillRect((m.x+0.1)*s,(m.y+0.1)*s,0.8*s,0.8*s);x.fillStyle="#d8b45e";x.beginPath();x.arc((m.x+0.5)*s,(m.y+0.5)*s,0.15*s,0,6.283);x.fill();});
+  burLayers(x,g,s,c);}
+/* Couches fixes (comme des calques) : ce qui est au sol (chaises, cours des maisons, accessoires) va dans le décor du dessous ;
+   ce qui couvre les personnages (toits, arbres, tentes, auvents) va dans une couche fixe du dessus ; seuls les objets animés restent redessinés à chaque image. */
+const LAYER_TOP=new Set(["sapin","arbre","deadtree","tree","toitplat","grange","tourelle","mausolee","camptent","tent","tente","etal","falaise","topiaire"]);
+function burLayers(x,g,s,c){g._lay=null;if(!TOP90||ecLowMem()||!(g.e===0||g.mup)||!g.walk)return;
+  const cv=x.canvas,top=document.createElement("canvas");top.width=cv.width;top.height=cv.height;const tx=top.getContext("2d");tx.setTransform(x.getTransform());
+  const q0=V34Q,l0=V34LATE,t0=V34TOP;
+  const flush=(ctx,fn)=>{V34Q=[];V34LATE=[];V34TOP=[];try{fn();}catch(e){console.warn(e);}const T=V34TOP;try{v34Occlude0(ctx,null,s);T.forEach(f=>f());}catch(e){console.warn(e);}V34Q=[];V34LATE=[];V34TOP=[];};
+  try{
+    flush(x,()=>burChairs(x,g,s));
+    if(g.houses){const dum=document.createElement("canvas").getContext("2d");flush(dum,()=>burHouses(dum,g,s));if(g.hcache)g.houses.forEach((H,k)=>{const h=g.hcache.c[k];if(!h)return;if(h._g)x.drawImage(h._g,(H.X-0.2)*s,(H.Y-HS_F-1.2)*s);tx.drawImage(h,(H.X-0.2)*s,(H.Y-HS_F-1.2)*s);});}
+    /* accessoire animé ? on le dessine à deux instants dans une petite toile et on compare */
+    const s2=Math.min(s,20),anim=[],test=document.createElement("canvas"),tz=test.getContext("2d",{willReadFrequently:true});
+    const draw1=(ctx,p,sc,TT)=>flush(ctx,()=>burProps(ctx,Object.assign(Object.create(g),{props:[p]}),sc,TT));
+    (g.props||[]).forEach(p=>{const R=Math.max(2,(p.w||0),(p.h||0),(p.r||0)*2)+3,N=Math.min(256,Math.ceil(R*2*s2));test.width=N;test.height=N;
+      const shot=TT=>{tz.setTransform(1,0,0,1,0,0);tz.clearRect(0,0,N,N);tz.translate(N/2-p.x*s2,N/2-p.y*s2);draw1(tz,p,s2,TT);return tz.getImageData(0,0,N,N).data;};
+      const A=shot(10.3),B=shot(11.9);let moving=false;for(let i=0;i<A.length;i+=4)if(Math.abs(A[i]-B[i])+Math.abs(A[i+3]-B[i+3])>24){moving=true;break;}
+      if(moving){anim.push(p);return;}draw1(LAYER_TOP.has(p.t)?tx:x,p,s,10.3);});
+    g._lay={anim};g._layP=null;cv._can=top;
+  }finally{V34Q=q0;V34LATE=l0;V34TOP=t0;}}
 // Navigation dans un bureau : cases de sol libres de meubles (et rues si ext), chemin le plus court lissé en lignes droites
 // Zone publique d'un bureau : là où les visiteurs ont le droit d'aller. On part de l'entrée sans franchir les portes intérieures (« + »),
 // ni passer derrière un comptoir (les deux rangées côté employés, machine à café comprise), ni par le prolongement du comptoir jusqu'au mur.
@@ -10828,7 +10848,7 @@ function burStrategy(x,g,s,c,TT){const M=g.furn.find(o=>o.k==="M");if(!M||g.e!==
       if(t<ta){const p=navAt(P.a,t*P.v);X=p[0];Y=p[1];}else if(t<ta+stay){[X,Y]=P.q;mv=false;still=true;an=Math.atan2(cy-Y,cx-X);const u=(t-ta)*0.8+i*2.1;pose=Math.sin(u)>0.55?"point":null;}else{const p=navAt(P.b,(t-ta-stay)*P.v);X=p[0];Y=p[1];}
       x.save();x.globalAlpha*=fade(t,tot);PPL_AN=an;pplDraw(x,X*s,Y*s,s,pplFig("aventurier",P.fig),false,mv,TT,gi*7+i*1.3,null,pose);PPL_AN=null;x.restore();
       if(still&&i===spk&&t>ta+1.5&&t<ta+stay-1.5)chatBubbleAt(x,X*s,Y*s,s,s*1.75*PPL2_K,TT,gi*5.3+i*1.7,"talk",false,2.6,0.6);});});}
-function burWalkers(x,g,s,c,TT){if(g.bid==="baldurs-gate")burAdmire(x,g,s,c,TT);burChairs(x,g,s);burHouses(x,g,s);burProps(x,g,s,TT);const W=c.w,H=c.h,wk=g.walk,ok=(X,Y)=>X>=0&&Y>=0&&X<W&&Y<H&&wk[Math.floor(Y)*W+Math.floor(X)]===1;
+function burWalkers(x,g,s,c,TT){if(g.bid==="baldurs-gate")burAdmire(x,g,s,c,TT);if(g._lay){if(g._lay.anim.length)burProps(x,g._layP||(g._layP=Object.assign(Object.create(g),{props:g._lay.anim})),s,TT);}else{burChairs(x,g,s);burHouses(x,g,s);burProps(x,g,s,TT);}const W=c.w,H=c.h,wk=g.walk,ok=(X,Y)=>X>=0&&Y>=0&&X<W&&Y<H&&wk[Math.floor(Y)*W+Math.floor(X)]===1;
   if(!g.walkers){v34Fix(g);burStreetPlan(g,c,wk);const cells=[];for(let i=0;i<W*H;i++)if(wk[i]===1)cells.push(i);const n=Math.min(40,Math.round(cells.length/90*g.walkD)),L=[];
     const clear=(a,b)=>{const d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let u=0;u<=d;u+=0.25){if(!ok(a[0]+(b[0]-a[0])*u/d,a[1]+(b[1]-a[1])*u/d))return false;}return true;};
     for(let i=0,t0=0;L.length<n&&cells.length&&t0<n*4;i++,t0++){const R=ecRng(ecSeed(c.seed+"|passant|"+i)),c0=cells[Math.floor(R()*cells.length)],P=[[c0%W+0.5,Math.floor(c0/W)+0.5]];
@@ -12502,7 +12522,8 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   else if(pl){const f=tbFollow(r,st,cw,ch),me=tbMine&&st.carte&&tbMine.carte===st.carte.id?{x:+tbMine.x+0.5,y:+tbMine.y+0.5}:null;if(!r.free){/* la vue suit la figurine du joueur (sinon le cadre de la table) tant qu'il ne déplace pas la carte lui-même */const k=Math.min(1,dt*2.5),tx=me?me.x:f.x,ty=me?me.y:f.y;if(r.vx==null||Math.abs(r.vx-tx)>60){r.vx=tx;r.vy=ty;r.vs=f.s;}r.vx+=(tx-r.vx)*k;r.vy+=(ty-r.vy)*k;if(!me)r.vs+=(f.s-r.vs)*k;}s=r.vs;ox=cw/2-r.vx*s;oy=ch/2-r.vy*s;}
   else{const V=ecDmView(cw,ch,c);s=V.s;ox=V.ox;oy=V.oy;}
   // Le décor fixe est préparé à une échelle arrondie (le zoom libre du joueur ne le redessine pas à chaque cran), sans dépasser la taille d'un canevas.
-  const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?Math.min(Math.pow(2,Math.round(Math.log2(Math.max(1,s))*3)/3),(ecLowMem()?1500:2600)/(Math.max(c.w,c.h)*dpr)):s;
+  /* zoom : le décor fixe est préparé une seule fois en haute définition (2600 px, 1500 en mémoire basse), puis seulement agrandi ou réduit */
+  const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?(ecLowMem()?1500:2600)/(Math.max(c.w,c.h)*dpr):s;
   const key=c.type+"|"+c.seed+"|"+c.w+"x"+c.h+"|"+(c.url||"")+"|"+Math.round(sq*dpr*10)+"|"+ecSaison()+"|"+(c.bureau||"")+"|"+(+c.etage||0)+"|"+(c.niv?c.niv.min+":"+c.niv.max:"")+maisonEnvK(c)+"|off"+JSON.stringify(c.off||[])+"|tx"+(EC_TEX.ok>=EC_TEX.n?1:0);
   // Décor fixe : si sa préparation échoue (mémoire, toile trop grande…), on garde l'ancien décor et on réessaie plus petit, au lieu de laisser la carte noire jusqu'au rechargement
   /* zoom : tant que seule l'échelle change, on étire l'ancien décor et on attend que le zoom se stabilise (300 ms) avant de le redessiner net */
