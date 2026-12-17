@@ -13184,7 +13184,9 @@ const DICE_KEEP=5,DICE2D_HOST={};
 function dice3dLite(){try{return (navigator.deviceMemory||8)<=4||!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches);}catch(e){return true;}}
 // Choix de l'appareil (Table de dés → Réglages de cet appareil) : « 3d » force les dés 3D, « 2d » force les dés 2D, sinon automatique
 function dicePref(){try{return localStorage.getItem("rdv-dice3d")||"auto";}catch(e){return "auto";}}
-function dice3dOk(R){try{const pf=dicePref();if(pf==="2d")return false;if(pf==="3d"){const c=document.createElement("canvas");return !DICE3D_FAIL&&!!(c.getContext("webgl2")||c.getContext("webgl"));}try{if(localStorage.getItem("rdv-lowmem")==="1")return false;}catch(e){}if((navigator.deviceMemory||8)<4)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+// WebGL disponible ? testé une seule fois (chaque test ouvrait un nouveau contexte WebGL, à chaque lancer)
+let DICE_GL=null;function diceGlOk(){if(DICE_GL===null){try{const c=document.createElement("canvas");DICE_GL=!!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){DICE_GL=false;}}return DICE_GL;}
+function dice3dOk(R){try{const pf=dicePref();if(pf==="2d")return false;if(pf==="3d"){return !DICE3D_FAIL&&diceGlOk();}try{if(localStorage.getItem("rdv-lowmem")==="1")return false;}catch(e){}if((navigator.deviceMemory||8)<4)return false;if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches)return false;if(Math.min(innerWidth,innerHeight)<600)return false;return diceGlOk();}catch(e){return false;}}
 let DICE3D_MOD=null,DICE3D_FAIL=false;const DICE3D_HOST={};
 function dice3dLoad(){if(!DICE3D_MOD)DICE3D_MOD=import("https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/dist/dice-box-threejs.es.js").then(m=>m.default||m.DiceBox);return DICE3D_MOD;}
 // Les dés sont posés par-dessus la carte dans une couche à part (attachée à la page, pas à la carte) : l'écran du DM se redessine souvent et les effaçait
@@ -13201,7 +13203,7 @@ function dice3dShow(cv,R){const key=cv.id||"cv",p=(DICE3D_Q[key]||Promise.resolv
 async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
-    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
+    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",light_intensity:1.1,strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
     if(lite){try{box.world.solver.iterations=8;}catch(e){}}
     B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
@@ -13324,10 +13326,14 @@ const AT_SHAPES=[["d4","3",[[.5,.08],[.94,.86],[.06,.86]],.64,false,"4"],["d6","
 async function atTex(S){const T=AT_TEX.find(t=>t[0]===S.tex);try{if(S.tex==="img"&&S.img)return [await atImg(S.img),S.comp];if(T&&T[2])return [await atImg(DICE_ASSET+"textures/"+T[2]+".webp"),T[3]||"multiply"];}catch(e){}return [null,""];}
 // aperçu 3D : les vrais dés, tels qu'ils rouleront (une seule fenêtre 3D) ; sinon les faces dessinées
 let AT3D_T=null,AT3D_B=null,AT3D_N=0;
-function at3dOk(){try{return !DICE3D_FAIL&&dice3dOk({});}catch(e){return false;}}
+// testé une seule fois : chaque test ouvre un contexte WebGL, et trop de contextes font perdre celui de l'aperçu (cases vides)
+let AT3D_OKV=null;function at3dOk(){if(DICE3D_FAIL)return false;if(AT3D_OKV===null){try{AT3D_OKV=!!dice3dOk({});}catch(e){AT3D_OKV=false;}}return AT3D_OKV;}
 // une table 3D cachée : les 8 dés y roulent ensemble, puis chacun est photographié seul dans sa case
-async function at3dTable(){if(AT3D_B)return AT3D_B;const DiceBox=await dice3dLoad(),host=document.createElement("div");host.id="at-3dhost";host.style.cssText="position:fixed;left:-4000px;top:0;width:720px;height:480px;pointer-events:none";document.body.appendChild(host);
-  const box=new DiceBox("#at-3dhost",{assetPath:DICE_ASSET,sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:0.7,gravity_multiplier:400,baseScale:100});
+let AT3D_P=null;
+// une seule table, même si l'aperçu la demande pendant qu'elle se prépare encore (avant : deux tables se marchaient dessus)
+function at3dTable(){if(AT3D_B)return Promise.resolve(AT3D_B);if(!AT3D_P)AT3D_P=at3dTable1().catch(e=>{AT3D_P=null;try{const h=document.getElementById("at-3dhost");if(h)h.remove();}catch(e2){}throw e;});return AT3D_P;}
+async function at3dTable1(){const DiceBox=await dice3dLoad(),host=document.createElement("div");host.id="at-3dhost";host.style.cssText="position:fixed;left:-4000px;top:0;width:720px;height:480px;pointer-events:none";document.body.appendChild(host);
+  const box=new DiceBox("#at-3dhost",{assetPath:DICE_ASSET,sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:0.7,gravity_multiplier:400,baseScale:100,light_intensity:1.1});
   await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);try{box.renderer.setPixelRatio(2);box.renderer.setSize(720,480);}catch(e){}return AT3D_B={box,host,n:0};}
 function at3dPreview(roll){clearTimeout(AT3D_T);AT3D_T=setTimeout(()=>at3dCells(roll),roll?250:40);}
 // photo de chaque case : seuls ses dés visibles (le d100 : ses deux dés côte à côte)
