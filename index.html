@@ -13259,17 +13259,19 @@ function atOf(R){return R&&(R.styD||(R.sty&&ATELIER[R.sty]))||null;}
 // le motif entier sur chaque face : réduit pour tenir dans la face (le dé ne montre que le centre de son carré de texture)
 const AT_FIT={d4:.52,d6:.78,d8:.5,d10:.52,d100:.52,d12:.6,d20:.58},AT_FITC=new WeakMap();
 function atFit(img,type){let M=AT_FITC.get(img);if(!M){M={};AT_FITC.set(img,M);}if(M[type])return M[type];const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),f=(AT_FIT[type]||.5)*256,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,k=Math.min(f/w,f/h);x.drawImage(img,128-w*k/2,128-h*k/2,w*k,h*k);return M[type]=c;}
+// empreinte d'un set : même set = mêmes faces déjà prêtes (rien à repeindre)
+const AT_SIG=new Map();function atSig(S){const j=JSON.stringify([S.bg,S.fg,S.ol,S.mat,S.tex,S.comp,S.sym,S.symImg,S.img]);let h=AT_SIG.get(j);if(h)return h;let a=5381,b=52711;for(let i=0;i<j.length;i++){const c=j.charCodeAt(i);a=(a*33)^c;b=(b*31)+c|0;}h=(a>>>0).toString(36)+(b>>>0).toString(36);if(AT_SIG.size>60)AT_SIG.clear();AT_SIG.set(j,h);return h;}
 async function atApply3d(B,R,keys,vt){const raw=atOf(R),F=B.box.DiceFactory;F._rdvQ=null;
   if(!raw){const c=/^#[0-9a-f]{6}$/i.test(R.c||"")?R.c:"#d8b45e",n=parseInt(c.slice(1),16),lum=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000,fg=lum>140?"#1b140c":"#ffffff";await B.box.updateConfig({theme_customColorset:{name:"rdv"+c.slice(1),background:c,foreground:fg,outline:fg==="#ffffff"?"#000000":"#fff6dc",texture:"none",material:"plastic"}});atSymReset(F);return;}
   const N=atN(raw),base=R.styD?"d"+(+R.styD._rev||0):R.sty+"-"+(+raw.majLe||0),C=B.box.DiceColors,items={};
-  const prep=async(i,type)=>{const S=N.sets[i],tex=S.tex==="img"?(S.img?"img":"none"):S.tex,per=!!(S.img&&(tex==="img"||S.symImg)),key=i+"|"+(per?type:"");if(items[key])return items[key];const name="rdvS"+base+"-"+i+(per?"-"+type:""),cs={name,background:S.bg,foreground:S.fg,outline:S.ol,texture:tex==="img"?"none":tex,material:S.mat};
+  const prep=async(i,type)=>{const S=N.sets[i],tex=S.tex==="img"?(S.img?"img":"none"):S.tex,per=!!(S.img&&(tex==="img"||S.symImg)),key=i+"|"+(per?type:"");if(items[key])return items[key];const name="rdvS"+atSig(S)+(per?"-"+type:""),cs={name,background:S.bg,foreground:S.fg,outline:S.ol,texture:tex==="img"?"none":tex,material:S.mat};
     let fit=null,lab=null;if(per){const img=await atImg(S.img).catch(()=>null);if(img){fit=atFit(img,type);if(S.symImg)lab=await atImg(fit.toDataURL("image/png")).catch(()=>null);}}let n=C.colorsets[name];
     if(!n){n=await C.makeColorSet(Object.assign({},cs));/* texture copiée : la librairie partage ses textures entre tous les sets */n.texture=tex==="img"&&fit?{name:"img-"+name,composite:S.comp,texture:fit,material:S.mat}:Object.assign({},n.texture,{material:S.mat});}
     return items[key]={cs,n,S,img:lab};};
   const ks=keys&&keys.length?keys:diceDt(R).map(String),list=[];for(let j=0;j<ks.length;j++){const k=ks[j],ty="d"+((vt&&vt[j])||(k==="100"?"100":k));list.push({k,it:await prep(atKey(N,k).i,ty)});}
   await B.box.updateConfig({theme_customColorset:(list[0]?list[0].it:await prep(N.tous,"d20")).cs});
   if(!F._rdvC){const o=F.create.bind(F);F._rdvC=o;F.create=function(type,cd){const q=F._rdvQ;let x=null;if(q&&q.length){x=q.shift();try{F.applyColorSet(x.it.n);atSym1(F,type,x.k,x.it.S,x.it.img);}catch(e){console.warn(e);}}const m=o(type,cd);if(m)m._rdvX=x;return m;};
-    /* le d4 refait ses faces pour montrer le bon résultat : avec le set de ce dé-là */const bx=B.box,s4=bx.swapDiceFace_D4&&bx.swapDiceFace_D4.bind(bx);if(s4)bx.swapDiceFace_D4=function(e,t){const x=e&&e._rdvX;if(x){try{F.applyColorSet(x.it.n);F.setMaterialInfo();}catch(er){}}return s4(e,t);};}
+    /* le d4 refait ses faces pour montrer le bon résultat : avec le set de ce dé-là */const bx=B.box,s4=bx.swapDiceFace_D4&&bx.swapDiceFace_D4.bind(bx);if(s4)bx.swapDiceFace_D4=function(e,t){try{let k=parseInt(t)-parseInt(e.getLastValue().value);if(k<0)k+=4;e._rdvS=k;}catch(er){}const x=e&&e._rdvX;if(x){try{F.applyColorSet(x.it.n);F.setMaterialInfo();}catch(er){}}return s4(e,t);};}
   F._rdvQ=list;}
 // face maximale (6 du d6… 20 du d20) : le symbole ou le motif du set ; le d4 et le d100 gardent leurs chiffres
 function atSymD(F,t){let d=null;try{d=F.get("d"+t);}catch(e){}if(!d||!Array.isArray(d.labels)||!d.labels.length)return null;/* la librairie garde deux copies des étiquettes : la face est la première */if(d._rdvI===undefined){d._rdvI=d.labels.indexOf(t===10?"0":String(t));d._rdvL=d.labels[d._rdvI];}return d._rdvI<0?null:d;}
@@ -13327,22 +13329,30 @@ function at3dOk(){try{return !DICE3D_FAIL&&dice3dOk({});}catch(e){return false;}
 async function at3dTable(){if(AT3D_B)return AT3D_B;const DiceBox=await dice3dLoad(),host=document.createElement("div");host.id="at-3dhost";host.style.cssText="position:fixed;left:-4000px;top:0;width:720px;height:480px;pointer-events:none";document.body.appendChild(host);
   const box=new DiceBox("#at-3dhost",{assetPath:DICE_ASSET,sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:0.7,gravity_multiplier:400,baseScale:100});
   await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);try{box.renderer.setPixelRatio(2);box.renderer.setSize(720,480);}catch(e){}return AT3D_B={box,host,n:0};}
-function at3dPreview(){clearTimeout(AT3D_T);AT3D_T=setTimeout(at3dCells,350);}
-async function at3dCells(){const St=atTry(),cvs=[...document.querySelectorAll("canvas.at-c3")];if(!St||!cvs.length)return;const my=++AT3D_N;
-  cvs.forEach(cv=>{const x=cv.getContext("2d");x.globalAlpha=.5;x.fillStyle="rgba(0,0,0,.25)";x.fillRect(0,0,cv.width,cv.height);x.globalAlpha=1;});
-  let B;try{B=await at3dTable();}catch(e){console.warn("Aperçu 3D indisponible",e);DICE3D_FAIL=true;render();return;}
-  const cells=[[4,3],[6,5],[8,7],[10,7],[100,70],[12,11],[20,1],[20,20]],T=[],V=[],K=[],C=[];
-  cells.forEach(([t,v],ci)=>{if(t===100){T.push(100,10);V.push(70,10);K.push("100","100");C.push(ci,ci);}else{T.push(t);V.push(v);K.push(String(t));C.push(ci);}});
-  const order=[...new Set(T)],idx=order.flatMap(t=>T.map((x,i)=>x===t?i:-1).filter(i=>i>=0)),nota=order.map(t=>T.filter(x=>x===t).length+"d"+t).join("+")+"@"+idx.map(i=>V[i]).join(",");
-  const R={id:"atp",n:"",c:"#d8b45e",t:20,dt:[],d:[],m:0,tot:0,f:"",ms:Date.now(),styD:St,prev:1};
-  try{await atApply3d(B,R,idx.map(i=>K[i]),idx.map(i=>T[i]));B.box.clearDice();await Promise.race([B.box.roll(nota),new Promise(res=>setTimeout(res,6000))]);}catch(e){console.warn(e);return;}
-  if(my!==AT3D_N)return;const box=B.box,L=box.diceList||[],rc=box.renderer.domElement,W=rc.clientWidth||720,H=rc.clientHeight||480,kx=rc.width/W,ky=rc.height/H,cellOf=idx.map(i=>C[i]);
-  cvs.forEach(cv=>{const ci=+cv.getAttribute("data-i"),mine=L.filter((d,j)=>cellOf[j]===ci);if(!mine.length)return;
-    /* le d100 : les deux dés côte à côte, le temps de la photo */const back=mine.length>1?mine[1].position.clone():null;if(back){mine[1].position.copy(mine[0].position);mine[1].position.x+=95;}
+function at3dPreview(roll){clearTimeout(AT3D_T);AT3D_T=setTimeout(()=>at3dCells(roll),roll?250:40);}
+// photo de chaque case : seuls ses dés visibles ; le d100 met ses deux dés côte à côte le temps de la photo
+function at3dSnap(B){const box=B.box,L=box.diceList||[],rc=box.renderer.domElement,W=rc.clientWidth||720,H=rc.clientHeight||480,kx=rc.width/W,ky=rc.height/H,cellOf=B.cellOf||[];
+  document.querySelectorAll("canvas.at-c3").forEach(cv=>{const ci=+cv.getAttribute("data-i"),mine=L.filter((d,j)=>cellOf[j]===ci);if(!mine.length)return;
+    const back=mine.length>1?mine[1].position.clone():null;if(back){mine[1].position.copy(mine[0].position);mine[1].position.x+=95;}
     L.forEach(d=>{d.visible=mine.indexOf(d)>=0;});box.renderer.render(box.scene,box.camera);
     let sx=0,sy=0;mine.forEach(d=>{const v=d.position.clone().project(box.camera);sx+=(v.x+1)/2*W;sy+=(1-v.y)/2*H;});sx/=mine.length;sy/=mine.length;
     const S=mine.length>1?230:135,x=cv.getContext("2d");x.clearRect(0,0,cv.width,cv.height);x.drawImage(rc,(sx-S/2)*kx,(sy-S/2)*ky,S*kx,S*ky,0,0,cv.width,cv.height);if(back)mine[1].position.copy(back);});
   L.forEach(d=>{d.visible=true;});}
+// changer de set ne relance pas les dés : on repeint seulement leurs faces, là où ils sont posés (instantané)
+async function at3dCells(roll){const St=atTry(),cvs=[...document.querySelectorAll("canvas.at-c3")];if(!St||!cvs.length)return;const my=++AT3D_N;
+  let B;try{B=await at3dTable();}catch(e){console.warn("Aperçu 3D indisponible",e);DICE3D_FAIL=true;render();return;}
+  const R={id:"atp",n:"",c:"#d8b45e",t:20,dt:[],d:[],m:0,tot:0,f:"",ms:Date.now(),styD:St,prev:1},F=B.box.DiceFactory;
+  if(!roll&&B.keys&&(B.box.diceList||[]).length===B.keys.length){
+    try{await atApply3d(B,R,B.keys,B.types);}catch(e){console.warn(e);return;}const Q=(F._rdvQ||[]).slice();F._rdvQ=null;if(my!==AT3D_N)return;
+    (B.box.diceList||[]).forEach((die,j)=>{const x=Q[j];if(!x||die._rdvN===x.it.cs.name)return;die._rdvN=x.it.cs.name;const type=(die.notation&&die.notation.type)||("d"+B.types[j]);try{F.applyColorSet(x.it.n);F.setMaterialInfo();atSym1(F,type,x.k,x.it.S,x.it.img);const def=F.get(type);die.material=type==="d4"?F.createMaterials(def,0,0,true,die._rdvS||0):F.createMaterials(def,F.baseScale/2,1);}catch(e){console.warn(e);}});
+    at3dSnap(B);return;}
+  cvs.forEach(cv=>{const x=cv.getContext("2d");x.fillStyle="rgba(0,0,0,.25)";x.fillRect(0,0,cv.width,cv.height);});
+  const cells=[[4,3],[6,5],[8,7],[10,7],[100,70],[12,11],[20,1],[20,20]],T=[],V=[],K=[],C=[];
+  cells.forEach(([t,v],ci)=>{if(t===100){T.push(100,10);V.push(70,10);K.push("100","100");C.push(ci,ci);}else{T.push(t);V.push(v);K.push(String(t));C.push(ci);}});
+  const order=[...new Set(T)],idx=order.flatMap(t=>T.map((x,i)=>x===t?i:-1).filter(i=>i>=0)),nota=order.map(t=>T.filter(x=>x===t).length+"d"+t).join("+")+"@"+idx.map(i=>V[i]).join(",");
+  B.keys=idx.map(i=>K[i]);B.types=idx.map(i=>T[i]);B.cellOf=idx.map(i=>C[i]);
+  try{await atApply3d(B,R,B.keys,B.types);B.box.clearDice();await Promise.race([B.box.roll(nota),new Promise(res=>setTimeout(res,6000))]);}catch(e){console.warn(e);return;}
+  if(my!==AT3D_N)return;(B.box.diceList||[]).forEach(d=>{d._rdvN=d._rdvX&&d._rdvX.it?d._rdvX.it.cs.name:"";});at3dSnap(B);}
 async function atPrevDraw(){const D=ui.atD;if(!D)return;if(document.querySelector("canvas.at-c3")){at3dPreview();return;}const rev=D._rev,N=atN(atTry());if(!N)return;
   const cvs=[...document.querySelectorAll("canvas.at-shape")],St=cvs.map(cv=>{const sh=AT_SHAPES[+cv.getAttribute("data-i")];return sh?atKey(N,sh[5]).S:null;}),L=[];
   for(const S of St){if(!S){L.push(null);continue;}const [tx,tc]=await atTex(S);const si=S.symImg&&S.img?await atImg(S.img).catch(()=>null):null;L.push({S,tx,tc,si});}
@@ -13408,7 +13418,7 @@ document.addEventListener("change",e=>{const t=e.target,D=ui.atD,E=atE();if(!t||
 // outils du motif : crayon, gomme ou déplacer l'image ; un seul actif, bien en évidence
 function atTool(t){ui.atGum=t==="gum";ui.atMove=t==="move";document.querySelectorAll('[data-a="at-tool"]').forEach(x=>{const on=x.getAttribute("data-v")===t;x.classList.toggle("on",on);x.setAttribute("aria-pressed",String(on));});const f=document.querySelector(".atmotif");if(f){f.classList.toggle("atgum",ui.atGum);f.classList.toggle("atmove",ui.atMove);}}
 function atClick(a,b){const w=atTarget(),D=ui.atD,E=atE(),v=b.getAttribute("data-v");
-  if(a==="at-3d-re"){at3dPreview();return true;}
+  if(a==="at-3d-re"){at3dPreview(true);return true;}
   if(a==="at-view"){ui.atView="actif";if(D)D._rev=Date.now();render();return true;}
   if(a==="at-set"){if(!D)return true;ui.atView="set";ui.atAdj=null;D.cur=Math.max(0,Math.min(D.sets.length-1,+v||0));D._rev=Date.now();render();return true;}
   if(a==="at-set-new"){if(!D||D.sets.length>=AT_MAX)return true;ui.atAdj=null;D.sets.push(Object.assign(atDef(),{bg:"#000000",fg:"#ffffff",ol:"none",nom:"Set "+(D.sets.length+1)}));ui.atView="set";D.cur=D.sets.length-1;D._t=1;D._rev=Date.now();render();return true;}
