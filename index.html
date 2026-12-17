@@ -1469,6 +1469,7 @@ const DEFAULT_BIEN_N = {bon:1,remarquable:2,miracle:5};
 const DEFAULT_BIEN_R = {bon:1,remarquable:5,miracle:10};
 const BIEN_AIDE = {bon:"Aider un passant, rendre un objet perdu, partager son butin avec un village.",remarquable:"Sauver une vie au péril de la sienne, démasquer un traître, épargner un ennemi qui se rend.",miracle:"Sauver un village entier, risquer sa vie pour des inconnus, un sacrifice ou une générosité qu'on racontera longtemps."};
 const RANK_MULT = {cuivre:1,fer:2,argent:3,or:5,mithral:8,inconnu:1};
+const BOUCHE_DIST=380,BOUCHE_PRES=0.5,BOUCHE_LOIN=0.25;
 const RES_PTS = {reussite:{n:2,r:1},partielle:{n:1,r:0},echec:{n:0,r:-1}};
 const MEFAIT_AIDE = {
   mineur:{ex:"Bagarre de taverne, petit vol, insulter un garde, refuser de payer sa note.",pourquoi:"On en parle un peu (+1 notoriété), on vous aime un peu moins (−2 réputation)."},
@@ -15275,6 +15276,10 @@ document.addEventListener("submit",async e=>{
         seen[a.id]=seen[a.id]||{r:0,n:0};seen[a.id].r+=net;seen[a.id].n+=netN;
         bt.set(doc(collection(db,"journal")),{aventurier:a.id,nom:a.nom,bureau:q.bureau,points:net,notoriete:netN,raison:"Quête : "+q.titre+" ("+(RESULTS[C.rapport.resultat]||"")+" : N +"+t.gN+", R "+(t.gR>=0?"+":"")+t.gR+(det?" ; "+det:"")+")",quete:q.id,date:serverTimestamp()});});
       Object.keys(seen).forEach(id=>{if(seen[id].r||seen[id].n)addPoints(bt,aventuriers.find(y=>y.id===id),q.bureau,seen[id].r,seen[id].n);});
+      /* bouche-à-oreille : une partie de la notoriété gagnée se répand dans les autres régions (la moitié chez les voisins, le quart au loin) ; la réputation, elle, reste locale */
+      Object.keys(seen).forEach(id=>{const a=aventuriers.find(y=>y.id===id),n=seen[id].n;if(!a||!(n>0))return;const B0=bureaux.find(b=>b.id===q.bureau);if(!B0)return;let tot=0;
+        bureaux.forEach(b=>{if(b.id===q.bureau)return;const d=Math.hypot((b.x||0)-(B0.x||0),(b.y||0)-(B0.y||0)),f=d<=BOUCHE_DIST?BOUCHE_PRES:BOUCHE_LOIN,add=Math.round(n*f*10)/10;if(add>0){addPoints(bt,a,b.id,0,add);tot+=add;}});
+        if(tot>0)bt.set(doc(collection(db,"journal")),{aventurier:a.id,nom:a.nom,bureau:"",points:0,notoriete:0,raison:"Bouche-à-oreille : la nouvelle de « "+q.titre+" » se répand (+"+Math.round(n*BOUCHE_PRES*10)/10+" de notoriété chez les voisins, +"+Math.round(n*BOUCHE_LOIN*10)/10+" au loin)",quete:q.id,date:serverTimestamp()});});
       Object.keys(seen).forEach(id=>{const a=aventuriers.find(y=>y.id===id);if(a)gQuestEnd(bt,a,q,C.rapport.resultat);});
       {const T=scTrajet(q),dj=C.jours!=null?C.jours:T.a+scDuree(q)+T.r;if(dj>0){const n=calAdd(calNow(),dj*calMult());bt.set(doc(db,"config","calendrier"),{an:n.an,j:n.j,mult:calMult(),majLe:serverTimestamp()},{merge:true});}}
       {const sh=xpShare(ptXpTotal(q.id)+(+C.xpBonus||0),C.parts.length),done={};
