@@ -7217,9 +7217,18 @@ function planKey(c){const P=c&&ecJ(c.plan);if(!P||!P.floors||!P.floors["0"])retu
   if(!EC_BURP[key]){EC_BURP[key]=P;const S=P.style||{};EC_BUR[key]={n:c.nom||"Plan",floor:S.floor||"bois",floorIn:S.floorIn||null,wall:Array.isArray(S.wall)&&S.wall.length===2?S.wall:["#58606a","#7a848f"],out:S.out||"pave"};
     if(P.tier)BUR_TIER[key]=P.tier;if(P.dense!=null)BUR_DENSE[key]=+P.dense;}return key;}
 function geoPlan(c,R){const k=planKey(c),P=EC_BURP[k],g=geoBureau(Object.assign({},c,{bureau:k}),R);if(P.calme){g.people=[];g.seats=[];g.hall=[];g.spots={p:[]};g.mats=[];g.street={S:[],B:[],big:false};g.walkD=0;}if(P.boats&&P.boats.length)g.boats=P.boats;return g;}
+function planVieOn(P){if(!P||P.calme||P.vie===false)return false;if(P.vie)return true;return (((P.props||{})["0"])||[]).filter(p=>p.t==="etal").length>=4;}
+/* plan « vivant » (foire, marché) : un marchand derrière chaque étal, des clients qui regardent la marchandise, des maquignons aux enclos */
+function planVie(x,g,s,c,TT){const P=EC_BURP[g.bid]||{},L=((P.props||{})["0"]||[]),ox=g.ox||0,oy=g.oy||0,night=ecLumNow==="nuit"||ecLumNow==="tenebres";if(night)return;
+  if(!g.vieP){const V=[],R=ecRng(ecSeed(c.seed+"|vie"));L.forEach((p,i)=>{if(p.t!=="etal")return;const w=p.w||2.6,h=p.h||1.6,fl=!!p.flip,X=p.x+ox,Y=p.y+oy;
+      V.push({x:X+w*(0.3+R()*0.4),y:fl?Y+h+0.35:Y-0.35,a:fl?-Math.PI/2:Math.PI/2,role:R()<0.2?"vendeur":"marchand",k:i*7+3,pose:"reach"});
+      const nb=R()<0.55?1:R()<0.5?2:0;for(let j=0;j<nb;j++)V.push({x:X+w*(0.15+R()*0.7),y:fl?Y-0.45:Y+h+0.45,a:fl?Math.PI/2:-Math.PI/2,role:R()<0.15?"noble":R()<0.45?"fermier":"villageois",k:i*13+j*5+1,pose:R()<0.5?"reach":null});});
+    g.vieP=V;}
+  g.vieP.forEach((v,i)=>{PPL_AN=v.a;pplDraw(x,v.x*s,v.y*s,s,pplFig(v.role,v.k),false,false,TT,i*1.37+0.4,null,v.pose&&Math.sin(TT*0.6+i*1.9)>0.35?v.pose:null);PPL_AN=null;});}
 function dynPlan(x,g,s,t,dt,A,c,st){const TT=Date.now()/1000,P=g.e&&!g.mup?[]:(g.boats||[]);if(g.e<0){const PL=EC_BURP[g.bid]||{},L=(PL.props||{})[String(g.e)]||[];if(L.length)burProps(x,{props:L.map(p=>Object.assign({},p,{x:p.x+(g.ox||0),y:p.y+(g.oy||0)}))},s,TT);}
   P.forEach(b=>{if(b.k==="ship"||b.k==="barge")portShip(x,b,s,TT,false);else portBoat(x,b,s,TT);});
   dynBureau(x,g,s,t,dt,A,c,st);
+  if(g.e===0&&planVieOn(EC_BURP[g.bid]))planVie(x,g,s,c,TT);
   if(TOP90){P.forEach(b=>{if(b.k==="ship")V34LATE.push(()=>portShip90(x,b,s,TT,"rig"));});P.forEach(b=>{if(b.k==="ship"||b.k==="barge")portCrew90(x,b,s,TT);});}
   P.forEach(b=>{if(!b.ghost)return;V34LATE.push(()=>{for(let k=0;k<9;k++){const ph=k*1.7+b.ph,mx=b.x+((k*0.37+TT*0.02)%1)*b.L,my=b.y+(b.B||2)*0.5+Math.sin(TT*0.3+ph)*1.2,r=(2.2+Math.sin(ph)*0.8)*s,gr=x.createRadialGradient(mx*s,my*s,0,mx*s,my*s,r);gr.addColorStop(0,"rgba(215,225,225,.32)");gr.addColorStop(1,"rgba(215,225,225,0)");x.fillStyle=gr;x.fillRect(mx*s-r,my*s-r,2*r,2*r);}});});
 }
@@ -7743,7 +7752,7 @@ function burSurround(x,g,s,c,OT,SA){const W=c.w,H=c.h,R=ecRng(ecSeed(c.seed+"|ab
     const nf=Math.min(cand.length,Math.round(1+D));for(let k=0;k<nf;k++){const j=Math.floor(R()*cand.length),[X,Y,d]=cand.splice(j,1)[0];if(g.fishers.some(f=>Math.hypot(f.x-X,f.y-Y)<3))continue;occ[Y*W+X]=1;// pour repartir : remonter le ponton jusqu'à une rangée qui mène au bord de la carte sans passer sur l'eau
       const dirL=X<W/2?-1:1,okRow=yy=>{for(let xx=X;xx>=0&&xx<W;xx+=dirL){const t=OT[yy*W+xx];if(t!=="="&&t!=="_"&&t!==":"&&t!==";"&&t!==",")return false;}return true;};let uy=Y;while(uy>0&&!okRow(uy)&&OT[(uy-1)*W+X]==="=")uy--;
       g.fishers.push({uy,x:X+0.5+d[0]*0.25,y:Y+0.5+d[1]*0.25,an:Math.atan2(d[1],d[0]),c:EC_COLORS[Math.floor(R()*EC_COLORS.length)],h:["#3a2c22","#6b4a2b","#8a8a8a"][Math.floor(R()*3)],p:R()*6});}}
-  const wk=new Uint8Array(W*H),bx=g.box;for(let i=0;i<W*H;i++){const X=i%W,Y=(i/W)|0,inside=bx&&!ENV&&!ENT&&X>=bx.x0&&X<bx.x1&&Y>=bx.y0&&Y<bx.y1;wk[i]=out(i)&&!occ[i]&&OT[i]!=="~"?(inside||NOD?2:1):0;/* 2 = cour du Bureau : aventuriers et personnel seulement */}g.walk=wk;g.OT=OT;g.occ=occ;g.walkD=D;g.walkers=null;}
+  const wk=new Uint8Array(W*H),bx=g.box,PVIE=planVieOn(EC_BURP[g.bid]);for(let i=0;i<W*H;i++){const X=i%W,Y=(i/W)|0,inside=bx&&!ENV&&!ENT&&!PVIE&&X>=bx.x0&&X<bx.x1&&Y>=bx.y0&&Y<bx.y1;wk[i]=out(i)&&!occ[i]&&OT[i]!=="~"?(inside||NOD?2:1):0;/* 2 = cour du Bureau : aventuriers et personnel seulement */}g.walk=wk;g.OT=OT;g.occ=occ;g.walkD=D;g.walkers=null;}
 // Pêcheur : assis face à l'eau, canne tendue, ligne et bouchon qui dansent ; de temps en temps une prise qui frétille
 const FISH=sprLazy(new Image(),"img/fish_waterdeep.webp");const WOLF=sprLazy(new Image(),"img/loup.webp");const WOLF_M={cw:460,ch:400,foot:392};const FISH_M={"cw": 192, "ch": 300, "fx": 96.0, "fy": [264.0, 263.6, 266.6, 275.2, 263.6, 264.0, 264.0, 263.6], "n": 8, "frames": 3, "race": ["humain", "halfelin", "elfe", "demi-orc", "humain", "tieffelin", "humain", "halfelin"]};
 // Pêcheur assis au bord du quai (pose « canne » de l'atlas) : bouchon calme, il danse, et de temps en temps une touche (la canne plie)
