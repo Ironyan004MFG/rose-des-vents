@@ -365,12 +365,16 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/aventuriers/$(aid)).data.proprietaire == request.auth.uid);
       allow delete: if isAdmin();
     }
-    // Atelier de dés : le style des dés d'un personnage (id = aventurier). Lisible par tous (télé comprise) ;
+    // Atelier de dés : les sets de dés d'un personnage (id = aventurier), jusqu'à 6, et le set de chaque dé. Lisible par tous (télé comprise) ;
     // seuls le DM et le propriétaire du personnage l'écrivent ou l'effacent. Le motif (image) reste léger.
     match /atelier/{aid} {
       allow read: if true;
       allow create, update: if isAdmin() || (signedIn()
-        && request.resource.data.keys().hasOnly(['aid', 'bg', 'fg', 'ol', 'mat', 'tex', 'comp', 'sym', 'symImg', 'img', 'majLe'])
+        && request.resource.data.keys().hasOnly(['aid', 'bg', 'fg', 'ol', 'mat', 'tex', 'comp', 'sym', 'symImg', 'img', 'majLe', 'sets', 'mode', 'tous', 'par'])
+        && (!('sets' in request.resource.data) || (request.resource.data.sets is list && request.resource.data.sets.size() <= 6))
+        && (!('par' in request.resource.data) || (request.resource.data.par is map && request.resource.data.par.size() <= 7))
+        && (!('tous' in request.resource.data) || request.resource.data.tous is int)
+        && (!('mode' in request.resource.data) || request.resource.data.mode in ['tous', 'par'])
         && request.resource.data.aid == aid
         && str(request.resource.data.bg, 7, 7) && str(request.resource.data.fg, 7, 7) && str(request.resource.data.ol, 4, 7)
         && str(request.resource.data.mat, 0, 20) && str(request.resource.data.tex, 0, 20) && str(request.resource.data.comp, 0, 20)
