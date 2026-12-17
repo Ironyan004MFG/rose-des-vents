@@ -4161,6 +4161,11 @@ function ptHeal(c,n,quiet){
   if(was===0&&c.pv>0){c.conds=(c.conds||[]).filter(x=>x.k!=="unconscious");c.ds={s:0,f:0};ptLog(c.nom+" reprend connaissance.");}
   if(!quiet)ptLog(c.nom+" récupère "+n+" PV ("+c.pv+"/"+c.pvMax+").");
 }
+/* onglet Dés du Mode Partie : vrais dés (3D) montrés à la table, sauf « jet caché » */
+function ptDiceHide(){try{return localStorage.getItem("rdv-ptdhide")==="1";}catch(e){return false;}}
+function ptRollShow(expr){if(ptDiceHide())return ptRoll(expr);const f=String(expr||"").toLowerCase().replace(/\s+/g,"").replace(/^d/,"1d"),m=f.match(/^1?d20([+-]\d+)?$/);
+  const R=ui.ptAdv&&m?diceD20(+(m[1]||0),"DM","#ff6b3d",ui.ptAdv,""):diceRoll(f,"DM","#ff6b3d");if(!R)return ptRoll(expr);R.ms=Date.now();diceDmAdd(R);
+  return {e:expr,t:R.tot,d:diceTxt(R).split(" → ")[1]||String(R.tot)};}
 function ptRoll(expr){
   const s=String(expr||"").toLowerCase().replace(/\s+/g,"").replace(/^d/,"1d");const re=/([+-]?)(\d*)d(\d+)|([+-]?)(\d+)/g;let m,total=0,parts=[],ok=false;
   while((m=re.exec(s))){ok=true;
@@ -13683,6 +13688,7 @@ function ptSide(q){
   }else if(tab==="des"){
     h+='<div class="ptdice">'+[4,6,8,10,12,20,100].map(f=>'<button data-a="pt-roll" data-v="1d'+f+'">d'+f+'</button>').join("")+'</div>';
     h+='<div class="ptadv"><button class="'+(ui.ptAdv==="adv"?'on':'')+'" data-a="pt-adv" data-v="adv">Avantage</button><button class="'+(!ui.ptAdv?'on':'')+'" data-a="pt-adv" data-v="">Normal</button><button class="'+(ui.ptAdv==="dis"?'on':'')+'" data-a="pt-adv" data-v="dis">Désavantage</button></div>';
+    h+='<label class="ptchk"><input type="checkbox" data-a="pt-dhide"'+(ptDiceHide()?' checked':'')+'><span>🙈 Jet caché (seulement pour moi, sans dés à l\'écran)</span></label>';
     h+='<form class="ptexpr" id="pt-expr"><input id="pt-expr-in" placeholder="Ex. : 2d6+3 ou d20+5" aria-label="Formule de dés"><button class="btn gold">Lancer</button></form>';
     h+=(ui.ptDice||[]).length?'<ul class="ptrolls">'+ui.ptDice.map((r,i)=>'<li class="'+(i===0?'last':'')+'"><strong>'+r.t+'</strong><span>'+esc(r.e)+' : '+esc(r.d)+'</span></li>').join("")+'</ul>':'<p class="desc">Les avantages et désavantages s\'appliquent aux d20.</p>';
   }else if(tab==="ecran"){h+=ecTab(q,ptDockOn(q)?"controls":undefined);
@@ -14505,7 +14511,8 @@ async function partyAction(a,id,b,e){
     else{ch=false;await run("Faveur",()=>updateDoc(doc(db,"faveurs",f.id),{statut:"oubliee"}));}}
   else if(a==="pt-sbclose"){if(e.target!==b)return;ui.ptSb=null;ch=false;}
   else if(a==="pt-aok"){ui.ptAlert=null;ch=false;}
-  else if(a==="pt-roll"){const r=ptRoll(v);if(r){(ui.ptDice=ui.ptDice||[]).unshift(r);ui.ptDice=ui.ptDice.slice(0,12);}ch=false;}
+  else if(a==="pt-dhide"){try{localStorage.setItem("rdv-ptdhide",ptDiceHide()?"0":"1");}catch(e2){}}
+  else if(a==="pt-roll"){const r=ptRollShow(v);if(r){(ui.ptDice=ui.ptDice||[]).unshift(r);ui.ptDice=ui.ptDice.slice(0,12);}ch=false;}
   else if(a==="pt-adv"){ui.ptAdv=v||null;ch=false;}
   else if(a==="pt-clean"){P.liste=P.liste.filter(x=>x.kind==="pj"||x.pv>0);}
   else if(a==="pt-reset"){if(!ui.ptConfirmReset){ui.ptConfirmReset=true;ui.ptAlert="Clique encore sur « Tout effacer » pour vider le combat (le journal est conservé).";ch=false;}else{ui.ptConfirmReset=false;ui.ptAlert=null;P.liste=[];P.round=0;P.cur=null;}}
@@ -14530,7 +14537,7 @@ function partySubmit(e){
     const d=new Date();(P.combats=P.combats||[]).push({butin:C.butin||[],nom:C.nom,notes:C.notes,rounds:P.round||0,xp:xp,vaincus:v,ko:C.ko||[],crits:C.crits||{},fails:C.fails||{},log:C.log||[],h:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")});
     if(clean)P.liste=P.liste.filter(x=>x.kind==="pj"||x.pv>0);
     P.sauvDem=null;if(P.initDem){P.initDem=null;ptIniPublish(q().id,null);}P.combat=null;P.round=0;P.cur=null;ui.ptClose=false;ui.ptSel=null;ptSave();render();return true;}
-  if(f.id==="pt-expr"){const el=document.getElementById("pt-expr-in"),r=ptRoll(el.value);if(r){(ui.ptDice=ui.ptDice||[]).unshift(r);ui.ptDice=ui.ptDice.slice(0,12);}render();const n=document.getElementById("pt-expr-in");if(n){n.value=el.value;n.focus();}return true;}
+  if(f.id==="pt-expr"){const el=document.getElementById("pt-expr-in"),r=ptRollShow(el.value);if(r){(ui.ptDice=ui.ptDice||[]).unshift(r);ui.ptDice=ui.ptDice.slice(0,12);}render();const n=document.getElementById("pt-expr-in");if(n){n.value=el.value;n.focus();}return true;}
   if(f.id==="pt-note"){const ni=document.getElementById("pt-note-in"),t=ni.value.trim();ni.value="";if(t){ptLog(t);ptSave();}render();const n=document.getElementById("pt-note-in");if(n)n.focus();return true;}
   if(f.id==="pt-pj"){const a=aventuriers.find(x=>x.id===document.getElementById("pt-pj-sel").value);if(!a)return true;const bf=ptIds();ptAddPC({aventurier:a.id,nom:a.nom});ptLog(a.nom+" entre en scène.");ptJoin(bf);ui.ptAddOpen=true;ptSave();render();return true;}
   if(f.id==="pt-mon"){const m=monstres.find(x=>x.id===document.getElementById("pt-mon-sel").value);if(!m)return true;const bf=ptIds();const nb=Math.max(1,Math.min(20,+document.getElementById("pt-mon-nb").value||1));for(let i=0;i<nb;i++)ptAddMonster(m);ptLog(nb+" × "+m.nom+" entre"+(nb>1?"nt":"")+" en scène.");ptJoin(bf);ui.ptAddOpen=true;ptSave();render();return true;}
