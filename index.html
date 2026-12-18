@@ -852,6 +852,7 @@ a.lchip:hover,a.lchip:focus-visible{background:#2a2219;color:var(--parch)}
 .bgcueb{font-family:var(--body);font-size:14.5px;font-weight:700;color:#5a3d08;background:#f3e3b0;border:1px solid #9b7424;border-radius:999px;padding:3px 12px;min-height:30px;cursor:pointer}
 .bgcueb:hover,.bgcueb:focus-visible{background:#ecd58e;outline:none}.bgcueb.done{font-weight:400;color:var(--ink-soft);background:transparent;border-style:dashed}
 .bgloose{margin:0 0 12px}
+.renbox{border:1px solid var(--line,#c9b78f);border-left:4px solid #b08a3e;border-radius:8px;padding:.5em .8em;margin:.6em 0;background:rgba(176,138,62,.07)}.renbox h3{margin:.1em 0 .3em;font-size:1em}.renbox ul{margin:0;padding-left:1.1em}.renbox li{margin:.25em 0}
 .bgpanel{border:1px solid #9b7424;background:#f3e3b0;border-radius:8px;padding:10px 14px;margin:0 0 14px;color:var(--ink)}
 .bghead{display:flex;align-items:center;justify-content:space-between;gap:10px}.bghead h3{margin:0;font-family:var(--display);font-size:15px}
 .bgel{border-top:1px dashed #9b7424;margin-top:8px;padding-top:8px}.bgel h4{margin:0 0 4px;font-family:var(--display);font-size:14px}.bgel.done{opacity:.75}.bgel .ok{color:var(--open)}.bgel p{margin:4px 0}
@@ -3280,6 +3281,7 @@ function todoItems(){
   dueRegions().forEach(b=>it.push({k:"evol",t:'<strong>'+esc(b.nom)+'</strong> : évolution '+SENS_L[regionSens(b.id)]+' de la région ('+pendingIn(b.id).length+(pendingIn(b.id).length>1?' quêtes accomplies':' quête accomplie')+(aggravIn(b.id)?', '+aggravIn(b.id)+' aggravation'+(aggravIn(b.id)>1?'s':''):', aucune aggravation')+')'+evoWait("region",b.id),act:'<button class="mini" data-a="evolve" data-id="'+esc(b.id)+'">Faire évoluer moi-même</button>'}));
   criseRegions().forEach(b=>it.push({k:"evol",t:'<strong>'+esc(b.nom)+'</strong> : <strong class="warn">crise régionale</strong> ('+aggravIn(b.id)+' quêtes aggravées)'+evoWait("crise",b.id),act:''}));
   agedIn().forEach(q=>{const b=office(q.bureau);it.push({k:"evol",t:'<strong>'+esc(q.titre)+'</strong> ('+esc(b?b.nom:"")+') : quête ignorée, âge '+fmtAge(ageOf(q))+' / '+ageMax()+', elle va s\'aggraver'+evoWait("maj",q.id),act:''});});
+  renTodo(it);
   ranked().forEach(a=>{if(typeof a.xp!=="number")return;const l=levelOf(a.xp),vu=niveauVuMap[a.id]||1;if(l>vu)it.push({k:"niveau",t:'<strong>'+esc(a.nom)+'</strong> atteint le <strong>niveau '+l+'</strong> ('+a.xp.toLocaleString("fr-CA")+' XP) : à annoncer au joueur.',act:'<button class="mini" data-a="lvl-seen" data-id="'+esc(a.id)+'" data-v="'+l+'">Annoncé</button><a class="mini" href="#perso-'+esc(a.id)+'">Fiche</a>'});});
   ranked().forEach(a=>{const nx=examReady(a),sl='<a class="mini" href="#perso-'+esc(a.id)+'">Fiche</a>';
     if(nx)it.push({k:"guilde",t:'<strong>'+esc(a.nom)+'</strong> ('+esc(GRANK_LBL[grank(a)])+') est éligible à l\'<strong>examen '+esc(GRANK_LBL[nx])+'</strong>. Crée une quête de type Examen, de rang '+esc(GRANK_LBL[nx])+', ou demande-la à Claude.',act:sl});
@@ -13991,6 +13993,7 @@ function ptSide(q){
   else if(tab==="secrets")h+=bgPanel(q);
   else if(tab==="scenario"){
     {const SM=scMaps(q),T=scTrajet(q),tot=T.a+scDuree(q)+T.r;if(SM.length||T.a+T.r){h+='<div class="ecdays sc"><strong>Durée : '+tot+' jour'+(tot>1?'s':'')+'</strong> <span class="desc">('+(T.a?T.a+' de trajet aller, ':'')+scDuree(q)+' sur place'+(T.r?', '+T.r+' de retour':'')+')</span>'+(SM.length?'<ol class="ecdl">'+SM.map(m=>'<li>'+esc(m.nom)+' <span class="desc">· '+esc(ecMapLbl(m.type))+' · '+esc((EC_LUM[m.lum]||{}).l||"")+(ecIndoor(m.type)?'':' · '+EC_METEO[ecSeasonize(m.meteo,ecSaison())].i+' '+esc(EC_METEO[ecSeasonize(m.meteo,ecSaison())].l))+'</span></li>').join("")+'</ol>':'')+'</div>';}}
+    h+=renBox(q);
     h+=q.libre?'<p class="desc">Partie libre, hors quête : pas de scénario.</p>':s.scenario?ptScenario(q):'<p class="desc">Aucun scénario pour cette quête. <a href="#man/quetes/'+encodeURIComponent(q.id)+'">L\'écrire dans le manuel</a></p>';
     const ps=(s.pnj||[]).map(id=>pnjs.find(p=>p.id===id)).filter(Boolean).concat(pnjs.filter(p=>(p.quetes||[]).indexOf(q.id)>=0&&(s.pnj||[]).indexOf(p.id)<0));
     if(ps.length)h+='<h3>PNJ de la quête</h3>'+ps.map(p=>'<details class="ptpnj"><summary>'+(p.image?zimg("",p.image,p.nom,"pnj",p.id):'')+'<strong>'+esc(p.nom)+'</strong>'+(p.role?' · '+esc(p.role):'')+'</summary>'+(p.image?'<button class="ptadd" data-a="vit-show" data-k="pnj" data-id="'+esc(p.id)+'">📺 Montrer aux joueurs</button>':'')+(p.voix?'<p><strong>Voix :</strong> '+esc(p.voix)+'</p>':'')+(p.apparence?'<p><strong>Apparence :</strong> '+esc(p.apparence)+'</p>':'')+(p.secrets?'<div class="wikibody"><strong>Secrets :</strong> '+md(manLinks(p.secrets))+'</div>':'')+(p.monstre?'<button class="ptadd" data-a="pt-sb" data-id="'+esc(p.monstre)+'">Bloc de stats</button>':'')+'</details>').join("");
@@ -14215,12 +14218,20 @@ function qpOf(aid){const d=dossiers[aid]||{},P=qpParse(d.qpSecrets),S=P.filter(x
 function qpChapOf(Q,code){return Q.C.find(c=>c.S.some(x=>x.code===code))||null;}
 function qpRumeurIds(){const o={};Object.keys(dossiers).forEach(k=>{QP_LINKS.forEach(f=>{const r=(dossiers[k]||{})[f];if(r)o[r]=k;});});return o;}
 function bgChar(who){const k=ptNorm(who).trim();if(!k)return null;const f=k.split(/\s+/)[0];
-  return aventuriers.find(a=>ptNorm(a.nom).trim()===k)||aventuriers.find(a=>ptNorm(a.nom).indexOf(k)===0)||aventuriers.find(a=>ptNorm(a.nom).trim().split(/\s+/)[0]===f)||null;}
+  return aventuriers.find(a=>ptNorm(a.nom).trim()===k)||aventuriers.find(a=>ptNorm(a.nom).indexOf(k)===0)||aventuriers.find(a=>ptNorm(a.nom).trim().split(/\s+/)[0]===f)||aventuriers.find(a=>{const m=ptNorm(a.nom).match(/\(([^)]+)\)/);return !!(m&&m[1].trim()===k);})||null;}
 function bgParse(t){const out=[];String(t||"").split(/\n+/).forEach(raw=>{const l=raw.trim().replace(/^[-*•]\s+/,"");if(!l)return;const p=l.split("|").map(x=>x.trim());if(p.length<2||!p[0])return;
     let code="",txt;if(p.length>=3&&/^S\d{1,2}$/i.test(p[1])){code=p[1].toUpperCase();txt=p.slice(2).join(" | ");}else if(p.length>=3&&p[1]===""){txt=p.slice(2).join(" | ");}else txt=p.slice(1).join(" | ");
     const a=bgChar(p[0]);out.push({i:out.length,who:p[0],aid:a?a.id:null,nom:a?a.nom:p[0],code,txt});});return out;}
 // « Comment le trouver : … » dans le texte d'un élément est affiché à part (DD, coffre, personne à qui parler).
 function bgSplit(t){const m=String(t||"").split(/\*{0,2}\s*Comment le trouver\s*:\s*\*{0,2}/i);return {quoi:m[0].trim(),comment:m.slice(1).join(" ").trim()};}
+// Renommée : qui les PNJ reconnaissent dans la région de la quête (toujours à jour, calculé à partir de la renommée actuelle)
+const REN_GUIDE={2:"Les PNJ ne connaissent pas son nom : ils parlent de « la magicienne », du « gobelin à la clochette ». Quelques regards curieux.",3:"Son nom dit quelque chose : les PNJ réagissent quand on le prononce, mais personne ne reconnaît son visage.",4:"Reconnu dans la rue : les PNJ l'abordent par son nom.",5:"Tout le monde le connaît : on l'interpelle, on lui demande de l'aide, on veut lui serrer la main.",6:"Les puissants le remarquent et les bardes chantent ses exploits.",7:"Une légende vivante : foules, requêtes, jaloux."};
+function renSeen(a,bid){const c=renown(a,bid);return cN(c)>=2||cR(c)>=6;}
+function renBox(q){if(!q||q.libre)return "";const bid=q.bureau,b=office(bid),pres=bgPresent(q),L=aventuriers.filter(a=>!a.pnj&&pres[a.id]&&renSeen(a,bid));if(!L.length)return "";
+  return '<section class="renbox"><h3>👁️ Qui est reconnu à '+esc(b?b.nom:bid)+'</h3><ul>'+L.map(a=>{const c=renown(a,bid),r=repuList().find(x=>x.r===cR(c))||{};return '<li><strong>'+esc(a.nom)+'</strong> '+chip(c)+'<br><span class="desc">'+esc(REN_GUIDE[Math.min(7,cN(c))]||"Inconnu ici : personne ne sait qui il est.")+(cR(c)!==5&&r.effet?' '+esc(r.effet):'')+'</span></li>';}).join("")+'</ul><p class="desc">Les répliques prévues dans le scénario pour un personnage « au moins Connu » ne valent que s\'il l\'est ici.</p></section>';}
+function renTodo(it){bureaux.forEach(b=>{const nb=quetes.filter(q=>q.bureau===b.id&&q.statut==="ouverte"&&scenarios[q.id]).length;if(!nb)return;
+  const ch=aventuriers.filter(a=>!a.pnj&&a.proprietaire).filter(a=>{const c=renown(a,b.id),o=((dossiers[a.id]||{}).renVu||{})[b.id]||51;return c!==o&&(cN(c)>=3||cN(o)>=3||cR(c)>=6||cR(o)>=6);});if(!ch.length)return;
+  it.push({k:"evol",t:'<strong>'+esc(b.nom)+'</strong> : la renommée a changé, les PNJ de '+nb+' scénario'+(nb>1?'s':'')+' ouvert'+(nb>1?'s':'')+' doivent le savoir. '+ch.map(a=>esc(a.nom)+' '+chip(renown(a,b.id))).join(", ")+'<br><span class="desc">Dis à Claude : « mets à jour la renommée dans les scénarios ».</span>',act:'<button class="mini" data-a="ren-seen" data-id="'+esc(b.id)+'">Scénarios à jour</button>'});});}
 function bgOf(q){return q&&!q.libre?bgParse((scenarios[q.id]||{}).backgrounds):[];}
 function bgPresent(q){const ids={};ptSignups(q).forEach(x=>{if(x.aventurier)ids[x.aventurier]=1;});((ui.pt&&ui.pt.liste)||[]).forEach(c=>{if(c.kind==="pj"&&c.ref)ids[c.ref]=1;});return ids;}
 function bgSecret(e){if(!e.aid||!e.code)return null;const Q=qpOf(e.aid),x=Q.S.find(y=>y.code===e.code),c=x?qpChapOf(Q,e.code):null;return x?{txt:x.txt,found:Q.T[e.code]||null,locked:!!(c&&!c.open),chap:c?c.titre:""}:null;}
@@ -15110,6 +15121,7 @@ document.addEventListener("click",async e=>{
     else if(isAdmin){ui.dm=true;}
     else{dmLogin();return;}
   }
+  else if(a==="ren-seen"){const L=aventuriers.filter(x=>!x.pnj&&x.proprietaire);await run("Renommée",()=>Promise.all(L.map(x=>setDoc(doc(db,"dossiers",x.id),{renVu:{[id]:renown(x,id)}},{merge:true}))));return;}
   else if(a==="lvl-seen"){const lv=+b.getAttribute("data-v")||1;await run("Niveau",()=>setDoc(doc(db,"points",id),{niveauVu:lv},{merge:true}));return;}
   else if(a==="star-given"){await run("Récompense",()=>setDoc(doc(db,"points",id),{remises:(remisesMap[id]||0)+1},{merge:true}));return;}
   else if(a==="showpnj"){ui.showPnj=!ui.showPnj;store("rdv-showpnj",ui.showPnj);render();return;}
