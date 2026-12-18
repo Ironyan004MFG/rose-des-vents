@@ -7653,7 +7653,7 @@ function burSurround(x,g,s,c,OT,SA){const W=c.w,H=c.h,R=ecRng(ecSeed(c.seed+"|ab
     for(let j=0;j<n;j++){x.beginPath();x.ellipse((X+R()*1.6)*s,(Y+R()*1.6)*s,s*(0.15+R()*0.3),s*(0.12+R()*0.22),R()*3,0,6.283);x.fill();}}if(_tq)x.restore();
   // ombre portée du bureau (lumière en haut à gauche)
   {const L=spLayer(x);L.fillStyle="#000";for(let i=0;i<W*H;i++)if(OT[i]==null){const X=i%W,Y=(i/W)|0;L.fillRect((X+0.7)*s,(Y+0.9)*s,s+1,s+1);}x.save();x.globalAlpha=0.28;x.filter="blur("+Math.max(1,Math.round(s*0.25))+"px)";x.drawImage(L.canvas,0,0);x.restore();}
-  for(let i=0;i<W*H;i++)if(OT[i]==null)occ[i]=1;
+  for(let i=0;i<W*H;i++)if(OT[i]==null||(g.bid==="daggerford"&&OT[i]===" "))occ[i]=1;
   // arbres, buissons et fontaine du plan : aucune maison ni décor posé dessus
   {const PD=((EC_BURP[g.bid]||{}).deco||{})["0"]||[];PD.forEach(d=>{if(d[0]==="fence"&&d[4]==="v"){const fy=Math.floor(d[2]+(g.oy||0)),fx=Math.floor(d[1]+(g.ox||0));for(let yy=fy;yy<fy+(d[3]||8);yy++)if(fx>=0&&yy>=0&&fx<W&&yy<H)occ[yy*W+fx]=1;return;}if(d[0]==="fence"){const fy=Math.floor(d[2]+(g.oy||0)),fx=Math.floor(d[1]+(g.ox||0));for(let xx=fx;xx<fx+(d[3]||18);xx++)if(xx>=0&&fy>=0&&xx<W&&fy<H)occ[fy*W+xx]=1;return;}/* clôture : comme un mur */if(d[0]==="wagon"||d[0]==="horse"||d[0]==="trough"){const cx=d[1]+(g.ox||0),cy=d[2]+(g.oy||0),a=d[0]==="wagon"?[-2.3,-1.2,2.3,0.6]:d[0]==="horse"?[-1,-0.6,1.1,0.5]:[-0.4,-0.5,1.6,0.8];for(let yy=Math.floor(cy+a[1]);yy<=Math.floor(cy+a[3]);yy++)for(let xx=Math.floor(cx+a[0]);xx<=Math.floor(cx+a[2]);xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)occ[yy*W+xx]=1;return;}
     const rr=d[0]==="tree"?(d[4]?Math.ceil(d[4]):2):d[0]==="fountain"?2:d[0]==="bush"?1:0;if(!rr)return;const cx=d[1]+(g.ox||0),cy=d[2]+(g.oy||0)+(d[0]==="fountain"?0.6:0);for(let yy=Math.floor(cy-rr);yy<=Math.ceil(cy+rr);yy++)for(let xx=Math.floor(cx-rr);xx<=Math.ceil(cx+rr);xx++)if(xx>=0&&yy>=0&&xx<W&&yy<H)occ[yy*W+xx]=1;});}
@@ -7863,7 +7863,16 @@ function burFisher(x,f,s,TT,i){if(!FISH.complete||!FISH.naturalWidth)return;cons
     // on retire la ligne peinte dans le dessin (elle tombait sur le quai) : on ne garde que le personnage et la canne
     x.beginPath();x.rect(X-M.fx*k,Y-M.fy[v]*k,M.cw*k,M.ch*k);x.rect(X-M.fx*k,Y-M.fy[v]*k+105*k,(Math.max(TIP[0],8)+30)*k,M.ch*k);x.clip("evenodd");
     x.drawImage(FISH,fr*M.cw,v*M.ch,M.cw,M.ch,X-M.fx*k,Y-M.fy[v]*k,M.cw*k,M.ch*k);x.restore();});}
-function statBureau(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA=ecSaison(),R=ecRng(ecSeed(c.seed+"o"+g.e)),W=c.w,H=c.h,{ox,oy,pw,ph}=g;
+/* Étages : le décor extérieur est LE MÊME que celui du rez-de-chaussée (même rendu, mêmes maisons, arbres, routes) ;
+   seul l'intérieur du bâtiment (son emprise) est remplacé par l'étage affiché */
+function statBureau(x,g,s,c){if(!(TOP90&&g.e>0&&!ecLowMemSafe()))return statBureauRaw(x,g,s,c);
+  const c0=Object.assign({},c,{etage:0});let g0=null;try{g0=ecGenGeo(c0);}catch(e){}if(!g0)return statBureauRaw(x,g,s,c);
+  statBureauRaw(x,g0,s,c0);const cv=x.canvas,top0=cv._can,off=document.createElement("canvas");off.width=cv.width;off.height=cv.height;const o2=off.getContext("2d");o2.setTransform(x.getTransform());
+  statBureauRaw(o2,g,s,c);cv._can=top0;
+  const W=c.w,H=c.h,{ox,oy,pw,ph}=g,r0=g.r0||g0.rows,out=v=>v==null||BUR_OUT.indexOf(v)>=0;
+  x.save();x.beginPath();for(let py=0;py<ph;py++)for(let px=0;px<pw;px++){if(out((r0[py]||"")[px])&&out((g.rows[py]||"")[px]))continue;x.rect((px+ox)*s,(py+oy)*s,s,s);}x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(off,0,0);x.restore();
+  g._lay=g0._lay;g._layP=null;g.houses=g0.houses;g.hcache=g0.hcache;g.props=g0.props;}
+function statBureauRaw(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA=ecSaison(),R=ecRng(ecSeed(c.seed+"o"+g.e)),W=c.w,H=c.h,{ox,oy,pw,ph}=g;
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),tAt=(X,Y,rows)=>rows[cl(Y-oy,0,ph-1)][cl(X-ox,0,pw-1)];
   const grass={printemps:["#6aa53b","#6aa53b"],ete:["#6fa23a","#6fa23a"],automne:["#949446","#949446"],hiver:["#d3dadd","#bcc6ca"]}[SA];
   // Abords peints : pavés arrondis, gazon, terre battue, quais en planches, eau turquoise, roc
@@ -7895,7 +7904,8 @@ function statBureau(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA
       const D=new Uint8Array(W*H).fill(99);for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){let m=99;for(let yy=Math.max(0,Y-5);yy<=Math.min(H-1,Y+5);yy++)for(let xx=Math.max(0,X-5);xx<=Math.min(W-1,X+5);xx++)if(B[yy*W+xx])m=Math.min(m,Math.max(Math.abs(xx-X),Math.abs(yy-Y)));D[Y*W+X]=m;}
       return (X,Y,t)=>{const dd=D[Y*W+X];if(dd===0)return t;if(g.bid==="triboar"&&inP0(X,Y)&&t===":")return t;/* la cour des caravanes reste en terre battue */if(g.bid==="triboar"){// comme sur les cartes de Triboar : une Long Road en terre devant le comptoir, un chemin autour, des prés partout ailleurs
         if(t==="_")return "_";if(Y>bot&&Y-bot<=3)return ":";if(Y>bot+3)return ",";return dd<=1?":":",";}
-        if(DAG){/* Daggerford : du gazon jusqu'aux murs (comme vu de l'étage), seule la route devant reste en terre */if(t==="_")return "_";if(Y>bot)return Y-bot<=3?":":",";return ",";}if(Y>bot&&X>=bx0&&X<=bx1){const dy=Y-bot;return dy<=2?(t==="_"?"_":","):dy===3?";":dy===4?" ":",";}if(Y>bot+2&&dd>=1){const dy=Y-bot;if(dy===3)return ";";if(dy===4)return " ";if(dy>=5)return ",";}return dd===1?";":dd<=3?" ":",";};})():null;
+        if(DAG){if(g.bid==="daggerford"&&X>=ox+pw&&Y>=oy+4&&Y<=bot)return " ";/* cour pavée à l'est */
+          /* Daggerford : du gazon jusqu'aux murs (comme vu de l'étage), seule la route devant reste en terre */if(t==="_")return "_";if(Y>bot)return Y-bot<=3?":":",";return ",";}if(Y>bot&&X>=bx0&&X<=bx1){const dy=Y-bot;return dy<=2?(t==="_"?"_":","):dy===3?";":dy===4?" ":",";}if(Y>bot+2&&dd>=1){const dy=Y-bot;if(dy===3)return ";";if(dy===4)return " ";if(dy>=5)return ",";}return dd===1?";":dd<=3?" ":",";};})():null;
   for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){let t=tAt(X,Y,g.rows);if(!inP(X,Y)&&BUR_OUT.indexOf(t)<0)t=g.e<0?"%":" ";if(g.rockD&&g.e===0&&Y<(g.rockD[X]||0))t="%";/* paroi de la montagne (quartier nain) */if(SILV&&BUR_OUT.indexOf(t)>=0)t=SILV(X,Y,t);if(g.e>0&&BUR_OUT.indexOf(t)>=0){let t0=tAt(X,Y,g.r0);if(!inP(X,Y)&&BUR_OUT.indexOf(t0)<0)t0=" ";/* même décor qu'au rez-de-chaussée */if(SILV&&BUR_OUT.indexOf(t0)>=0)t0=SILV(X,Y,t0);
       if(BUR_OUT.indexOf(t0)<0){if(TOP90){(g._ann=g._ann||new Set()).add(Y*W+X);}else{x.fillStyle=(X+Y*2)%3?"#6a3a2a":"#5e3424";x.fillRect(X*s,Y*s,s+1,s+1);x.fillStyle="rgba(0,0,0,.25)";x.fillRect(X*s,Y*s+s*0.8,s,s*0.2);}}else{ground(X,Y,t0);OT[Y*W+X]=t0;x.fillStyle=TOP90?"rgba(10,10,20,.12)":"rgba(10,10,20,.45)";x.fillRect(X*s,Y*s,s+1,s+1);}}
     else if(BUR_OUT.indexOf(t)>=0){ground(X,Y,t);OT[Y*W+X]=t;}}
@@ -7965,6 +7975,10 @@ function statBureau(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA
   // Étage d'une maison : le voisinage reste le même qu'au rez-de-chaussée (mêmes maisons, mêmes passants)
   const MUP=g.e>0&&(/^[me]\|/.test(String(g.bid))||(TOP90&&c.type==="bureau")||String(g.bid).startsWith("p|"));/* vue de dessus : depuis l'étage d'un Bureau, on voit aussi la rue en bas */if(MUP){g.mup=1;for(let Y=0;Y<H;Y++)for(let X=0;X<W;X++){const t0=tAt(X,Y,g.r0),t1=tAt(X,Y,g.rows);OT[Y*W+X]=BUR_OUT.indexOf(t0)>=0&&(!t1||BUR_OUT.indexOf(t1)>=0)?t0:null;}}
   {/* restes (ossements, cadavres) posés au sol avant la végétation : jamais par-dessus un arbre ou un buisson */const PL=String(g.bid||"").startsWith("p|")?EC_BURP[g.bid]:null,PR=PL&&(PL.props||{})[String(g.e||0)];if(PR)PR.forEach(p=>{if(p.t==="restes"&&EC_SN[p.k])ecSin(x,p.k,p.x+ox,p.y+oy,s,p.sz||ecSinSize(p.k,0.5),p.a||0);});}
+  if(TOP90&&g.bid==="daggerford"&&g.e===0&&ecTx("batiments")){/* la cour : tables de pique-nique, banc contre le mur, tonneaux, caisses, jardinière */const cx0=ox+pw,cw=W-cx0,y0=oy+4;if(cw>=3){const m=cx0+cw/2;
+    ecSpr(x,"batiments",EC_BT,"table_pique",m,y0+2.2,s,2.2,Math.PI/2,true);ecSpr(x,"batiments",EC_BT,"table_pique",m,y0+6.4,s,2.2,Math.PI/2,true);
+    ecSpr(x,"batiments",EC_BT,"banc",cx0+0.4,y0+9.6,s,2.6,Math.PI/2,true);if(ecTx("meubles2")){ecSpr(x,"meubles2",EC_MB2,"jardiniere",m,y0+11.6,s,2.2,0,true);ecSpr(x,"meubles2",EC_MB2,"tabouret",m+1.2,y0+9.2,s,0.5,0.4);}
+    if(ecTx("ville")){ecSpr(x,"ville",EC_VL,"tonneaux_pile",W-0.9,y0+0.7,s,1.4,0.2,true);ecSpr(x,"ville",EC_VL,"caisses_cordees",W-0.8,y0+4.3,s,1.2,-0.15,true);}}}
   if(g.e===0||MUP)burSurround(x,g,s,c,OT,SA);
   if(g.e>0&&/^[me]\|/.test(String(g.bid)))maisonUpVeil(x,g,s,c);
   EC_FLOORTX=(EC_BUR[g.bid]||{}).floorTx||"";try{gFloor(x,g.G,s,g.floor);}finally{EC_FLOORTX="";}if(g.void)entrepotVoid(x,g,s,c);
