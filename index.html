@@ -3056,22 +3056,32 @@ async function reveal(kind,id){
   });
 }
 // Révéler d'un coup ce que les joueurs ont rencontré pendant la partie (PNJ, créatures, alliés) : même contenu que « Révéler aux joueurs », jamais les stats, les secrets ni les notes.
-function revealOps(bt,kind,id,qid,by){const x=kind==="pnj"?pnjs.find(y=>y.id===id):monstres.find(y=>y.id===id);if(!x)return false;
+function revealOps(bt,kind,id,qid,by){if(kind==="factions"){const f=factions.find(y=>y.id===id);if(!f||revealedEntry(id))return false;const cid="rev-"+id,ff={titre:String(f.nom||"").slice(0,100),categorie:"Factions",region:"cote",contenu:"## Régions d'influence\n*À découvrir…*\n\n## Membres connus\n*À découvrir…*\n\n## Ce qu'on en dit\n*À découvrir…*",image:f.image||"",quete:qid||""};
+    bt.set(doc(db,"compendium",cid),Object.assign({},ff,{publiee:true,masque:false,proposition:null,creePar:by,modifiePar:by,creeLe:serverTimestamp(),majLe:serverTimestamp()}));bt.set(doc(collection(db,"compendium",cid,"versions")),Object.assign({},ff,{par:by,approbateurs:{},parDM:true,date:serverTimestamp()}));return true;}
+  const x=kind==="pnj"?pnjs.find(y=>y.id===id):monstres.find(y=>y.id===id);if(!x)return false;
   const cid="rev-"+id,ex=revealedEntry(id),titre=String(x.nom||"").slice(0,100),region=x.region||"cote",image=x.image||"";
   if(ex){bt.set(doc(db,"compendium",cid),{titre,region,image,majLe:serverTimestamp()},{merge:true});return true;}
   const categorie=kind==="pnj"?"PNJ":"Créatures",contenu=kind==="pnj"?(x.lieu?"**Où le trouver :** "+x.lieu:""):(x.type?"*"+x.type+"*":"");
   const f={titre,categorie,region,contenu:String(contenu).slice(0,20000),image,quete:qid||""};
   bt.set(doc(db,"compendium",cid),Object.assign({},f,{publiee:true,masque:false,proposition:null,creePar:by,modifiePar:by,creeLe:serverTimestamp(),majLe:serverTimestamp()}));
   bt.set(doc(collection(db,"compendium",cid,"versions")),Object.assign({},f,{par:by,approbateurs:{},parDM:true,date:serverTimestamp()}));return true;}
+/* Fin de partie : on révèle tout seul ce qui a été pertinent pendant la partie (PNJ et créatures vus : combat, vaincus, enfuis, jetons visibles) et les factions de ces PNJ. Le prévu-non-joué reste caché. */
+async function autoRevealEnd(q){if(!q||q.libre||q.mini||!isAdmin)return;try{const sn=await getDoc(doc(db,"parties",q.id)),d=sn.exists()?sn.data():(ui.pt||{});
+  const sel=ptRevCands(q,d).filter(o=>o.vu&&!revealedEntry(o.id)).map(o=>[o.kind,o.id]);const fs=new Set();
+  ptRevCands(q,d).filter(o=>o.vu&&o.kind==="pnj").forEach(o=>{const p=pnjs.find(y=>y.id===o.id),fn=String((p&&p.faction)||"").trim().toLowerCase();if(!fn)return;const f=factions.find(y=>y.id===fn||String(y.nom||"").trim().toLowerCase()===fn);if(f&&!revealedEntry(f.id))fs.add(f.id);});
+  fs.forEach(id=>sel.push(["factions",id]));if(sel.length)await revealMany(sel,q.id);}catch(e){console.error("autoRevealEnd",e);}}
 async function revealMany(sel,qid){const by={uid:user.uid,nom:"Le DM"};
   await run(sel.length+" fiche"+(sel.length>1?"s":"")+" révélée"+(sel.length>1?"s":"")+" aux joueurs",async()=>{for(let i=0;i<sel.length;i+=8){const bt=writeBatch(db);let n=0;sel.slice(i,i+8).forEach(x=>{if(revealOps(bt,x[0],x[1],qid,by))n++;});if(n)await bt.commit();}});
   ui.revOff={};ui.revOn={};}
 // Candidats : ce qui a été vu pendant la partie (combat, vaincus, jetons visibles sur les cartes) est coché d'avance ; ce qui est seulement prévu au scénario ne l'est pas.
-function ptRevCands(q){const d=ui.pt||{},s=scenarios[q.id]||{},M={};
+function ptRevCands(q,dd){const d=dd||ui.pt||{},s=scenarios[q.id]||{},M={};
   const add=(kind,id,why,vu)=>{const x=(kind==="pnj"?pnjs:monstres).find(y=>y.id===id);if(!x)return;const k=kind+"|"+id,o=M[k]||(M[k]={kind,id,nom:x.nom||"?",image:x.image||"",why:[],vu:false});if(o.why.indexOf(why)<0)o.why.push(why);if(vu)o.vu=true;};
   (d.liste||[]).forEach(c=>{if(!c.ref)return;if(c.kind==="monstre")add("monstres",c.ref,c.camp==="allie"?"allié au combat":"au combat",true);else if(c.kind==="pnj")add(pnjs.some(p=>p.id===c.ref)?"pnj":"monstres",c.ref,"au combat",true);});
   [((d.stats||{}).vaincus)||{}].concat((d.combats||[]).map(x=>x.vaincus||{})).forEach(v=>Object.keys(v).forEach(n=>{const m=monstres.find(y=>y.nom===n);if(m)add("monstres",m.id,"vaincu",true);}));
   (((d.ecran||{}).cartes)||[]).forEach(c=>(c.tokens||[]).forEach(k=>{if(!k.vis)return;if(k.ref&&monstres.some(m=>m.id===k.ref))add("monstres",k.ref,"sur la carte",true);else if(k.k==="pnj"&&k.n){const p=pnjs.find(y=>y.nom===k.n);if(p)add("pnj",p.id,"sur la carte",true);}}));
+  {/* un PNJ joué sous un jeton de monstre (ex. Kessa sur un pion de capitaine bandit) : reconnu par son nom */const nm=x=>String(x||"").trim().toLowerCase(),seen=new Set();(d.liste||[]).forEach(c=>seen.add(nm(c.n)));Object.values(d.morts||{}).forEach(n=>seen.add(nm(n)));
+    [((d.stats||{}).vaincus)||{}].concat((d.combats||[]).map(x=>x.vaincus||{})).forEach(v=>Object.keys(v).forEach(n=>seen.add(nm(n))));(((d.ecran||{}).cartes)||[]).forEach(c=>(c.tokens||[]).forEach(k=>{if(k.vis)seen.add(nm(k.n));}));
+    pnjs.forEach(p=>{if(p.nom&&seen.has(nm(p.nom)))add("pnj",p.id,"pendant la partie",true);});}
   (s.pnj||[]).concat(pnjs.filter(p=>(p.quetes||[]).indexOf(q.id)>=0).map(p=>p.id)).forEach(id=>add("pnj",id,"prévu au scénario",false));
   (s.monstres||[]).forEach(id=>add("monstres",id,"prévu au scénario",false));
   ptEncounters(q).forEach(r=>(r.monstres||[]).forEach(m=>add("monstres",m.id,"rencontre prévue",false)));
@@ -3079,7 +3089,7 @@ function ptRevCands(q){const d=ui.pt||{},s=scenarios[q.id]||{},M={};
 function ptRevOn(o){const k=o.kind+"|"+o.id;return o.vu?!(ui.revOff||{})[k]:!!(ui.revOn||{})[k];}
 function ptRevPanel(q){if(q.libre||q.mini)return "";const L=ptRevCands(q),todo=L.filter(o=>!revealedEntry(o.id)),done=L.filter(o=>revealedEntry(o.id));
   const row=o=>'<li><label class="pickrow"><input type="checkbox" data-rev="'+esc(o.kind+"|"+o.id)+'" data-vu="'+(o.vu?1:0)+'"'+(ptRevOn(o)?' checked':'')+'>'+(o.image?'<img class="ptrevimg" src="'+esc(o.image)+'" alt="">':'<span class="ptrevimg" aria-hidden="true">'+esc(String(o.nom).charAt(0))+'</span>')+'<span><strong>'+esc(o.nom)+'</strong> <span class="desc">'+(o.kind==="pnj"?"PNJ":"Créature")+' · '+esc(o.why.join(", "))+'</span></span></label></li>';
-  let h='<section class="ptrev" aria-label="Révéler au compendium des joueurs"><h3>📖 Révéler aux joueurs ce qu\'ils ont rencontré</h3><p class="desc">Ajoute au compendium des joueurs les PNJ, les ennemis et les alliés de cette partie : seulement le nom, le portrait, l\'endroit où trouver le PNJ ou le type de la créature. Jamais les stats, les secrets ni tes notes. Ce qui a été vu pendant la partie (combat, vaincus, jetons visibles sur les cartes) est coché d\'avance ; ce qui était seulement prévu au scénario ne l\'est pas.</p>';
+  let h='<section class="ptrev" aria-label="Révéler au compendium des joueurs"><h3>📖 Révéler aux joueurs ce qu\'ils ont rencontré</h3><p class="desc">Ajoute au compendium des joueurs les PNJ, les ennemis et les alliés de cette partie : seulement le nom, le portrait, l\'endroit où trouver le PNJ ou le type de la créature. Jamais les stats, les secrets ni tes notes. Ce qui a été vu pendant la partie (combat, vaincus, enfuis, jetons visibles sur les cartes), et les factions de ces PNJ, est <strong>révélé automatiquement à la fin de la quête</strong>. Ici, tu peux en révéler plus tôt, ou ajouter ce qui était seulement prévu au scénario.</p>';
   h+=todo.length?'<ul class="ptrevlist">'+todo.map(row).join("")+'</ul><p><button class="btn gold" data-a="pt-rev-go">Révéler la sélection</button> <button class="linkbtn" data-a="pt-rev-all" data-v="1">tout cocher</button> · <button class="linkbtn" data-a="pt-rev-all" data-v="0">tout décocher</button></p>':'<p class="desc">Rien de nouveau à révéler.</p>';
   if(done.length)h+='<p class="desc">Déjà dans le compendium des joueurs : '+done.map(o=>'<a href="#compendium-'+esc(revealedEntry(o.id).id)+'">'+esc(o.nom)+'</a>').join(", ")+'.</p>';
   return h+'</section>';}
@@ -15831,6 +15841,7 @@ document.addEventListener("submit",async e=>{
       if(C.notesDM!=null&&C.notesDM!==ptNotesDM(q))bt.set(doc(db,"parties",q.id),{notesDM:C.notesDM},{merge:true});
       if(C.writer)bt.set(doc(db,"quetes",q.id),{redacteur:C.writer},{merge:true});
       setTimeout(()=>ptRestAll([...new Set(C.parts.map(x=>x.aventurier).filter(Boolean))]),0);
+      setTimeout(()=>autoRevealEnd(q),1500);
       if(C.resp)bt.set(doc(db,"quetes",q.id),{respButin:C.resp},{merge:true});
       if(C.paie>0&&!butins.some(x=>x.quete===q.id&&x.contrat))bt.set(doc(db,"butins",Date.now().toString(36)+"-contrat"),{nom:C.paie+" po (paiement du contrat)",valeur:C.paie,quete:q.id,rencontre:"Règlement de la quête",source:"Paiement du contrat",contrat:true,pour:"",pourNom:"",creeMs:Date.now(),creeLe:serverTimestamp()});
       const obm=objsOf(q).filter(o=>(C.obj||[]).indexOf(o.i)<0&&o.csq).map(o=>o.csq).concat(C.rapport.resultat==="reussite"?csqWin(q).map(c=>c.txt):[]);
