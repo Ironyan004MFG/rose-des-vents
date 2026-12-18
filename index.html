@@ -12829,7 +12829,7 @@ function sonHasId(id){return !!(SON_LIB||[]).find(x=>x.id===id);}
 function sonFirst(L){return L.find(sonHasId)||"";}
 function sonAuto(){const P=ui.pt,c=P&&ecCard(),E=P&&ecP();if(!c)return {m:"",t:{}};const cb=!!(P.combat&&P.combat.phase==="combat"),n=ptNorm((c.nom||"")+" "+(c.bureau||"")),ty=c.type==="chemin"?"route":c.type,nuit=/nuit|soir|crepus/.test(String((E&&E.lum)||"")),met=String((c.abri||ecIndoor(c.type))?"clair":((E&&E.meteo)||"clair")),t={};let m="";
   const has=re=>re.test(n);
-  if(ty==="taverne"||has(/taverne|auberge|chope|hareng|louche|mat brise|cabaret/)){m=sonFirst(nuit?["taverne-nuit","taverne"]:["taverne"]);t.foule=0.5;t.feu=0.4;}
+  if(ty==="taverne"||has(/taverne|auberge|chope|hareng|louche|mat brise|cabaret/)){m=sonFirst(nuit?["taverne-nuit","taverne"]:["taverne"]);t.foule=0.6;}
   else if(ty==="bureau"||has(/comptoir|guilde|siege/)){m=sonFirst(["comptoir","taverne"]);t.foule=0.3;}
   else if(ty==="foret"||has(/foret|bois|bosquet|clairiere/)){m=sonFirst(["foret"]);t[nuit?"foret-nuit":"foret-jour"]=0.6;}
   else if(ty==="marais"||has(/marais|etang|tourbiere/)){m=sonFirst(["marais","mystere"]);t.marais=0.6;}
