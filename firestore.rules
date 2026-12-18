@@ -385,6 +385,19 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn()
         && get(/databases/$(database)/documents/aventuriers/$(aid)).data.proprietaire == request.auth.uid);
     }
+    // Vitrine de dés : une photo (2D et 3D) de chaque set, prise à l'enregistrement dans l'atelier. Lisible par tous ;
+    // seuls le DM et le propriétaire du personnage l'écrivent ou l'effacent.
+    match /vitrine/{aid} {
+      allow read: if true;
+      allow create, update: if isAdmin() || (signedIn()
+        && request.resource.data.keys().hasOnly(['aid', 'cartes', 'ms'])
+        && request.resource.data.aid == aid
+        && request.resource.data.cartes is list && request.resource.data.cartes.size() <= 7
+        && request.resource.data.ms is number
+        && get(/databases/$(database)/documents/aventuriers/$(aid)).data.proprietaire == request.auth.uid);
+      allow delete: if isAdmin() || (signedIn()
+        && get(/databases/$(database)/documents/aventuriers/$(aid)).data.proprietaire == request.auth.uid);
+    }
     match /formesImg/{id} {
       allow read: if signedIn();
       allow create, update: if isAdmin() || (signedIn()
