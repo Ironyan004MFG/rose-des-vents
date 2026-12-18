@@ -1719,7 +1719,7 @@ function listen(){
     aventuriers=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr"));avMergeJ();loaded.a=true;render();
   },onErr);
   // Jetons des formes et des compagnons, rangés à part (jetons/<fiche>) : la fiche reste légère quand elle change (forme, XP…)
-  onSnap(collection(db,"atelier"),snap=>{ATELIER={};snap.docs.forEach(d=>{ATELIER[d.id]=d.data();});if(ui.atD&&!ui.atD._t){ui.atD=null;if(/^#des/.test(location.hash))render();}},e=>console.warn("atelier",e));
+  onSnap(collection(db,"atelier"),snap=>{ATELIER={};snap.docs.forEach(d=>{ATELIER[d.id]=d.data();});if(ui.atD&&!ui.atD._t){/* on garde le set ouvert */ui.atKeep={aid:ui.atD.aid,cur:ui.atD.cur};ui.atD=null;if(/^#des/.test(location.hash))render();}},e=>console.warn("atelier",e));
   onSnap(collection(db,"jetons"),snap=>{JETONS={};snap.docs.forEach(d=>{JETONS[d.id]=d.data();});avMergeJ();try{tokVer++;}catch(e){}render();},e=>console.warn("jetons",e));
   onSnap(doc(db,"config","calendrier"),snap=>{calDoc=snap.exists()?snap.data():null;render();},onErr);
   onSnap(doc(db,"config","version"),snap=>{const v=snap.exists()?String(snap.data().v||""):"";if(v&&v>APP_V)verBanner();},()=>{});
@@ -13594,7 +13594,7 @@ function atBuild(id,D){const sets=D.sets.slice(0,AT_MAX).map((x,i)=>{const S=atC
   return {aid:id,bg:L.bg,fg:L.fg,ol:L.ol,mat:L.mat,tex:L.tex==="img"?"none":L.tex,comp:L.comp,sym:L.sym,symImg:false,img:"",sets,mode:D.mode==="par"?"par":"tous",tous,par,majLe:Date.now()};}
 function atelierView(){atCss();const w=atTarget();if(w&&VT_PH)vtAutoShoot(w.id);else if(w&&!VT_PHP)vtPhotosLoad();
   if(!w)return '<section class="atelier" aria-label="Atelier de dés"><h3 class="fdh">🎨 Atelier de dés</h3><p class="desc">Connecte-toi avec ton compte joueur pour créer les dés de ton personnage.</p></section>';
-  if(!ui.atD||ui.atD.aid!==w.id)ui.atD=atDraft(ATELIER[w.id],w.id);
+  if(!ui.atD||ui.atD.aid!==w.id){ui.atD=atDraft(ATELIER[w.id],w.id);const K=ui.atKeep;ui.atKeep=null;if(K&&K.aid===w.id&&ui.atD.sets&&K.cur<ui.atD.sets.length)ui.atD.cur=K.cur;}
   const D=ui.atD,E=atE(),sel=(id,L,v,lab)=>'<select id="'+id+'"'+(lab?' aria-label="'+esc(lab)+'"':'')+'>'+L.map(x=>'<option value="'+x[0]+'"'+(String(x[0])===String(v)?' selected':'')+'>'+esc(x[1])+'</option>').join("")+'</select>',symk=E.symImg?"img":E.sym?"sym":"",SL=D.sets.map((x,i)=>[i,x.nom]);
   let h='<section class="atelier" aria-label="Atelier de dés"><h3 class="fdh">🎨 Atelier de dés '+(w.dm?'du DM':'de '+esc(w.nom))+'</h3><p class="desc">'+(w.dm?'Tes dés de DM : toute la table les voit quand tu lances (monstres, PNJ, jets libres), sur la carte et à la télé.':'Tes dés, comme tu les veux. Une fois enregistrés, toute la table les voit quand tu lances : sur la carte, à la télé, et ici.')+' Jusqu\'à '+AT_MAX+' sets, à rouler tous pareils ou à combiner, un set par dé.</p>';
   if(!ui.atView)ui.atView=ATELIER[w.id]?"actif":"set";const ACT=ui.atView==="actif";
