@@ -853,6 +853,7 @@ a.lchip:hover,a.lchip:focus-visible{background:#2a2219;color:var(--parch)}
 .bgcueb:hover,.bgcueb:focus-visible{background:#ecd58e;outline:none}.bgcueb.done{font-weight:400;color:var(--ink-soft);background:transparent;border-style:dashed}
 .bgloose{margin:0 0 12px}
 .feucjets{margin:6px 0;padding:6px 8px;border:1px dashed #b8955a;border-radius:8px;background:rgba(244,234,208,.5)}.feucjt{margin:0 0 4px;font-weight:700}.feucjr{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:3px 0}.feucjr>.desc{flex:0 0 100%;font-size:12px}.feucj{border:1px solid #b8955a;background:#f4ead0;border-radius:6px;padding:1px 6px;cursor:pointer;font-size:13px;line-height:20px;color:#3b2a14}.feucj:hover{background:#e8d29a}.feucja{display:inline-flex;align-items:center;gap:4px;margin-right:8px}.feucjr select{font-size:13px;max-width:13em}
+.ptson h4{margin:12px 0 4px}.ptsonv{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.ptsonv input[type=range]{vertical-align:middle;width:140px}.ptsong,.ptsonf{display:flex;flex-wrap:wrap;gap:6px}.ptsont{display:flex;flex-direction:column;gap:4px}.ptsontr{display:flex;align-items:center;gap:8px}.ptsontr input{width:120px}
 .renbox{border:1px solid var(--line,#c9b78f);border-left:4px solid #b08a3e;border-radius:8px;padding:.5em .8em;margin:.6em 0;background:rgba(176,138,62,.07)}.renbox h3{margin:.1em 0 .3em;font-size:1em}.renbox ul{margin:0;padding-left:1.1em}.renbox li{margin:.25em 0}
 .bgpanel{border:1px solid #9b7424;background:#f3e3b0;border-radius:8px;padding:10px 14px;margin:0 0 14px;color:var(--ink)}
 .bghead{display:flex;align-items:center;justify-content:space-between;gap:10px}.bghead h3{margin:0;font-family:var(--display);font-size:15px}
@@ -12675,7 +12676,7 @@ function ecTvFiche(){const f=document.getElementById("ec-fiche");if(!f)return;co
   if(on){f.innerHTML=mir?'<div class="fc fa">'+ecFicheHtml(vitrine)+'</div><div class="fc fb" aria-hidden="true">'+ecFicheHtml(vitrine)+'</div>':ecFicheHtml(vitrine);f.classList.toggle("mir",mir);f.classList.add("on");}
   else{f.classList.remove("on");setTimeout(()=>{if(!vitOn())f.innerHTML="";},400);}
   {const w=f.closest(".ectv");if(w)w.classList.toggle("fon",on);}}
-function ecTvUpdate(){if(ui.office!=="ecran")return;const app=document.getElementById("app");if(!document.getElementById("ec-tv"))app.innerHTML=ecTvShell();
+function ecTvUpdate(){if(ui.office!=="ecran")return;try{sonSync(ecDoc&&ecDoc.son);}catch(e){console.warn(e);}const app=document.getElementById("app");if(!document.getElementById("ec-tv"))app.innerHTML=ecTvShell();
   const m=document.getElementById("ec-msg"),st=ecDoc;
   if(!isAdmin&&!ui.teleKey){// un joueur qui ouvre le lien de la télé : on l'envoie vers la carte de sa quête en cours (table virtuelle)
     const mineQ=user&&!user.isAnonymous?quetes.filter(q=>q.statut==="encours"&&signupsFor(q.id).some(x=>x.uid===user.uid&&x.statut!=="refusee")):[];
@@ -12795,11 +12796,50 @@ function ecCam(E,c){const tv=(ecDoc&&ecDoc.tv)||{cols:40,rows:22},pj=(c.tokens||
 // Ordre de parole généré par la partie (panneau de gauche ouvert) : c'est lui que l'écran affiche
 function ptParActive(){const P=ui.pt,pr=P&&P.parole;return !!(ui.ptParOpen&&pr&&pr.ordre&&pr.ordre.length);}
 function ptParNames(){const pr=ui.pt.parole;return pr.ordre.map(id=>{const c=ptC(id);return {n:c?c.nom:"?",cur:pr.cur===id};});}
+/* ---------- Ambiance sonore : musique (une à la fois, en boucle), trames superposées, soundboard ; joué par l'écran télé ----------
+   Bibliothèque : audio/sons.json (id, nom, type musique|trame|effet|crescendo, f = fichier, vol). État publié avec l'écran : son = {m:{id}, t:{id:vol}, v, fx:{id,ms}, cr}. */
+let SON_LIB=null,SON_LIBP=null;
+function sonLib(){if(!SON_LIBP)SON_LIBP=fetch("audio/sons.json?v="+Math.floor(Date.now()/600000)).then(r=>r.ok?r.json():[]).then(L=>{SON_LIB=Array.isArray(L)?L:[];try{render();}catch(e){}return SON_LIB;}).catch(()=>{SON_LIB=[];return SON_LIB;});return SON_LIB||[];}
+const SON={ctx:null,master:null,bufP:{},m:null,t:{},cr:null,fxMs:0,duck:1,want:null};
+function sonCtx(){if(!SON.ctx){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;SON.ctx=new AC();SON.master=SON.ctx.createGain();SON.master.connect(SON.ctx.destination);}return SON.ctx;}
+function sonBuf(id){const e=(SON_LIB||[]).find(x=>x.id===id);if(!e)return Promise.resolve(null);if(!SON.bufP[id]){const c=sonCtx();SON.bufP[id]=fetch(e.f).then(r=>r.arrayBuffer()).then(b=>new Promise((ok,ko)=>c.decodeAudioData(b,ok,ko))).catch(err=>{console.warn("Son introuvable",id,err);delete SON.bufP[id];return null;});}return SON.bufP[id];}
+function sonVolOf(id){const e=(SON_LIB||[]).find(x=>x.id===id);return e&&e.vol!=null?+e.vol:1;}
+function sonStart(id,vol,fade,loop){const c=sonCtx();if(!c)return null;const n={id,g:c.createGain(),src:null,dead:false,vol};n.g.gain.value=0;n.g.connect(SON.master);
+  sonBuf(id).then(b=>{if(!b||n.dead)return;const s0=c.createBufferSource();s0.buffer=b;s0.loop=!!loop;s0.connect(n.g);s0.start();n.src=s0;const t=c.currentTime;n.g.gain.cancelScheduledValues(t);n.g.gain.setValueAtTime(0,t);n.g.gain.linearRampToValueAtTime(n.vol,t+(fade||0.05));});return n;}
+function sonVol(n,vol,fade){if(!n||!SON.ctx)return;n.vol=vol;const t=SON.ctx.currentTime;n.g.gain.cancelScheduledValues(t);n.g.gain.setValueAtTime(n.g.gain.value,t);n.g.gain.linearRampToValueAtTime(vol,t+(fade||0.3));}
+function sonStop(n,fade){if(!n||n.dead)return;n.dead=true;if(!SON.ctx)return;const t=SON.ctx.currentTime,f=fade||0.3;n.g.gain.cancelScheduledValues(t);n.g.gain.setValueAtTime(n.g.gain.value,t);n.g.gain.linearRampToValueAtTime(0,t+f);setTimeout(()=>{try{n.src&&n.src.stop();}catch(e){}try{n.g.disconnect();}catch(e){}},f*1000+100);}
+// Applique l'état voulu (idempotent : appelé à chaque mise à jour de l'écran)
+function sonSync(S){S=S||{};SON.want=S;if(!SON_LIB){sonLib();if(SON_LIBP)SON_LIBP.then(()=>sonSync(SON.want));return;}const c=sonCtx();if(!c)return;
+  const v=S.v==null?0.8:Math.max(0,Math.min(1,+S.v));if(Math.abs(SON.master.gain.value-v)>0.01)SON.master.gain.setTargetAtTime(v,c.currentTime,0.1);
+  const crId=S.cr?((SON_LIB.find(x=>x.type==="crescendo")||{}).id||""):"";
+  if(crId&&(!SON.cr||SON.cr.id!==crId)){sonStop(SON.cr,0.5);SON.cr=sonStart(crId,sonVolOf(crId),1.2,true);}else if(!crId&&SON.cr){sonStop(SON.cr,2);SON.cr=null;}
+  const duck=SON.cr?0.25:1,mid=S.m&&S.m.id||"";
+  if(mid!==(SON.m&&SON.m.id||"")){sonStop(SON.m,2.5);SON.m=mid?sonStart(mid,sonVolOf(mid)*duck,2.5,true):null;}else if(SON.m&&duck!==SON.duck)sonVol(SON.m,sonVolOf(mid)*duck,1.2);SON.duck=duck;
+  const T=S.t||{};Object.keys(SON.t).forEach(id=>{if(T[id]==null){sonStop(SON.t[id],2);delete SON.t[id];}});
+  Object.keys(T).forEach(id=>{const vv=Math.max(0,Math.min(1,+T[id]))*sonVolOf(id);if(!SON.t[id])SON.t[id]=sonStart(id,vv,2,true);else if(Math.abs(SON.t[id].vol-vv)>0.01)sonVol(SON.t[id],vv,0.4);});
+  if(S.fx&&+S.fx.ms>SON.fxMs){SON.fxMs=+S.fx.ms;if(Date.now()-SON.fxMs<8000){const n=sonStart(S.fx.id,sonVolOf(S.fx.id),0.02,false);if(n)setTimeout(()=>sonStop(n,0.5),60000);}}
+  sonUnlockUi();}
+function sonHas(S){return !!(S&&((S.m&&S.m.id)||Object.keys(S.t||{}).length||S.cr));}
+// Le navigateur bloque le son tant qu'on n'a pas cliqué sur la page : un bouton l'active
+function sonUnlockUi(){const need=SON.ctx&&SON.ctx.state!=="running"&&sonHas(SON.want);let b=document.getElementById("son-unlock");if(!need){if(b)b.remove();return;}if(!b){b=document.createElement("button");b.id="son-unlock";b.type="button";b.textContent="🔊 Activer le son";b.style.cssText="position:fixed;top:12px;right:12px;z-index:90;padding:10px 16px;font-size:18px;border-radius:12px;border:2px solid #d8b45e;background:rgba(20,16,10,.92);color:#ffe9a8;cursor:pointer";b.onclick=()=>{SON.ctx.resume().then(()=>{sonUnlockUi();sonSync(SON.want);});};document.body.appendChild(b);}}
+// Côté DM : l'état du son vit dans la partie et part avec l'écran
+function sonSt(){const P=ui.pt;if(!P)return {};if(!P.son)P.son={v:0.8,t:{},crAuto:true};return P.son;}
+function sonPub(){const P=ui.pt,S=sonSt(),cr=S.crAuto!==false&&!!(P&&P.combat&&P.combat.phase==="combat"&&(P.liste||[]).some(x=>ptCrescOn(x)&&x.pv>0));return {m:S.m||null,t:S.t||{},v:S.v==null?0.8:S.v,fx:S.fx||null,cr};}
+function sonDm(slow){ecPush(!slow,true);if(ui.sonIci)sonSync(sonPub());else if(SON.ctx)sonSync({});}
+function ptSonPanel(){const L=sonLib(),S=sonSt(),P=ui.pt,M=L.filter(x=>x.type==="musique"),T=L.filter(x=>x.type==="trame"),F=L.filter(x=>x.type==="effet"),C=L.find(x=>x.type==="crescendo"),pub=sonPub();
+  if(!SON_LIB)return '<p class="desc">Chargement des sons…</p>';
+  let h='<div class="ptson"><div class="ptsonv"><label>🔊 Volume général <input type="range" min="0" max="1" step="0.05" value="'+(S.v==null?0.8:S.v)+'" data-a="son-v" aria-label="Volume général"></label><label class="ptchk"><input type="checkbox" data-a="son-ici"'+(ui.sonIci?' checked':'')+'><span>Écouter aussi sur cet ordinateur</span></label></div>';
+  h+='<p class="desc">Le son joue sur l\'écran des joueurs (télé). La première fois, clique sur « 🔊 Activer le son » sur cet écran.</p>';
+  h+='<h4>🎵 Musique</h4>'+(M.length?'<div class="ptsong">'+M.map(x=>'<button class="btn sm'+(S.m&&S.m.id===x.id?' on':'')+'" data-a="son-m" data-v="'+esc(x.id)+'">'+(S.m&&S.m.id===x.id?'▶ ':'')+esc(x.nom)+'</button>').join("")+(S.m?'<button class="btn ghost sm" data-a="son-m" data-v="">⏹ Arrêter</button>':'')+'</div>':'<p class="desc">Aucune musique pour l\'instant.</p>');
+  h+='<h4>🌧 Trames</h4>'+(T.length?'<div class="ptsont">'+T.map(x=>{const on=(S.t||{})[x.id]!=null;return '<div class="ptsontr"><button class="btn sm'+(on?' on':'')+'" data-a="son-t" data-v="'+esc(x.id)+'">'+esc(x.nom)+'</button>'+(on?'<input type="range" min="0" max="1" step="0.05" value="'+S.t[x.id]+'" data-a="son-tv" data-v="'+esc(x.id)+'" aria-label="Volume de '+esc(x.nom)+'">':'')+'</div>';}).join("")+'</div>':'<p class="desc">Aucune trame pour l\'instant (pluie, vent, foule…).</p>');
+  h+='<h4>💥 Soundboard</h4>'+(F.length?'<div class="ptsonf">'+F.map(x=>'<button class="btn sm" data-a="son-fx" data-v="'+esc(x.id)+'">'+esc(x.nom)+'</button>').join("")+'</div>':'<p class="desc">Aucun effet pour l\'instant.</p>');
+  h+='<h4>🎻 Crescendo d\'Aurora</h4><label class="ptchk"><input type="checkbox" data-a="son-cr"'+(S.crAuto!==false?' checked':'')+'><span>Lancer le solo de violon quand le Crescendo est actif en combat</span></label><p class="desc">'+(C?(pub.cr?'🎻 Le solo joue en ce moment, par-dessus la musique.':'Prêt : « '+esc(C.nom)+' ».'):'Le solo n\'est pas encore dans la bibliothèque.')+'</p>';
+  return h+'</div>';}
 function ecState(){const E=ecP(),c=ecCard(),q=ui.pt;if(!c)return null;
   let ordre=null;if(E.ordre&&E.ordre.mode==="combat"&&q.combat&&q.combat.phase==="combat"){ordre={titre:"Ordre de combat · round "+(q.round||1),liste:ptOrder().filter(x=>!(x.kind!=="pj"&&x.pv<=0)&&!x.cache).map(x=>({n:x.nom,k:x.kind==="pj"?"pj":"en",cur:x.cid===q.cur}))};}
   else if(E.ordre&&E.ordre.mode==="parole"&&ptParActive()){ordre={titre:"Ordre de parole",liste:ptParNames().map(o=>({n:o.n,k:"pj",cur:o.cur}))};}
   else if(E.ordre&&E.ordre.mode==="parole"){const L=String(E.ordre.parole||"").split("\n").map(x=>x.trim()).filter(Boolean),i=(E.ordre.idx||0)%Math.max(1,L.length);ordre={titre:"Ordre de parole",liste:L.map((n,j)=>({n,k:"pj",cur:j===i}))};}
-  return {vie:Date.now(),qid:q.id,jk:(monde&&monde.teleKey)||"",carte:{id:c.id,nom:c.nom,type:c.type,seed:c.seed,w:c.w,h:c.h,url:c.url||"",gone:c.gone||[],back:c.back||{},vie:c.vie||"",bureau:c.bureau||"",etage:+c.etage||0,niv:c.niv||null,ouv:c.ouv||[],don:c.don||null,env:c.env||null,opt:c.opt||"",plan:c.plan||null,over:c.over||null,kraken:!!c.kraken,off:c.off||[],vm:c.vm||""},cb:!!(q.combat&&q.combat.phase==="combat"),cam:ecCam(E,c),tokens:c.tokens||[],fog:{on:E.fog!==false,vu:c.vu||""},lum:E.lum||"jour",meteo:(c.abri||ecIndoor(c.type))?"clair":(E.meteo||"clair"),date:calLabel(calNow()),jour:E.jour||1,grid:ecGridOn(E),info:E.info||"",ordre,figs:tbFigList(tbQuest(),c),dessins:desList(tbDesDM,c.id),dessinsDM:c.des||[],trait:ui.ecTrait||null,calib:(ecDoc&&ecDoc.calib)||{},rolls:(ui.diceRolls||[]).slice(-6),diceClr:ui.diceClr||0,ms:Date.now()};}
+  return {vie:Date.now(),qid:q.id,jk:(monde&&monde.teleKey)||"",carte:{id:c.id,nom:c.nom,type:c.type,seed:c.seed,w:c.w,h:c.h,url:c.url||"",gone:c.gone||[],back:c.back||{},vie:c.vie||"",bureau:c.bureau||"",etage:+c.etage||0,niv:c.niv||null,ouv:c.ouv||[],don:c.don||null,env:c.env||null,opt:c.opt||"",plan:c.plan||null,over:c.over||null,kraken:!!c.kraken,off:c.off||[],vm:c.vm||""},cb:!!(q.combat&&q.combat.phase==="combat"),cam:ecCam(E,c),tokens:c.tokens||[],fog:{on:E.fog!==false,vu:c.vu||""},lum:E.lum||"jour",meteo:(c.abri||ecIndoor(c.type))?"clair":(E.meteo||"clair"),date:calLabel(calNow()),jour:E.jour||1,grid:ecGridOn(E),info:E.info||"",ordre,figs:tbFigList(tbQuest(),c),dessins:desList(tbDesDM,c.id),dessinsDM:c.des||[],trait:ui.ecTrait||null,calib:(ecDoc&&ecDoc.calib)||{},rolls:(ui.diceRolls||[]).slice(-6),diceClr:ui.diceClr||0,son:sonPub(),ms:Date.now()};}
 /* ---------- Table virtuelle : l'écran de table, ouvert à distance par les inscrits d'une quête en cours ----------
    Comme à la table : chaque joueur à distance pose UNE figurine virtuelle (pion plein, à l'image de son personnage) et la déplace.
    Elle ne donne aucune vision : c'est le DM qui ajuste l'anneau du personnage dessous, comme sous une figurine posée sur l'écran.
@@ -14049,7 +14089,7 @@ function ptSide(q){
   const sep=!q.libre&&ptSepOn(q.id),INFO=["objectifs","secrets","scenario","compendium","tests","regles"],tab1=(ui.ptTab==="secrets"&&!bgAvail(q))?"scenario":(ui.ptTab||"scenario"),
     tab0=ui.ptInfoOnly?(INFO.indexOf(tab1)>=0?tab1:"scenario"):(sep&&INFO.indexOf(tab1)>=0?"ecran":tab1),tab=tab0,s=scenarios[q.id]||{};
   const ob=objsOf(q),od=(ui.pt.objectifs||[]).filter(i=>i<ob.length).length;
-  const tabs=(ob.length?[["objectifs",'Objectifs <span class="otc'+(od>=ob.length?' ok':'')+'">'+od+'/'+ob.length+'</span>']]:[]).concat(bgAvail(q)?[["secrets",(()=>{const c=bgCount(q);return 'Secrets <span class="otc'+(c.n&&c.f>=c.n?' ok':'')+'">'+c.f+'/'+c.n+'</span>';})()]]:[]).concat([["scenario","Scénario"],["compendium","Compendium"],["butin","Butin"],["boutiques","Boutiques"],["ecran","Écran"],["tests","Tests & DD"],["regles","Règles"],["des","Dés"],["journal","Journal"],["bilan","Bilan"]]);
+  const tabs=(ob.length?[["objectifs",'Objectifs <span class="otc'+(od>=ob.length?' ok':'')+'">'+od+'/'+ob.length+'</span>']]:[]).concat(bgAvail(q)?[["secrets",(()=>{const c=bgCount(q);return 'Secrets <span class="otc'+(c.n&&c.f>=c.n?' ok':'')+'">'+c.f+'/'+c.n+'</span>';})()]]:[]).concat([["scenario","Scénario"],["compendium","Compendium"],["butin","Butin"],["boutiques","Boutiques"],["ecran","Écran"],["son","🎵 Ambiance"],["tests","Tests & DD"],["regles","Règles"],["des","Dés"],["journal","Journal"],["bilan","Bilan"]]);
   // écrans séparés : les infos d'un côté, la carte et ce qui envoie des changements de l'autre
   const tabsF=ui.ptInfoOnly?tabs.filter(t=>INFO.indexOf(t[0])>=0):sep?tabs.filter(t=>INFO.indexOf(t[0])<0):tabs;
   let h='<div class="pttabs" role="tablist">'+tabsF.map(t=>'<button role="tab" aria-selected="'+(tab===t[0])+'" class="'+(tab===t[0]?'on':'')+(t[0]==="objectifs"&&od>=ob.length?' allok':'')+'" data-a="pt-tab" data-v="'+t[0]+'">'+t[1]+'</button>').join("")+(ui.ptInfoOnly?'':'<button class="ptsepbtn ptdockbtn'+(ptDockOn(q)?' on':'')+'" data-a="pt-dock" aria-pressed="'+ptDockOn(q)+'" title="'+(ptDockOn(q)?'La carte revient dans l\'onglet Écran':'La carte passe dans une colonne à droite, toujours visible sur toute la hauteur')+'">🗺 '+(ptDockOn(q)?'Carte dans l\'onglet':'Carte à droite')+'</button>')+(q.libre?'':'<button class="ptsepbtn'+(sep?' on':'')+'" data-a="'+(sep?'pt-sep-off':'pt-sep-on')+'" title="'+(sep?'Le scénario, le compendium et les autres infos reviennent dans cette page':'Le scénario, le compendium, les secrets et les objectifs partent dans une nouvelle fenêtre (pour ton 2e écran) ; ici restent la carte et la bataille')+'">⧉ '+(sep?'Rapatrier les infos':'Infos dans une fenêtre')+'</button>')+(ui.ptInfoOnly?'':'<button class="ptsepbtn" data-a="chrome-restart" title="Chrome lent, saccadé, dés en 2D ? Copie chrome://restart : colle-le dans la barre d\'adresse pour redémarrer Chrome (tes onglets reviennent, l\'écran des joueurs reste affiché)">🔄 Redémarrer Chrome</button>')+'</div><div class="ptpanel">';
@@ -14074,6 +14114,7 @@ function ptSide(q){
   }else if(tab==="regles"){
     h+='<h3>États</h3><dl class="ptdl">'+PT_CONDS.map(k=>'<div id="cond-'+k[0]+'"'+(ui.ptInfo===k[0]?' class="hl"':'')+'><dt>'+esc(k[1])+' <span>('+esc(k[2])+')</span></dt><dd>'+esc(k[3])+'</dd></div>').join("")+'</dl>';
     h+=PT_RULES.map(r=>'<h3>'+esc(r[0])+'</h3><div class="wikibody">'+md(r[1])+'</div>').join("");
+  }else if(tab==="son"){h+=ptSonPanel();
   }else if(tab==="des"){
     h+='<div class="ptdice">'+[4,6,8,10,12,20,100].map(f=>'<button data-a="pt-roll" data-v="1d'+f+'">d'+f+'</button>').join("")+'</div>';
     h+='<div class="ptadv"><button class="'+(ui.ptAdv==="adv"?'on':'')+'" data-a="pt-adv" data-v="adv">Avantage</button><button class="'+(!ui.ptAdv?'on':'')+'" data-a="pt-adv" data-v="">Normal</button><button class="'+(ui.ptAdv==="dis"?'on':'')+'" data-a="pt-adv" data-v="dis">Désavantage</button></div>';
@@ -14911,6 +14952,12 @@ async function partyAction(a,id,b,e){
   else if(a==="pt-sbclose"){if(e.target!==b)return;ui.ptSb=null;ch=false;}
   else if(a==="pt-aok"){ui.ptAlert=null;ch=false;}
   else if(a==="pt-dhide"){ui.ptDHide=!ui.ptDHide;}
+  else if(a==="son-m"){const S=sonSt();S.m=v?{id:v}:null;sonDm();}
+  else if(a==="son-t"){const S=sonSt();S.t=S.t||{};if(S.t[v]!=null)delete S.t[v];else S.t[v]=0.7;sonDm();}
+  else if(a==="son-fx"){const S=sonSt();S.fx={id:v,ms:Date.now()};sonDm();ch=false;}
+  else if(a==="son-cr"){const S=sonSt();S.crAuto=S.crAuto===false;sonDm();}
+  else if(a==="son-ici"){ui.sonIci=!ui.sonIci;if(ui.sonIci){const c=sonCtx();if(c)c.resume();}sonDm();}
+  else if(a==="son-v"||a==="son-tv"){ch=false;}
   else if(a==="pt-roll"){const r=ptRollShow(v);if(r){(ui.ptDice=ui.ptDice||[]).unshift(r);ui.ptDice=ui.ptDice.slice(0,12);}ch=false;}
   else if(a==="pt-adv"){ui.ptAdv=v||null;ch=false;}
   else if(a==="pt-clean"){P.liste=P.liste.filter(x=>x.kind==="pj"||x.pv>0);}
@@ -15181,7 +15228,7 @@ document.addEventListener("click",async e=>{
   if(a==="vit-show"){const k=b.getAttribute("data-k"),x=(k==="mini"?miniDocs:k==="compendium"?compAll:k==="wiki"?(wikiPages||[]):k==="objets"?objets:k==="monstres"?monstres:k==="pnj"?pnjs:k==="factions"?factions:aventuriers).find(y=>y.id===id);if(!x)return;const tx=k==="objets"?x.texte:(k==="compendium"||k==="wiki")?mdPlain(x.contenu):k==="factions"?mdPlain(x.presentation):"";if(!x||!(x.image||tx))return;
     b.disabled=true;const hd=x.image&&k!=="mini"&&k!=="wiki"?await hdGet(k,id):"";await vitShow(b.getAttribute("data-n")||x.nom||x.titre,hd||x.image||"",tx);b.disabled=false;return;}
   if(a==="pt-cat"){ui.ptCat=id||"";render();return;}
-  if(a.indexOf("pt-")===0){await partyAction(a,id,b,e);return;}
+  if(a.indexOf("pt-")===0||a.indexOf("son-")===0){await partyAction(a,id,b,e);return;}
   if(a==="cart-buy"){cartBuy();return;}
   if(a.indexOf("cart-")===0){ui.cartMsg="";cartAct(a,id);render();return;}
   if(a.indexOf("gs-")===0){if(a==="gs-sec"){ui.gsSec=b.getAttribute("data-v");ui.gsConfirm=null;ui.gsMsg="";}else await gsAction(a,id);render();return;}
@@ -15526,7 +15573,7 @@ document.addEventListener("change",e=>{
   }
 });
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("fsnote")&&!CSS.supports("field-sizing","content")){t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,480)+"px";}});
-document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("data-sc")==="n"){const c=(ui.sheetComp||[])[+e.target.getAttribute("data-i")];if(c)c.n=e.target.value;return;}if(e.target.closest&&e.target.closest("#feuform")&&e.target.type!=="checkbox"&&e.target.tagName!=="SELECT"&&!e.target.getAttribute("data-rr")){feuRead();feuCalcUpd();feuSaveSoon();return;}if(e.target.id==="pt-find"){ui.ptFind=e.target.value;render();return;}if(e.target.id==="lg-find"&&ui.lootGen){ui.lootGen.find=e.target.value;render();return;}if(e.target.id==="ec-find"){ui.ecFind=e.target.value;render();return;}if(e.target.id==="pt-objq"){ui.ptObjQ=e.target.value;render();return;}if(e.target.id==="pt-cq"){ui.ptCq=e.target.value;render();return;}if(e.target.id==="man-q"){ui.manQ=e.target.value;const pos=e.target.selectionStart;render();const el=document.getElementById("man-q");if(el){el.focus();try{el.setSelectionRange(pos,pos);}catch(x){}}return;}
+document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("data-sc")==="n"){const c=(ui.sheetComp||[])[+e.target.getAttribute("data-i")];if(c)c.n=e.target.value;return;}if(e.target.closest&&e.target.closest("#feuform")&&e.target.type!=="checkbox"&&e.target.tagName!=="SELECT"&&!e.target.getAttribute("data-rr")){feuRead();feuCalcUpd();feuSaveSoon();return;}{const sa=e.target.getAttribute&&e.target.getAttribute("data-a");if(sa==="son-v"||sa==="son-tv"){const S=sonSt();if(sa==="son-v")S.v=+e.target.value;else{S.t=S.t||{};S.t[e.target.getAttribute("data-v")]=+e.target.value;}sonDm(true);return;}}if(e.target.id==="pt-find"){ui.ptFind=e.target.value;render();return;}if(e.target.id==="lg-find"&&ui.lootGen){ui.lootGen.find=e.target.value;render();return;}if(e.target.id==="ec-find"){ui.ecFind=e.target.value;render();return;}if(e.target.id==="pt-objq"){ui.ptObjQ=e.target.value;render();return;}if(e.target.id==="pt-cq"){ui.ptCq=e.target.value;render();return;}if(e.target.id==="man-q"){ui.manQ=e.target.value;const pos=e.target.selectionStart;render();const el=document.getElementById("man-q");if(el){el.focus();try{el.setSelectionRange(pos,pos);}catch(x){}}return;}
   if(e.target.id==="pa-aguerri"){ui.party.aguerri=e.target.checked;try{localStorage.setItem("rdv-aguerri",e.target.checked?"1":"");}catch(x){}render();return;}
   if(e.target.id==="pa-nb"||e.target.id==="pa-niv"){ui.party[e.target.id==="pa-nb"?"nb":"niv"]=e.target.value;if(e.target.value){const id=e.target.id;render();const el=document.getElementById(id);if(el){el.focus();}}return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-ml")!=null){syncML();return;}
