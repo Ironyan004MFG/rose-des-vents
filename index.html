@@ -13520,7 +13520,7 @@ function atTry(){const D=ui.atD;if(!D)return null;return ui.atView==="actif"?{se
 // Photos de la vitrine : prises une fois, à l'enregistrement (2D et 3D), rangées à part pour ne pas alourdir les dés chargés par toute la table
 let VT_PH=null,VT_PHP=null;
 function vtPhotosLoad(){if(VT_PHP)return VT_PHP;VT_PHP=getDocs(collection(db,"vitrine")).then(sn=>{VT_PH={};sn.docs.forEach(d=>{VT_PH[d.id]=d.data();});if(document.querySelector(".vitrine"))render();}).catch(e=>{console.warn("vitrine",e);VT_PH={};});return VT_PHP;}
-function vtCardsOf(id,raw){const N=atN(raw);if(!N)return [];const out=N.sets.map((S,i)=>({k:id+"·"+i,i,nom:S.nom||"",St:{sets:[Object.assign({},S)],mode:"tous",tous:0,par:{}}}));if(N.mode==="par"&&N.sets.length>1)out.push({k:id+"·par",i:"par",nom:"Combinaison",St:{sets:N.sets.map(x=>Object.assign({},x)),mode:"par",tous:0,par:Object.assign({},N.par)}});return out;}
+function vtCardsOf(id,raw){const N=atN(raw);if(!N)return [];const out=N.sets.map((S,i)=>({k:id+"·"+i,i,nom:S.nom||"",St:{sets:[Object.assign({},S)],mode:"tous",tous:0,par:{}}}));/* la vitrine ne montre que les sets complets (pas la combinaison « par dé », composée dans l'atelier) */return out;}
 async function vtShot(St,mode){const cvs=AT_SHAPES.map((x,i)=>{const c=document.createElement("canvas");c.width=c.height=mode==="3d"?240:200;c.setAttribute("data-i",i);return c;});
   if(mode==="3d")await at3dCells(false,St,cvs);else await atDraw2d(cvs,atN(St));
   const o=document.createElement("canvas"),C=150;o.width=C*4;o.height=C*2;const x=o.getContext("2d");cvs.forEach((c,i)=>x.drawImage(c,(i%4)*C,Math.floor(i/4)*C,C,C));
@@ -13530,13 +13530,14 @@ async function vtShoot(id,raw){const L=vtCardsOf(id,raw),cartes=[];for(const c o
 function vtPhotoOf(c){const id=c.k.split("·")[0],P=VT_PH&&VT_PH[id];if(!P)return null;return (P.cartes||[]).find(x=>x.i===String(c.i))||null;}
 function vtSeed(){if(!ui.vtSeed)ui.vtSeed=Math.floor(Math.random()*1e9);return ui.vtSeed;}
 function vtCards(){const out=[],def=JSON.stringify(atDef()),sig=S=>JSON.stringify(Object.assign({},atDef(),{bg:S.bg,fg:S.fg,ol:S.ol,mat:S.mat,tex:S.tex,img:S.img,comp:S.comp,sym:S.sym,symImg:S.symImg}));
-  Object.keys(ATELIER).forEach(id=>{vtCardsOf(id,ATELIER[id]).forEach(c=>{if(c.i!=="par"&&sig(c.St.sets[0])===def)return;if(!vtPhotoOf(c))return;out.push(c);});});
+  Object.keys(ATELIER).forEach(id=>{vtCardsOf(id,ATELIER[id]).forEach(c=>{if(c.i==="par"||sig(c.St.sets[0])===def)return;if(!vtPhotoOf(c))return;out.push(c);});});
   // ordre mélangé (le même pendant la visite) : les sets d'un même joueur ne se suivent pas
   const sd=vtSeed(),h=t=>{let x=sd;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))>>>0;return x;};return out.sort((a,b)=>h(a.k)-h(b.k));}
 function vtPM(){return ui.vtPM||"2d";}
 // à qui on peut ajouter un set : ses personnages (et les dés du DM pour le DM)
 function vtTargets(){if(!user||user.isAnonymous)return [];const L=myChars().map(a=>({id:a.id,nom:a.nom}));if(isAdmin)L.push({id:"dm",nom:"Mes dés de DM"});return L;}
 function vtSaveBox(c,T){if(c.i==="par"||!T.length)return "";const R=ui.vtRepl;
+  {/* déjà dans les dés de ce personnage : pas de bouton */const N=atN(ATELIER[ui.vtFor]),S=c.St&&c.St.sets[0];if(N&&S&&N.sets.some(x=>atSigP(x)===atSigP(S)))return '<p class="desc vthave">✓ Déjà dans tes dés</p>';}
   if(R&&R.k===c.k){const N=atN(ATELIER[ui.vtFor]);return '<div class="vtrepl"><p class="desc"><strong>Tes 6 emplacements sont pleins.</strong> Lequel remplacer ?</p><div class="atbtns">'+(N?N.sets:[]).map((x,i)=>'<button class="btn sm" data-a="at-vt-put" data-v="'+esc(c.k)+'" data-n="'+i+'"><span class="atsw" style="background:'+esc(x.bg)+'"></span>'+esc(x.nom||("Set "+(i+1)))+'</button>').join("")+'<button class="btn sm" data-a="at-vt-cancel">✕ Annuler</button></div></div>';}
   return '<div class="atbtns"><button class="btn gold sm" data-a="at-vt-save" data-v="'+esc(c.k)+'">💾 Enregistrer dans mes dés</button></div>';}
 // ajoute (ou remplace) un set de la vitrine dans les dés d'un personnage, puis enregistre et reprend les photos
