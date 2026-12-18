@@ -13486,9 +13486,15 @@ function atFacePoly(type){if(type==="d10"||type==="d100")return [[.5,0],[.825,.6
 /* la librairie tourne les chiffres de quelques dés (d8, d10, d12, d20) pour les aligner sur la face : on tourne l'image pareil, et la forme « droite » est la face détournée */
 const AT_FROT={d8:-7.5,d10:-6,d100:-6,d12:5,d20:-7.5};
 function atFaceUp(type){const t=-(AT_FROT[type]||0)*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return atFacePoly(type).map(([x,y])=>[.5+(x-.5)*c-(y-.5)*s,.5+(x-.5)*s+(y-.5)*c]);}
-function atBox(pts){if(pts==="sq")return [.5,.5,.72];const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);return [(x0+x1)/2,(y0+y1)/2,Math.max(x1-x0,y1-y0)];}
-function atFit(img,type){let M=AT_FITC.get(img);if(!M){M={};AT_FITC.set(img,M);}if(M[type])return M[type];const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d"),[cx,cy,sz]=atBox(atFaceUp(type));
-  /* hors de la face, la marge reprend l'image étirée (rien de visible, sauf le fin biseau des arêtes) */x.drawImage(img,0,0,256,256);x.save();x.translate(128,128);x.rotate((AT_FROT[type]||0)*Math.PI/180);x.translate(-128,-128);x.drawImage(img,(cx-sz/2)*256,(cy-sz/2)*256,sz*256,sz*256);x.restore();return M[type]=c;}
+function atBox(pts){if(pts==="sq")return [.5,.5,.72];const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);/* toutes les formes alignées sur le haut du carré, centrées en largeur */const sz=Math.max(x1-x0,y1-y0);return [(x0+x1)/2,y0+sz/2,sz];}
+/* un seul gabarit par forme (triangle d4/d8/d20, carré d6, diamant d10/d100, pentagone d12), le plus gros possible dans le carré ; chaque dé reçoit exactement ce gabarit */
+function atOrd(P){const cx=P.reduce((a,p)=>a+p[0],0)/P.length,cy=P.reduce((a,p)=>a+p[1],0)/P.length;return P.slice().sort((a,b)=>Math.atan2(a[1]-cy,a[0]-cx)-Math.atan2(b[1]-cy,b[0]-cx));}
+const AT_GAB=(()=>{const h=Math.sqrt(3)/2,t=(1-h)/2,P=atFaceUp("d12"),[cx,cy,sz]=atBox(P);return {tri:[[.5,t],[1,t+h],[0,t+h]],sq:[[0,0],[1,0],[1,1],[0,1]],kite:[[.5,0],[.5+.325/.85,.688/.85],[.5,1],[.5-.325/.85,.688/.85]],pent:P.map(p=>[(p[0]-cx)/sz+.5,(p[1]-cy)/sz+.5])};})();
+const AT_GABOF={d4:"tri",d8:"tri",d20:"tri",d6:"sq",d10:"kite",d100:"kite",d12:"pent"};
+function atAff(A,B){/* transformation affine qui envoie les 3 premiers points de A sur ceux de B */const [[x0,y0],[x1,y1],[x2,y2]]=A,[[u0,v0],[u1,v1],[u2,v2]]=B,d=(x1-x0)*(y2-y0)-(x2-x0)*(y1-y0),a=((u1-u0)*(y2-y0)-(u2-u0)*(y1-y0))/d,c=((u2-u0)*(x1-x0)-(u1-u0)*(x2-x0))/d,b=((v1-v0)*(y2-y0)-(v2-v0)*(y1-y0))/d,e=((v2-v0)*(x1-x0)-(v1-v0)*(x2-x0))/d;return [a,b,c,e,u0-a*x0-c*y0,v0-b*x0-e*y0];}
+function atFit(img,type){let M=AT_FITC.get(img);if(!M){M={};AT_FITC.set(img,M);}if(M[type])return M[type];const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");
+  /* hors de la face, la marge reprend l'image étirée (rien de visible, sauf le fin biseau des arêtes) */x.drawImage(img,0,0,256,256);
+  const G=atOrd(AT_GAB[AT_GABOF[type]||"tri"]),F=atOrd(atFaceUp(type)),[a,b,cc,d,e,f]=atAff(G,F);x.save();x.setTransform(a*256,b*256,cc*256,d*256,e*256,f*256);x.drawImage(img,0,0,1,1);x.restore();return M[type]=c;}
 // empreinte d'un set : même set = mêmes faces déjà prêtes (rien à repeindre)
 const AT_SIG=new Map();function atSig(S){const j=JSON.stringify([S.bg,S.fg,S.ol,S.mat,S.tex,S.comp,S.sym,S.symImg,S.img]);let h=AT_SIG.get(j);if(h)return h;let a=5381,b=52711;for(let i=0;i<j.length;i++){const c=j.charCodeAt(i);a=(a*33)^c;b=(b*31)+c|0;}h=(a>>>0).toString(36)+(b>>>0).toString(36);if(AT_SIG.size>60)AT_SIG.clear();AT_SIG.set(j,h);return h;}
 async function atApply3d(B,R,keys,vt){const raw=atOf(R),F=B.box.DiceFactory;F._rdvQ=null;
@@ -13677,9 +13683,9 @@ function atAdjDraw(){const A=ui.atAdj,cv=document.getElementById("at-draw");if(!
 function atSnap(A){const c=atCv();c.getContext("2d").drawImage(A.ink,0,0);let bc=null;if(A.snap){bc=atCv();bc.getContext("2d").drawImage(A.img,0,0);}A.hist.push({ink:c,b:bc,x:A.x,y:A.y,k:A.k});if(A.hist.length>20)A.hist.shift();const u=document.querySelector('[data-a="at-undo"]');if(u)u.disabled=false;}
 /* calque gris : chaque forme de face agrandie au maximum dans le carré (3D : faces de la librairie ; 2D : formes de l'aperçu) */
 function atFacesDraw(){const c=document.getElementById("at-faces");if(!c)return;const x=c.getContext("2d");x.clearRect(0,0,256,256);const P3=atPM("set")==="3d";
-  const L=P3?["d4","d6","d8","d10","d12","d20"].map(t=>atFaceUp(t)):[...new Map(AT_SHAPES.map(sh=>[sh[5],sh[2]])).values()];
+  const L=P3?Object.values(AT_GAB):[...new Map(AT_SHAPES.map(sh=>[JSON.stringify(sh[2]),sh[2]])).values()];
   x.lineWidth=1.5;x.strokeStyle="rgba(200,200,200,.55)";x.setLineDash([5,4]);
-  L.forEach(pts=>{const [cx,cy,sz]=atBox(pts);x.beginPath();if(pts==="sq"){x.rect(1,1,254,254);}else pts.forEach((p,k)=>{const X=((p[0]-cx)/sz+.5)*256,Y=((p[1]-cy)/sz+.5)*256;k?x.lineTo(X,Y):x.moveTo(X,Y);});x.closePath();x.stroke();});}
+  L.forEach(pts=>{const [cx,cy,sz]=P3?[.5,.5,1]:atBox(pts);x.beginPath();if(pts==="sq"){x.rect(1,1,254,254);}else pts.forEach((p,k)=>{const X=((p[0]-cx)/sz+.5)*256,Y=((p[1]-cy)/sz+.5)*256;k?x.lineTo(X,Y):x.moveTo(X,Y);});x.closePath();x.stroke();});}
 function atInit(){const D=ui.atD;if(!D)return;atPrevDraw();atFacesDraw();const cv=document.getElementById("at-draw");if(!cv)return;const x=cv.getContext("2d"),E=atE();
   /* le carré du motif montre toujours le motif du set ouvert (la page garde parfois le même carré d'un set à l'autre) */
   const key=D.cur+"|"+((E&&E.img)||"");if(cv._atK!==key){cv._atK=key;x.clearRect(0,0,256,256);if(E&&E.img){const u=E.img;atImg(u).then(i=>{if(!cv.isConnected||atE()!==E||E.img!==u)return;x.clearRect(0,0,256,256);x.drawImage(i,0,0,256,256);}).catch(()=>{});}}
