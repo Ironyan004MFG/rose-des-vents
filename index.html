@@ -4135,10 +4135,10 @@ function ptSave(force){if(!ui.pt)return;try{ptPvPush();}catch(e){}if(!ptActive()
     setDoc(doc(db,"parties",qid),Object.assign(st,{majLe:serverTimestamp()})).catch(fail);},1500),500);
 }
 function ptLog(t){const j=ui.pt.journal||(ui.pt.journal=[]);const d=new Date(),e={h:String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"),t:String(t).slice(0,500),n:(ui.pt.jn=(ui.pt.jn||0)+1)};j.push(e);if(ui.pt.combat){const L=ui.pt.combat.log||(ui.pt.combat.log=[]);L.push(e);if(L.length>200)L.splice(0,L.length-200);}if(j.length>300)j.splice(0,j.length-300);qsTrack(ui.pt,e.t);}
-// Une invocation sans initiative à elle joue juste après son invocateur ; si son joueur a lancé son initiative, elle garde la sienne
+// Une invocation sans initiative inscrite joue juste après son invocateur (même un familier dont le joueur a choisi « après moi ») ; si son joueur a lancé son initiative, elle garde la sienne
 // l'invocation a-t-elle sa propre initiative ? (notée à l'invocation ; sinon relue dans la fiche du compagnon)
 function ptInvOwn(c){if(!c||!c.inv)return false;if(c.iniP!=null)return !!c.iniP;const o=(ui.pt.liste||[]).find(x=>x.cid===c.owner),av=o&&aventuriers.find(a=>a.id===o.ref),cp=av&&(av.compagnons||[]).find(x=>String(x.id)===String(c.cp));return compIniOwn(cp);}
-function ptEffIni(c){if(c.inv&&!ptInvOwn(c)&&(c.init===""||c.init==null)&&c.owner){const o=(ui.pt.liste||[]).find(x=>x.cid===c.owner);if(o)return [+o.init||0,(+o.dex||0)+(+o.dx||0)-0.001];}return [+c.init||0,(+c.dex||0)+(+c.dx||0)];}
+function ptEffIni(c){if(c.inv&&(c.init===""||c.init==null)&&c.owner){const o=(ui.pt.liste||[]).find(x=>x.cid===c.owner);if(o)return [+o.init||0,(+o.dex||0)+(+o.dx||0)-0.001];}return [+c.init||0,(+c.dex||0)+(+c.dx||0)];}
 function ptOrder(){return (ui.pt.liste||[]).slice().sort((a,b)=>{const A=ptEffIni(a),B=ptEffIni(b);return (B[0]-A[0])||(B[1]-A[1])||String(a.nom).localeCompare(String(b.nom),"fr");});}
 function ptC(cid){return (ui.pt.liste||[]).find(c=>c.cid===cid);}
 function ptUid(){return Math.random().toString(36).slice(2,9);}
