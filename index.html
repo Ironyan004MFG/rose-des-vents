@@ -13562,6 +13562,11 @@ function atSigP(S){return JSON.stringify([S.bg,S.fg,S.ol,S.mat,S.tex,S.tex==="im
 function atPhoto(id,D,key,pm){if(!VT_PHP)vtPhotosLoad();const base=pm==="3d"?AT_BASE.p3:AT_BASE.p2,P=VT_PH&&VT_PH[id];
   // la dernière photo prise pour ce set (même s'il a changé depuis : elle reste jusqu'au prochain enregistrement) ; les dés de base seulement s'il n'y en a jamais eu
   const c=P&&(P.cartes||[]).find(x=>x.i===String(key));if(!c)return {u:base,base:true};return {u:pm==="3d"?(c.p3||c.p2):c.p2,base:false};}
+/* « Par dé » : la photo se compose toute seule, chaque dé pris dans la photo du set choisi pour lui (dés de base pour un set jamais photographié) */
+const AT_IMGC={};function atImgP(u){if(!AT_IMGC[u])AT_IMGC[u]=new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=u;});return AT_IMGC[u];}
+async function atParCompose(id,D,pm){const cv=document.querySelector("canvas.atparcomp");if(!cv)return;const x=cv.getContext("2d"),cw=150,chh=150;
+  const jobs=AT_SHAPES.map((sh,i)=>{const si=(D.par||{})[sh[5]]!=null?D.par[sh[5]]:(D.par||{})["20"]||0;return atImgP(atPhoto(id,D,si,pm).u).then(im=>({im,i}));});
+  const R=await Promise.all(jobs);if(!cv.isConnected)return;x.clearRect(0,0,600,300);R.forEach(({im,i})=>{if(!im)return;const sx=(i%4)*cw,sy=Math.floor(i/4)*chh,kx=im.naturalWidth/600,ky=im.naturalHeight/300;x.drawImage(im,sx*kx,sy*ky,cw*kx,chh*ky,sx,sy,cw,chh);});}
 function atPhotoBox(ph,alt){return '<div class="atphoto"><img src="'+esc(ph.u)+'" alt="'+esc(alt)+'">'+(ph.base?'<p class="desc">Dés de base : la photo de ce set sera prise à l\'enregistrement. Pour le voir tout de suite : « Essayer ».</p>':'')+'</div>';}
 // dés enregistrés avant la vitrine : leur photo se prend toute seule à la prochaine visite de l'atelier par leur propriétaire
 let VT_AUTO={};function vtAutoShoot(id){if(!id||!ATELIER[id]||VT_AUTO[id]||!VT_PH)return;const P=VT_PH[id];if(P&&P.ms>=(+ATELIER[id].majLe||0))return;VT_AUTO[id]=1;setTimeout(()=>vtShoot(id,ATELIER[id]).catch(e=>console.warn("Photo de vitrine",e)),2500);}
@@ -13580,8 +13585,8 @@ function atelierView(){atCss();const w=atTarget();if(w&&VT_PH)vtAutoShoot(w.id);
   const tryRow='<div class="atbtns"><button class="btn sm" data-a="at-try">🎲 Essayer</button><button class="btn sm" data-a="at-try" data-v="max">✨ Essayer un 20</button><button class="btn sm" data-a="at-try" data-v="all">🎲 Tous les dés</button></div>';
   if(ACT){const PAR=D.mode==="par";
     h+='<div class="atrow atactsel"><label><strong>Set actif</strong> '+sel("at-actif",SL.concat([["par","🎲 Par dé (combiner mes sets)"]]),PAR?"par":D.tous,"Set actif")+'</label><span class="desc">'+(PAR?'Choisis le set de chaque dé, sous la photo.':'Tous tes dés roulent avec ce set.')+'</span>'+atPMBox("actif")+'</div>';
-    h+=atPhotoBox(atPhoto(w.id,D,PAR?"par":D.tous,atPM("actif")),PAR?"Tes dés, set par dé":"Tes dés : "+((D.sets[D.tous]||{}).nom||""));
-    if(PAR)h+='<div class="atrow atparsel">'+AT_SHAPES.filter((x,i)=>i!==7).map(x=>'<label>'+esc(x[0].replace(" (1)",""))+' '+sel("at-par-"+x[5],SL,D.par[x[5]],"Set du "+x[0].replace(" (1)",""))+'</label>').join("")+'</div>';
+    h+=PAR?'<div class="atphoto"><canvas class="atparcomp" width="600" height="300" role="img" aria-label="Tes dés, set par dé" style="width:100%;max-width:600px;height:auto"></canvas></div>':atPhotoBox(atPhoto(w.id,D,D.tous,atPM("actif")),"Tes dés : "+((D.sets[D.tous]||{}).nom||""));if(PAR)setTimeout(()=>atParCompose(w.id,D,atPM("actif")),0);
+    if(PAR)h+='<div class="atrow atparsel" data-par="1">'+AT_SHAPES.filter((x,i)=>i!==7).map(x=>'<label>'+esc(x[0].replace(" (1)",""))+' '+sel("at-par-"+x[5],SL,D.par[x[5]],"Set du "+x[0].replace(" (1)",""))+'</label>').join("")+'</div>';
     h+=tryRow+saveRow+'</section>';setTimeout(atInit,0);return h;}
   h+='<div class="atgrid"><div class="atprev">'+atPMBox("set")+atPhotoBox(atPhoto(w.id,D,D.cur,atPM("set")),"Set "+(E.nom||""))+tryRow+'</div><div class="atform">';
   h+='<div class="atrow"><label>✏️ Nom du set <input id="at-nom" maxlength="30" size="16" value="'+esc(E.nom)+'" placeholder="ex. Feu, Boss, Chanceux"></label>'+(D.sets.length>1?'<button class="btn sm" data-a="at-set-del">🗑 Supprimer ce set</button>':'')+'</div>';
@@ -13693,7 +13698,7 @@ document.addEventListener("change",e=>{const t=e.target,D=ui.atD,E=atE();if(!t||
   if(t.id==="at-nom"){render();}
   else if(t.id==="at-actif"){if(t.value==="par")D.mode="par";else{D.mode="tous";D.tous=+t.value||0;}D._rev=Date.now();render();}
   else if(t.id==="at-tous"){D.tous=+t.value||0;atBump();}
-  else if(t.id.indexOf("at-par-")===0){D.par[t.id.slice(7)]=+t.value||0;atBump();}
+  else if(t.id.indexOf("at-par-")===0){D.par[t.id.slice(7)]=+t.value||0;atBump();{const w=atTarget();if(w)atParCompose(w.id,D,atPM("actif"));}}
   else if(t.id==="at-olx"){E.ol=t.checked?"none":((document.getElementById("at-ol")||{}).value||"#000000");render();}
   else if(t.id==="at-mat"){E.mat=t.value;atBump();}
   else if(t.id==="at-tex"){E.tex=t.value;D._rev=Date.now();render();}
