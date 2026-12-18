@@ -13468,7 +13468,7 @@ async function vtShot(St,mode){const cvs=AT_SHAPES.map((x,i)=>{const c=document.
   let u=o.toDataURL("image/webp",0.82);if(u.indexOf("data:image/webp")!==0)u=o.toDataURL("image/png");return u;}
 async function vtShoot(id,raw){const L=vtCardsOf(id,raw),cartes=[];for(const c of L){const p2=await vtShot(c.St,"2d");let p3="";if(at3dOk()){try{p3=await vtShot(c.St,"3d");}catch(e){}}cartes.push({i:String(c.i),nom:c.nom,p2,p3});}
   const d={aid:id,cartes,ms:Date.now()};await setDoc(doc(db,"vitrine",id),d);if(!VT_PH)VT_PH={};VT_PH[id]=d;if(document.querySelector(".vitrine"))render();}
-function vtPhotoOf(c){const id=c.k.split("·")[0],P=VT_PH&&VT_PH[id];if(!P||!(P.ms>=(+(ATELIER[id]||{}).majLe||0)))return null;return (P.cartes||[]).find(x=>x.i===String(c.i))||null;}
+function vtPhotoOf(c){const id=c.k.split("·")[0],P=VT_PH&&VT_PH[id];if(!P)return null;return (P.cartes||[]).find(x=>x.i===String(c.i))||null;}
 function vtSeed(){if(!ui.vtSeed)ui.vtSeed=Math.floor(Math.random()*1e9);return ui.vtSeed;}
 function vtCards(){const out=[],def=JSON.stringify(atDef()),sig=S=>JSON.stringify(Object.assign({},atDef(),{bg:S.bg,fg:S.fg,ol:S.ol,mat:S.mat,tex:S.tex,img:S.img,comp:S.comp,sym:S.sym,symImg:S.symImg}));
   Object.keys(ATELIER).forEach(id=>{vtCardsOf(id,ATELIER[id]).forEach(c=>{if(c.i!=="par"&&sig(c.St.sets[0])===def)return;if(!vtPhotoOf(c))return;out.push(c);});});
@@ -13490,10 +13490,9 @@ async function vtPump(){if(VT_RUN)return;VT_RUN=true;try{while(VT_Q.length){cons
 // Aperçus de l'atelier : toujours une photo (prise à l'enregistrement) ; sinon les dés de base (blancs, chiffres noirs). Rien n'est recalculé, sauf « Essayer » dans le plateau.
 const AT_BASE={p2:"img/des-base-2d.webp",p3:"img/des-base-3d.webp"};
 function atSigP(S){return JSON.stringify([S.bg,S.fg,S.ol,S.mat,S.tex,S.tex==="img"||S.symImg?S.img:"",S.comp,S.symImg?"":S.sym,!!(S.symImg&&S.img)]);}
-function atPhoto(id,D,key,pm){if(!VT_PHP)vtPhotosLoad();const base=pm==="3d"?AT_BASE.p3:AT_BASE.p2,P=VT_PH&&VT_PH[id],raw=ATELIER[id];if(!P||!raw||!(P.ms>=(+raw.majLe||0)))return {u:base,base:true};const N=atN(raw);if(!N)return {u:base,base:true};
-  if(key==="par"){if(N.mode!=="par"||N.sets.length!==D.sets.length||N.sets.some((x,k)=>atSigP(x)!==atSigP(D.sets[k]))||AT_TYPES.some(t=>+N.par[t]!==+D.par[t]))return {u:base,base:true};}
-  else{const a=N.sets[key],b=D.sets[key];if(!a||!b||atSigP(a)!==atSigP(b))return {u:base,base:true};}
-  const c=(P.cartes||[]).find(x=>x.i===String(key));if(!c)return {u:base,base:true};return {u:pm==="3d"?(c.p3||c.p2):c.p2,base:false};}
+function atPhoto(id,D,key,pm){if(!VT_PHP)vtPhotosLoad();const base=pm==="3d"?AT_BASE.p3:AT_BASE.p2,P=VT_PH&&VT_PH[id];
+  // la dernière photo prise pour ce set (même s'il a changé depuis : elle reste jusqu'au prochain enregistrement) ; les dés de base seulement s'il n'y en a jamais eu
+  const c=P&&(P.cartes||[]).find(x=>x.i===String(key));if(!c)return {u:base,base:true};return {u:pm==="3d"?(c.p3||c.p2):c.p2,base:false};}
 function atPhotoBox(ph,alt){return '<div class="atphoto"><img src="'+esc(ph.u)+'" alt="'+esc(alt)+'">'+(ph.base?'<p class="desc">Dés de base : la photo de ce set sera prise à l\'enregistrement. Pour le voir tout de suite : « Essayer ».</p>':'')+'</div>';}
 // dés enregistrés avant la vitrine : leur photo se prend toute seule à la prochaine visite de l'atelier par leur propriétaire
 let VT_AUTO={};function vtAutoShoot(id){if(!id||!ATELIER[id]||VT_AUTO[id]||!VT_PH)return;const P=VT_PH[id];if(P&&P.ms>=(+ATELIER[id].majLe||0))return;VT_AUTO[id]=1;setTimeout(()=>vtShoot(id,ATELIER[id]).catch(e=>console.warn("Photo de vitrine",e)),2500);}
