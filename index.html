@@ -13546,7 +13546,8 @@ async function vtShoot(id,raw,only){const L=vtCardsOf(id,raw),cartes=[],P=VT_PH&
 function vtPhotoOf(c){const id=c.k.split("·")[0],P=VT_PH&&VT_PH[id];if(!P)return null;return (P.cartes||[]).find(x=>x.i===String(c.i))||null;}
 function vtSeed(){if(!ui.vtSeed)ui.vtSeed=Math.floor(Math.random()*1e9);return ui.vtSeed;}
 function vtCards(){const out=[],def=JSON.stringify(atDef()),sig=S=>JSON.stringify(Object.assign({},atDef(),{bg:S.bg,fg:S.fg,ol:S.ol,mat:S.mat,tex:S.tex,img:S.img,comp:S.comp,sym:S.sym,symImg:S.symImg}));
-  Object.keys(ATELIER).forEach(id=>{vtCardsOf(id,ATELIER[id]).forEach(c=>{if(c.i==="par"||sig(c.St.sets[0])===def)return;if(!vtPhotoOf(c))return;out.push(c);});});
+  /* chaque set une seule fois (mêmes dés enregistrés chez plusieurs personnages, ou plusieurs fois chez le même) */const vu=new Set();
+  Object.keys(ATELIER).sort((a,b)=>(a==="dm")-(b==="dm")).forEach(id=>{vtCardsOf(id,ATELIER[id]).forEach(c=>{if(c.i==="par"||sig(c.St.sets[0])===def)return;if(!vtPhotoOf(c))return;const k=atSigP(c.St.sets[0]);if(vu.has(k))return;vu.add(k);out.push(c);});});
   // ordre mélangé (le même pendant la visite) : les sets d'un même joueur ne se suivent pas
   const sd=vtSeed(),h=t=>{let x=sd;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))>>>0;return x;};return out.sort((a,b)=>h(a.k)-h(b.k));}
 function vtPM(){return ui.vtPM||"2d";}
