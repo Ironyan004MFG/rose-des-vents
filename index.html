@@ -2058,7 +2058,7 @@ function form(){
     '<div class="actions wide"><button class="btn" type="submit">Enregistrer la quête</button><button class="btn ghost" type="button" data-a="cancel">Annuler</button></div></form>';
 }
 /* ---------- avis de recherche (renommée négative) ---------- */
-const WANTED={"6":{prime:"50 po",etat:"Recherché vivant",crime:"Soupçonné de méfaits envers la cité"},"7":{prime:"250 po",etat:"Recherché vivant",crime:"Pour violences et troubles répétés"},"8":{prime:"1 000 po",etat:"Mort ou vif",crime:"Pour crimes graves contre la cité"},"9":{prime:"5 000 po",etat:"Mort ou vif",crime:"Ennemi juré de la cité"}};
+const WANTED={"6":{prime:"50 po",etat:"Recherché vivant",crime:"Soupçonné de méfaits envers la cité"},"7":{prime:"50 po",etat:"Recherché vivant",crime:"Pour violences et troubles répétés"},"8":{prime:"250 po",etat:"Mort ou vif",crime:"Pour crimes graves contre la cité"},"9":{prime:"1 000 po",etat:"Mort ou vif",crime:"Ennemi juré de la cité"}};
 function wantedPoster(a,bid){const c=renown(a,bid),r=Math.min(9,cR(c)),nn=cN(c),W=WANTED[String(r)],b=office(bid),k=Math.min(3,r-5);
   /* le Guet ne connaît ni l'espèce réelle ni la classe : seulement un nom (si on le connaît), un visage et une description */const ident="",face=nn<=2?0:nn<=4?1:2;
   const pic=face===0||!a.image?'<div class="wpic none" aria-hidden="true"><span>?</span></div>':'<div class="wpic"><img class="'+(face===1?'sketch':'clear')+'" src="'+esc(a.image)+'" alt="'+(face===1?'Croquis de ':'Portrait de ')+esc(a.nom)+'"></div>';
