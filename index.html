@@ -2051,7 +2051,7 @@ function wantedPoster(a,bid){const c=renown(a,bid),r=Math.min(9,cR(c)),nn=cN(c),
   const pic=face===0||!a.image?'<div class="wpic none" aria-hidden="true"><span>?</span></div>':'<div class="wpic"><img class="'+(face===1?'sketch':'clear')+'" src="'+esc(a.image)+'" alt="'+(face===1?'Croquis de ':'Portrait de ')+esc(a.nom)+'"></div>';
   return '<a class="wanted w'+k+(r===9?' w4':'')+'" href="#perso-'+esc(a.id)+'"><span class="wtop">'+(r===9?'Ennemi juré':'Recherché')+'</span><span class="wetat">'+esc(W.etat)+'</span>'+pic+
     '<span class="wnom">'+esc(nn<=2?"Identité inconnue":a.nom)+'</span>'+(ident?'<span class="wid">'+esc(ident)+'</span>':'')+
-    (nn<=2&&a.description?'<span class="wdesc">« '+esc(String(a.description).slice(0,110))+(String(a.description).length>110?'…':'')+' »</span>':'')+
+    (false&&a.description?/* la description du joueur dit souvent l'espèce ou le nom : jamais sur l'avis */'<span class="wdesc">« '+esc(String(a.description).slice(0,110))+(String(a.description).length>110?'…':'')+' »</span>':'')+
     '<span class="wcrime">'+esc(W.crime)+(b?' de '+esc(b.nom):'')+'</span><span class="wprime">Prime : '+esc(W.prime)+'</span><span class="wfoot">Par ordre du Guet'+(b?' de '+esc(b.nom):'')+'</span></a>';}
 function wantedSection(bid){const l=shown().filter(a=>cR(renown(a,bid))>=6).sort((x,y)=>cR(renown(y,bid))-cR(renown(x,bid))||cN(renown(y,bid))-cN(renown(x,bid))||String(x.nom).localeCompare(String(y.nom),"fr"));
   if(!l.length)return "";return '<section class="wantedwrap" aria-label="Avis de recherche"><h2>Avis de recherche</h2><div class="wantedgrid">'+l.map(a=>wantedPoster(a,bid)).join("")+'</div></section>';}
