@@ -12846,8 +12846,14 @@ function ecOpenBureau(E,b,e){const tv=(ecDoc&&ecDoc.tv)||{cols:40,rows:22},id="b
   else if(e===0){const G=ecGenGeo(k),px=(k.tokens||[]).find(t=>/^Pax/.test(t.n||""));if(px){const sp=ecPaxSpot(G,k.tokens);if(sp){px.x=sp.x;px.y=sp.y;}}}
   k.vie=ptUid();E.active=id;return k;}
 // Étage d'une carte générée (donjon, tour, château) : une carte sœur par niveau, même graine
+/* Ennemis déjà posés par le scénario (scenarios/<quête>.jetons["Nom de carte" ou "Nom de carte@étage"] = [{m, x, y, rid, cache}]) : posés une seule fois, à la première ouverture de la carte ; cachés aux joueurs tant que le DM ne les révèle pas */
+function ecPrepFoes(k,SCN,key){if(!k||k.prep||!SCN||!SCN.jetons)return;const L=SCN.jetons[key];if(!Array.isArray(L)||!L.length)return;k.prep=1;k.tokens=k.tokens||[];const nb={};
+  L.forEach(o=>{const m=monstres.find(y=>y.id===o.m);if(!m)return;nb[o.m]=(nb[o.m]||0)+1;k.tokens.push({id:ptUid(),k:"en",n:m.nom+" "+nb[o.m],ref:m.id,rid:o.rid||"",x:Math.max(0.5,Math.min(k.w-0.5,+o.x||0)),y:Math.max(0.5,Math.min(k.h-0.5,+o.y||0)),vis:!o.cache});});}
+// au lancement de la rencontre, chaque jeton posé est relié à son monstre de l'ordre de bataille
+function ecLinkFoes(rid){const c=ecCard(),P=ui.pt;if(!c||!rid||!P)return;const T=(c.tokens||[]).filter(t=>t.k==="en"&&t.rid===rid&&!t.cid);if(!T.length)return;
+  T.forEach(t=>{const x=P.liste.find(y=>y.kind==="monstre"&&y.ref===t.ref&&!(c.tokens||[]).some(z=>z.cid===y.cid));if(x){t.cid=x.cid;t.n=x.nom;}});}
 function ecFloorCard(E,c,n){const base=c.base||c.id,id=n===0?base:base+"@"+n;E.cartes=E.cartes||[];let k=E.cartes.find(x=>x.id===id);
-  if(!k){const b0=E.cartes.find(x=>x.id===base)||c,nm=String(b0.nom||"").replace(/ · .*$/,"");k={id,base,nom:nm+(n?" · "+ecFloorName(c,n):""),type:c.type,seed:c.seed,w:c.w,h:c.h,url:"",niv:c.niv||null,etage:n,plan:c.plan||null,over:c.over||null,opt:c.opt||"",tokens:[],vu:"",cam:Object.assign({},c.cam||{x:0,y:0}),vie:ptUid(),gone:[],scene:c.scene};E.cartes.push(k);}
+  if(!k){const b0=E.cartes.find(x=>x.id===base)||c,nm=String(b0.nom||"").replace(/ · .*$/,"");k={id,base,nom:nm+(n?" · "+ecFloorName(c,n):""),type:c.type,seed:c.seed,w:c.w,h:c.h,url:"",niv:c.niv||null,etage:n,plan:c.plan||null,over:c.over||null,opt:c.opt||"",tokens:[],vu:"",cam:Object.assign({},c.cam||{x:0,y:0}),vie:ptUid(),gone:[],scene:c.scene};E.cartes.push(k);if(n){try{const qq=ptQuest(),SCN=qq&&scenarios[qq.id];ecPrepFoes(k,SCN,nm+"@"+n);}catch(e){console.warn(e);}}}
   if(n===0&&!k.base)k.base=base;return k;}
 function ecCard(){const E=ecP();return (E.cartes||[]).find(c=>c.id===E.active)||null;}
 // Carte défilante : la télé suit le groupe (centre des PJ), sinon le cadre placé par le DM.
@@ -14136,7 +14142,7 @@ async function ecAction(a,id,b,v,q){const E=ecP(),c=ecCard();
   if(a==="pt-ec-scene"){const m=scMaps((id&&questById(id))||q)[+v];if(!m)return false;
     if(m.type==="bureau"){const qq=(id&&questById(id))||q,bb=EC_BURP[m.opt]?m.opt:EC_BURP[qq&&qq.bureau]?qq.bureau:"waterdeep";ecOpenBureau(E,bb,0);E.lum=m.lum||"jour";E.meteo="clair";ui.ecSel=null;ecPush(true);return true;}E.cartes=E.cartes||[];let k=E.cartes.find(x=>x.id===m.id);const tv=(ecDoc&&ecDoc.tv)||{cols:40,rows:22};
     const big=!ecIndoor(m.type)||["donjon","grotte","mine","egouts","chateau"].indexOf(m.type)>=0;if(!k){k={id:m.id,nom:m.nom,type:m.type,seed:m.seed,w:m.w||Math.min(120,(tv.cols||40)*(big?2:1)),h:m.h||Math.min(120,(tv.rows||22)*(big?2:1)),url:m.url,tokens:[],vu:"",cam:{x:0,y:0},scene:true};k.cam={x:Math.max(0,Math.round((k.w-(tv.cols||40))/2)),y:Math.max(0,Math.round((k.h-(tv.rows||22))/2))};E.cartes.push(k);}
-    Object.assign(k,{nom:m.nom,type:m.url?"image":m.type,url:m.url||"",seed:m.seed,vie:ptUid(),gone:[]});if(m.etage)k.etage=m.etage;if(m.env)k.env=m.env;k.opt=m.opt||"";{const qq=(id&&questById(id))||q,SCN=scenarios[qq&&qq.id]||{};if(m.type==="plan"||m.type==="planint")k.plan=(SCN.plans||{})[m.opt]||null;k.over=(SCN.couches||{})[m.nom]||null;}E.active=k.id;E.lum=m.lum;E.meteo=ecIndoor(m.type)?"clair":ecSeasonize(m.meteo,ecSaison());ui.ecMetRoll=null;ui.ecSel=null;ecReveal(k);const sent=ecPushSent();ecPush(true);await sent;return true;}
+    Object.assign(k,{nom:m.nom,type:m.url?"image":m.type,url:m.url||"",seed:m.seed,vie:ptUid(),gone:[]});if(m.etage)k.etage=m.etage;if(m.env)k.env=m.env;k.opt=m.opt||"";{const qq=(id&&questById(id))||q,SCN=scenarios[qq&&qq.id]||{};if(m.type==="plan"||m.type==="planint")k.plan=(SCN.plans||{})[m.opt]||null;k.over=(SCN.couches||{})[m.nom]||null;ecPrepFoes(k,SCN,m.nom);}E.active=k.id;E.lum=m.lum;E.meteo=ecIndoor(m.type)?"clair":ecSeasonize(m.meteo,ecSaison());ui.ecMetRoll=null;ui.ecSel=null;ecReveal(k);const sent=ecPushSent();ecPush(true);await sent;return true;}
   if(a==="pt-ec-bureau"){const b=EC_BURP[v]?v:"waterdeep";ecOpenBureau(E,b,0);E.lum="jour";E.meteo="clair";ui.ecSel=null;ecPush(true);return true;}
   if(a==="pt-ec-floor"){const c=ecCard();if(!c)return false;const n=+v,cur=+c.etage||0;if(n===cur)return false;
     const k=c.type==="bureau"?ecOpenBureau(E,c.bureau,n):ecFloorCard(E,c,n);
@@ -14466,7 +14472,7 @@ function ptStartEnc(q,rid,nom,grp){
   ptLog("Rencontre : "+nom+".");
   if(grp)ptSignups(q).forEach(s=>ptAddPC(s));
   if(r)(r.monstres||[]).forEach(x=>{const m=monstres.find(y=>y.id===x.id);if(m)for(let i=0;i<(x.nb||1);i++)ptAddMonster(m);});
-  ptInvDedupe(P);
+  ptInvDedupe(P);try{ecLinkFoes(rid);}catch(e){console.warn(e);}
 }
 function ptAddPnj(p){const m=p.monstre?monstres.find(x=>x.id===p.monstre):null,pv=m?ptPvAvg(m.pv):0;
   ui.pt.liste.push({cid:ptUid(),kind:"pnj",ref:p.id,nom:p.nom,camp:"allie",ca:m&&m.ca!=null?+m.ca:"",pvMax:pv,pv:pv,tmp:0,init:"",dex:m?ptDexMod(m.dex):0,xp:0,conds:[],conc:false,mon:m?m.id:""});}
