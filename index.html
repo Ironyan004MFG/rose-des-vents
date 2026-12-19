@@ -253,6 +253,7 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .gslist{list-style:none;margin:10px 0;padding:0;max-width:760px}.gslist li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line,#d9c9a0)}.gslist .gn{flex:1;min-width:0}.gslist .gd{display:block;font-size:13.5px;color:var(--on-board-muted)}.gslist .gp{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.gslist .gact{display:flex;gap:4px}
 .gsrank{font-size:12px;color:var(--on-board-muted);white-space:nowrap}.gs .gslist .mini{color:#f6ecd0;border-color:rgba(246,236,208,.45);background:transparent}.gs .gslist .mini.gold{background:#d8b45e;color:#1b140c}.gs .toast{color:#bfe3b4;font-style:normal}.gslist li.gsconf{background:#efe4c6;color:#2a2118;border-radius:6px;padding:8px 10px;flex-wrap:wrap}.gs .gslist li.gsconf .mini{color:#2a2118;border-color:#8a7a60}.gs .gslist li.gsconf .mini.gold{background:#d8b45e}.gslist li.gsconf label{display:flex;flex-direction:column;font-size:13px}
 .gssell,.gsadd form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:14px 0;max-width:760px}.gssell h3{width:100%;margin:0}.gssell .desc{width:100%;margin:0}.gssell label,.gsadd label{display:flex;flex-direction:column;font-size:13px}.gssell .toast{width:100%}.gsadd{margin-top:12px}
+.mklink{margin:4px 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mkhead{margin:8px 0}.mkwho{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:8px 0}.mkwho label{display:flex;flex-direction:column;font-size:13px}.mkchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.mkshops{display:grid;gap:4px}.mkshop .mksum{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;font-size:16px;padding:2px 0}.mkshop .mksum:focus-visible{outline:2px solid var(--gold,#d8b45e);outline-offset:2px}.mkshop .mksum::before{content:"▸ ";opacity:.6}.mkshop.open .mksum::before{content:"▾ "}.mkshop{background:#f3e8cc;color:#2a2118;border-color:#cdb98a;margin:0;padding:10px 14px}.mkshop .desc,.mkshop .muted{color:#6b5a44}.mkshop .feun{width:54px;height:28px;padding:2px 6px;font-size:13.5px;box-sizing:border-box}.mkshop .mini{white-space:nowrap}.mkqph{display:inline-block;width:54px;flex:none}.mkshop .shopinv li{padding:4px 0}.mksell{margin-top:8px;border-top:1px dashed var(--parch-3,#d9c9a0);padding-top:6px}.mksell>summary{cursor:pointer;font-weight:600}.mksellinv{list-style:none;margin:6px 0;padding:0}.mksellinv li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.08);font-size:14.5px}.mksellinv .sn{flex:1;min-width:0}
 .shopgen{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:8px}.shopgen label{display:flex;flex-direction:column;font-size:13px}
 details.shop{border:1px solid var(--parch-3,#d9c9a0);border-radius:8px;padding:8px 12px;margin:10px 0;background:rgba(255,255,255,.25)}details.shop>summary{cursor:pointer;font-size:16px}
 .shopcash .coins,.shopoffer .coins{font-size:13px;color:var(--ink-soft)}.shopwho{margin:6px 0;font-size:14.5px}.shopcash{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;padding:6px 10px;background:#efe4c6;border-radius:6px}
@@ -2078,6 +2079,7 @@ function boardView(){
     chips.map(f=>'<button class="chip" data-a="filter" data-v="'+f[0]+'" aria-pressed="'+(ui.filter===f[0])+'">'+f[1]+'<span class="n">'+(c[f[0]]||0)+'</span></button>').join("")+
     '</div><label for="f-rank" style="display:flex;gap:8px;align-items:center;font-family:var(--display);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--on-board-muted)">Rang<select id="f-rank"><option value="all">Tous</option>'+
     Object.keys(RANKS).map(k=>'<option value="'+k+'"'+(ui.rank===k?" selected":"")+'>'+esc(RANKS[k].label)+'</option>').join("")+'</select></label></div>';
+  h+='<p class="mklink"><a class="btn gold sm" href="#marche-'+esc(ui.office)+'">🛍️ Boutiques de '+esc((office(ui.office)||{}).nom||'')+'</a> <span class="desc">Les emplettes entre deux quêtes : boutiques et marchands ambulants, nouvel arrivage chaque jour.</span></p>';
   h+=wantedSection(ui.office);
   h+='<section class="grid" aria-label="Quêtes">';
   if(ui.dm&&ui.editing)h+=form();
@@ -3844,7 +3846,7 @@ function render(){
   try{rdModeSeen("page");}catch(e){}
   document.body.classList.remove("ecmode");
   const wk=!!ui.office&&(ui.office==="wiki"||ui.office.indexOf("wiki-")===0);
-  if(ui.office&&ui.office!=="renommee"&&ui.office!=="chroniques"&&ui.office!=="expeditions"&&ui.office!=="personnages"&&ui.office!=="aventuriers"&&ui.office!=="dm"&&ui.office!=="mini"&&ui.office!=="compendium"&&ui.office!=="boutique"&&ui.office!=="des"&&ui.office!=="vitrine"&&ui.office!=="ecran"&&ui.office.indexOf("compendium-")!==0&&ui.office.indexOf("perso-")!==0&&ui.office.indexOf("feuille-")!==0&&ui.office.indexOf("partie-")!==0&&ui.office.indexOf("rapport-")!==0&&ui.office.indexOf("butin-")!==0&&ui.office.indexOf("stats-")!==0&&!wk&&loaded.b&&!office(ui.office))ui.office=null;
+  if(ui.office&&ui.office!=="renommee"&&ui.office!=="chroniques"&&ui.office!=="expeditions"&&ui.office!=="personnages"&&ui.office!=="aventuriers"&&ui.office!=="dm"&&ui.office!=="mini"&&ui.office!=="compendium"&&ui.office!=="boutique"&&ui.office!=="des"&&ui.office!=="vitrine"&&ui.office!=="ecran"&&ui.office.indexOf("compendium-")!==0&&ui.office.indexOf("perso-")!==0&&ui.office.indexOf("feuille-")!==0&&ui.office.indexOf("partie-")!==0&&ui.office.indexOf("rapport-")!==0&&ui.office.indexOf("butin-")!==0&&ui.office.indexOf("stats-")!==0&&!(ui.office.indexOf("marche-")===0&&office(ui.office.slice(7)))&&!wk&&loaded.b&&!office(ui.office))ui.office=null;
   const reg=ui.office==="renommee";
   const chr=ui.office==="chroniques",exp=ui.office==="expeditions";
   const feuP=!!ui.office&&ui.office.indexOf("feuille-")===0,perso=!!ui.office&&(ui.office.indexOf("perso-")===0||feuP);
@@ -3853,15 +3855,17 @@ function render(){
   const dms=ui.office==="dm",mini=ui.office==="mini";
   const pty=!!ui.office&&ui.office.indexOf("partie-")===0;
   const rap=!!ui.office&&ui.office.indexOf("rapport-")===0,btp=!!ui.office&&ui.office.indexOf("butin-")===0,qst=!!ui.office&&ui.office.indexOf("stats-")===0;
+  const mkp=!!ui.office&&ui.office.indexOf("marche-")===0,mkb=mkp?office(ui.office.slice(7)):null;if(!mkp&&MK_UNSUB)mkUnsub();
   const gsh=ui.office==="boutique",dz=ui.office==="des",vtr=ui.office==="vitrine";
   if(!dz)fdHide();
   const comp=ui.office==="compendium",compE=!!ui.office&&ui.office.indexOf("compendium-")===0;
   const b=ui.office&&!reg?office(ui.office):null;
   let h='<div class="wrap'+(!ui.office?' home':'')+'">';
   h+='<header><a class="homelogo" href="#carte" aria-label="Accueil : la carte" title="Accueil"><svg width="72" height="72" viewBox="-110 -110 220 220" aria-hidden="true"><circle r="80" fill="none" stroke="#d8b45e" stroke-width="3" opacity=".6"></circle>'+rose(104,'#0e1b20')+'</svg></a>';
-  h+='<div class="head-txt"><span class="eyebrow">Grande Guilde de la Rose des Vents · West Marches</span><h1>'+(pty?'Mode Partie':dz?'Table de dés':vtr?'Vitrine de dés':mini?'La Mini Guilde':dms?'Espace DM':gsh?'Boutique de la Guilde':comp||compE?'Compendium de la Guilde':gal?'Les aventuriers de la Guilde':mes?'Mes personnages':perso?(feuP?'Fiche joueur':'Fiche de personnage'):rap?'Rapport de quête':btp?'Butin de la quête':qst?'Statistiques de quête':chr?'Chroniques de la Guilde':exp?'Expéditions':wk?'Wiki de la Guilde':reg?'Registre de renommée':b?'Babillard des quêtes':'Les comptoirs de la Guilde')+'</h1><span class="sub">'+(mini?'Les petites quêtes de Pax, à Waterdeep':dms?'Le bureau secret du Maître de la Guilde':gsh?'Intendance, services, dépôt et Trésor de la Rose':comp||compE?'Le savoir partagé des aventuriers':gal?'Tous les membres inscrits au registre':mes?'Tes aventuriers sur la Sword Coast':perso?'Registre de la Guilde de la Rose des Vents':chr?'Les missions en cours et accomplies par les aventuriers':exp?'Les groupes qui se forment sur la Sword Coast':wk?'Les règles maison de la campagne':reg?'Comment la Sword Coast voit ses aventuriers':b?'Comptoir de '+esc(b.nom)+(b.siege?' · Siège de la Guilde':''):'Un comptoir dans chaque grande ville de la Sword Coast')+'</span></div>'+dmPill()+statusPill()+'</header>';
+  h+='<div class="head-txt"><span class="eyebrow">Grande Guilde de la Rose des Vents · West Marches</span><h1>'+(pty?'Mode Partie':dz?'Table de dés':vtr?'Vitrine de dés':mini?'La Mini Guilde':dms?'Espace DM':mkp?'Boutiques de '+esc(mkb?mkb.nom:''):gsh?'Boutique de la Guilde':comp||compE?'Compendium de la Guilde':gal?'Les aventuriers de la Guilde':mes?'Mes personnages':perso?(feuP?'Fiche joueur':'Fiche de personnage'):rap?'Rapport de quête':btp?'Butin de la quête':qst?'Statistiques de quête':chr?'Chroniques de la Guilde':exp?'Expéditions':wk?'Wiki de la Guilde':reg?'Registre de renommée':b?'Babillard des quêtes':'Les comptoirs de la Guilde')+'</h1><span class="sub">'+(mini?'Les petites quêtes de Pax, à Waterdeep':dms?'Le bureau secret du Maître de la Guilde':mkp?'Emplettes de downtime : boutiques et marchands ambulants':gsh?'Intendance, services, dépôt et Trésor de la Rose':comp||compE?'Le savoir partagé des aventuriers':gal?'Tous les membres inscrits au registre':mes?'Tes aventuriers sur la Sword Coast':perso?'Registre de la Guilde de la Rose des Vents':chr?'Les missions en cours et accomplies par les aventuriers':exp?'Les groupes qui se forment sur la Sword Coast':wk?'Les règles maison de la campagne':reg?'Comment la Sword Coast voit ses aventuriers':b?'Comptoir de '+esc(b.nom)+(b.siege?' · Siège de la Guilde':''):'Un comptoir dans chaque grande ville de la Sword Coast')+'</span></div>'+dmPill()+statusPill()+'</header>';
   if(pty){const pq=ptQuest();h+=pq&&pq.libre?'<a class="back" href="#dm"><span aria-hidden="true">←</span> Cartes de l\'Espace DM</a>':'<a class="back" href="#'+(pq?esc(pq.bureau):'carte')+'"><span aria-hidden="true">←</span> Retour au babillard</a>';}
   else if(mini)h+='<a class="back" href="#dm"><span aria-hidden="true">←</span> Espace DM</a>';
+  else if(mkp&&mkb)h+='<a class="back" href="#'+esc(mkb.id)+'"><span aria-hidden="true">←</span> Comptoir de '+esc(mkb.nom)+'</a>';
   else if(compE)h+='<a class="back" href="#compendium"><span aria-hidden="true">←</span> Compendium</a>';
   else if(rap||btp||qst){// Fil d'Ariane : Carte › page d'où l'on vient (ou le babillard de la quête) › Rapport
     const rq=quetes.find(x=>x.id===ui.office.slice(rap?8:6)),fr=ui.rapFrom||"",bo=office(fr)||(!RAP_FROM[fr]&&rq?office(rq.bureau):null),lb=RAP_FROM[fr]||(bo?"Comptoir de "+bo.nom:"");
@@ -3873,7 +3877,7 @@ function render(){
   else if(b||reg||wk||chr||exp||mes||gal||comp||dms||gsh||dz)h+='<a class="back" href="#carte"><span aria-hidden="true">←</span> Retour à la carte</a>';
   if(ui.authMsg)h+='<div class="dmbar"><span class="msg">'+esc(ui.authMsg)+'</span><button class="btn board" data-a="auth-ok">OK</button>'+(user&&!user.isAnonymous&&!isAdmin?'<button class="btn board" data-a="logout">Déconnexion</button>':'')+'</div>';
   if(ui.dm&&!pty&&!mini)h+=dmPanel(b);
-  h+=pty?partyView():dz?freeDiceView():vtr?(atCss(),vitrineView()):mini?miniView():dms?dmSpaceView():gsh?gsView():comp?compendiumView():compE?compEntryView(ui.office.slice(11)):gal?galleryView():mes?myCharsView():perso?(feuP?feuView(ui.office.slice(8)):sheetView(ui.office.slice(6))):rap?rapportView(ui.office.slice(8)):btp?butinView(ui.office.slice(6)):qst?statsView(ui.office.slice(6)):chr?chroniclesView():exp?expeditionsView():wk?wikiView():reg?renownView():b?boardView()+boardNews(b.id)+reputationSection(b.id,b.nom):mapView();
+  h+=pty?partyView():dz?freeDiceView():vtr?(atCss(),vitrineView()):mini?miniView():dms?dmSpaceView():gsh?gsView():comp?compendiumView():compE?compEntryView(ui.office.slice(11)):gal?galleryView():mes?myCharsView():perso?(feuP?feuView(ui.office.slice(8)):sheetView(ui.office.slice(6))):mkp?marcheView(ui.office.slice(7)):rap?rapportView(ui.office.slice(8)):btp?butinView(ui.office.slice(6)):qst?statsView(ui.office.slice(6)):chr?chroniclesView():exp?expeditionsView():wk?wikiView():reg?renownView():b?boardView()+boardNews(b.id)+reputationSection(b.id,b.nom):mapView();
   const signed=user&&!user.isAnonymous;
   h+='<footer><span>Pour partir en mission : choisis une quête, appuie sur « Je veux y aller » et choisis ton personnage. Le DM confirme les inscriptions.</span>'+
     '<span class="who">'+(signed?'Connecté : '+esc(user.displayName||user.email||"aventurier")+' · <a href="#personnages">Mes personnages</a> · <button class="linkbtn" data-a="logout">Déconnexion</button>':'<button class="linkbtn" data-a="login">Se connecter</button>')+
@@ -4335,7 +4339,7 @@ const SHOP_TAIL={general:"bazar",forge:"forgeron",apo:"herbes et onguents",arcan
 // Chance de base × multiplicateur du lieu : ambulant ×1, village ×2, ville ×5, cité ×10.
 const SHOP_FIND_BASE=0.05;
 const SHOP_FIND={ambulant:{m:1,r:[["inhabituel",0.8],["rare",0.2]]},rural:{m:2,r:[["inhabituel",0.8],["rare",0.2]]},ville:{m:5,r:[["inhabituel",0.6],["rare",0.4]]},cite:{m:10,r:[["inhabituel",0.4],["rare",0.6]]}};
-function shopFindP(lieu){const F=SHOP_FIND[lieu];return F?Math.min(1,SHOP_FIND_BASE*F.m):0;}
+function shopFindP(lieu){const F=SHOP_FIND[lieu];return F?Math.min(1,SHOP_FIND_BASE*F.m*(MK_NOHOUSE?0.3:1)):0;}
 const SHOP_FIND_WHY=["Acheté à un aventurier ruiné qui avait besoin d'argent vite.","Trouvé dans les affaires d'un client mort sans héritier.","Gagné aux dés contre un mercenaire ivre.",
   "Repêché dans une épave sur la côte.","Héritage d'un oncle aventurier ; le marchand ignore ce qu'il fait vraiment.","Échangé contre un cheval… et le marchand pense avoir fait une mauvaise affaire.",
   "Pièce d'exhibition accrochée au mur : « Pas à vendre. » (Sauf pour le bon prix.)","Saisi en paiement d'une dette.","Déterré par un fermier en labourant son champ.","Vendu par un elfe pressé qui ne voulait pas dire d'où il venait.",
@@ -4355,7 +4359,7 @@ function fmtPo(p,pp){const c=Math.round((+p||0)*100);if(pp&&c>=10000){const po=M
   return [po?po.toLocaleString("fr-CA")+" po":"",pa?pa+" pa":"",pc?pc+" pc":""].filter(Boolean).join(" ")||"0 pc";}
 function shopRound(p){return p>=20?Math.round(p):p>=1?Math.round(p*10)/10:Math.max(0.01,Math.round(p*100)/100);}
 // Objets maison (Espace DM) : « Nom | prix po | types | rareté | lieu min (0, 1, 2) »
-function shopHouse(){const t=(shopCfg&&shopCfg.maison)||"";return t.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(x=>x[0]&&!isNaN(parseFloat(x[1]))).map(x=>({nom:x[0],prix:parseFloat(x[1]),types:(x[2]||"general").toLowerCase(),rar:rarOf(x[3]),lv:Math.max(0,Math.min(2,parseInt(x[4])||((rarOf(x[3])==="rare"||rarOf(x[3])==="epique")?2:rarOf(x[3])==="inhabituel"?1:0)))}));}
+function shopHouse(){if(MK_NOHOUSE)return [];const t=(shopCfg&&shopCfg.maison)||"";return t.split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(x=>x[0]&&!isNaN(parseFloat(x[1]))).map(x=>({nom:x[0],prix:parseFloat(x[1]),types:(x[2]||"general").toLowerCase(),rar:rarOf(x[3]),lv:Math.max(0,Math.min(2,parseInt(x[4])||((rarOf(x[3])==="rare"||rarOf(x[3])==="epique")?2:rarOf(x[3])==="inhabituel"?1:0)))}));}
 function shopGen(type,lieu,bid){let findRoll=0;
   const L=SHOP_LIEUX[lieu],R=SHOP_REGION[bid]||{},who=shopPick(SHOP_FIRST)+" "+shopPick(SHOP_LAST);
   const vary=p=>{let m=1+L.mk+(Math.random()*0.2-0.1);if(type==="forge"&&R.forge)m+=R.forge;if(type==="fourgue")m-=0.1;return shopRound(p*m);};
@@ -4420,6 +4424,108 @@ function shopCard(S){const L=SHOP_LIEUX[S.lieu]||{},T=SHOP_TYPES[S.type]||{},o=u
   if((S.log||[]).length)h+='<details class="shoplog"><summary>Transactions ('+S.log.length+')</summary><ul>'+S.log.slice().reverse().map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></details>';
   h+='<p class="shopacts"><button class="linkbtn" data-a="pt-shop-regen" data-id="'+esc(S.id)+'">Régénérer l\'inventaire</button> · <button class="linkbtn" data-a="pt-shop-pnj" data-id="'+esc(S.id)+'">Garder le marchand comme PNJ</button> · <button class="linkbtn" data-a="pt-shop-del" data-id="'+esc(S.id)+'">Supprimer</button></p>';
   return h+'</details>';}
+/* ---------- Boutiques de downtime (hors partie) : par région, tout le monde voit le même stock, renouvelé chaque jour à minuit (heure de Toronto) ---------- */
+const MK_TAILLE={waterdeep:"cite","baldurs-gate":"cite",neverwinter:"cite",luskan:"ville",silverymoon:"ville",mirabar:"ville",daggerford:"bourg",triboar:"bourg"};
+const MK_PLAN={cite:{l:"Grande cité",lieu:"cite",t:{general:3,forge:3,apo:2,arcane:2,sellier:2,provisions:3,temple:2,fourgue:2},amb:3},
+  ville:{l:"Ville",lieu:"ville",t:{general:1,forge:1,apo:1,arcane:1,sellier:1,provisions:1,temple:1,fourgue:1},amb:2},
+  bourg:{l:"Petite ville",lieu:"ville",t:{general:1,forge:1,apo:1,provisions:1,temple:1,sellier:1},amb:3},
+  campagne:{l:"Campagne",lieu:"rural",t:{general:1,forge:1},amb:2}};
+// Réputation dans la région → prix (REPU_DEF : rabais chez les Honorés, prix qui doublent chez les Craints, porte fermée aux Recherchés sauf au fourgue)
+const MK_REPU={1:-0.15,2:-0.10,3:-0.05,6:0.10,7:1};
+let MK_NOHOUSE=false,MK_V=[],MK_SUBK="",MK_UNSUB=null;const MK_CACHE={};
+function mkHash(s){let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19;}return h>>>0;}
+function mkRng(s){let a=mkHash(s);return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+function mkSeeded(seed,fn){const R=Math.random;Math.random=mkRng(seed);MK_NOHOUSE=true;try{return fn();}finally{Math.random=R;MK_NOHOUSE=false;}}
+function mkDay(ms){return new Date(ms||Date.now()).toLocaleDateString("en-CA",{timeZone:"America/Toronto"});}
+function mkLeft(){const n=Date.now(),d=mkDay(n);let lo=n,hi=n+26*3600e3;while(hi-lo>30000){const m=(lo+hi)/2;if(mkDay(m)===d)lo=m;else hi=m;}const mn=Math.round((hi-n)/60000);return Math.floor(mn/60)+" h "+String(mn%60).padStart(2,"0");}
+function mkShops(bid){const day=mkDay(),k=bid+"|"+day;if(MK_CACHE[k])return MK_CACHE[k];
+  const T=MK_TAILLE[bid]||"bourg",P=MK_PLAN[T],out=[],names=new Set();
+  const make=(id,type,lieu,idSeed,amb)=>{let g=null;for(let v=0;v<8;v++){g=mkSeeded(idSeed+"|"+v,()=>shopGen(type,lieu,bid));if(!names.has(g.nom))break;}names.add(g.nom);
+    const s=mkSeeded(id+"|"+day,()=>shopGen(type,lieu,bid));
+    out.push({id,nom:g.nom,type,lieu,amb:!!amb,region:bid,marchand:g.marchand,espece:g.espece,trait:g.trait,inv:s.inv,fonds:s.fonds,cap:s.cap,mix:s.mix});};
+  Object.keys(P.t).forEach(type=>{for(let n=1;n<=P.t[type];n++)make(bid+"-"+type+"-"+n,type,P.lieu,bid+"|"+type+"|"+n,false);});
+  const at=Object.keys(SHOP_TYPES).filter(t=>SHOP_TYPES[t].lx.indexOf("ambulant")>=0);
+  for(let n=1;n<=P.amb;n++){const type=mkSeeded(bid+"|"+day+"|amb"+n,()=>shopPick(at));make(bid+"-amb-"+n,type,"ambulant",bid+"|"+day+"|amb"+n+"|id",true);}
+  Object.keys(MK_CACHE).forEach(x=>{if(x.split("|")[1]!==day)delete MK_CACHE[x];});return MK_CACHE[k]=out;}
+function mkSub(){const day=mkDay();if(MK_SUBK===day)return;if(MK_UNSUB){try{MK_UNSUB();}catch(e){}}MK_SUBK=day;MK_V=[];
+  MK_UNSUB=onSnap(query(collection(db,"marche"),where("j","==",day)),snap=>{MK_V=snap.docs.map(d=>Object.assign({id:d.id},d.data()));if(ui.office&&ui.office.indexOf("marche-")===0)render();},e=>console.warn("marche",e));}
+function mkUnsub(){if(MK_UNSUB){try{MK_UNSUB();}catch(e){}}MK_UNSUB=null;MK_SUBK="";}
+// Stock du jour : le stock tiré moins les ventes ; les objets revendus par les aventuriers s'ajoutent (uniques)
+function mkInv(S){const V=MK_V.filter(v=>v.b===S.id);
+  const inv=S.inv.map((it,i)=>{const sold=V.filter(v=>v.sens==="achat"&&v.i===i).reduce((t,v)=>t+(+v.q||0),0);return Object.assign({},it,{i,stock:it.stock==null?null:Math.max(0,it.stock-sold)});});
+  V.filter(v=>v.sens==="rachat").forEach(v=>{const sold=V.filter(x=>x.sens==="achat"&&x.r===v.id).reduce((t,x)=>t+(+x.q||0),0);inv.push({nom:v.nom,prix:shopRound(+v.prix||0),base:+v.prix||0,stock:Math.max(0,(+v.q||1)-sold),r:v.id,rachat:true,par:v.nomA||""});});
+  return inv;}
+function mkCaisse(S){return shopRound(MK_V.filter(v=>v.b===S.id).reduce((t,v)=>t+(v.sens==="achat"?(+v.prix||0)*(+v.q||0):-(+v.paye||0)),S.fonds));}
+function mkWho(){const dm=ui.dm&&isAdmin,L=dm?ranked().filter(a=>a.proprietaire):myChars();let W=L.find(a=>a.id===ui.mkW);if(!W&&L.length===1)W=L[0];return {L,W};}
+function mkRep(W,bid){return W?cR(renown(W,bid)):5;}
+function mkMod(W,bid,S){const r=mkRep(W,bid);if(S.type==="fourgue")return r>=8?0.25:0;return MK_REPU[r]||0;}
+function mkFerme(W,bid,S){return S.type!=="fourgue"&&mkRep(W,bid)>=8;}
+function mkFourgueOk(W,bid){if(ui.dm&&isAdmin)return true;if(!W)return false;const c=renown(W,bid);return cN(c)>=3||cR(c)>=6;}
+function mkLoadF(aid){ui.mkF={aid,load:true};getDoc(doc(db,"feuilles",aid)).then(sn=>{if(!ui.mkF||ui.mkF.aid!==aid)return;const F=sn.exists()?sn.data():{};ui.mkF={aid,bourse:F.bourse||{},inv:(F.inv||[]).map((x,i)=>Object.assign({i},x)).filter(x=>String(x.n||"").trim())};render();}).catch(e=>{console.error(e);ui.mkF={aid,inv:[],err:errText(e)};render();});}
+function mkBourseTxt(B){const t=Object.keys(COIN_V).reduce((s,k)=>s+Math.max(0,+((B||{})[k])||0)*COIN_V[k],0);return (t/100).toLocaleString("fr-CA")+" po";}
+function marcheView(bid){const b=office(bid);if(!b)return '<p class="empty">Région inconnue.</p>';mkSub();
+  const T=MK_TAILLE[bid]||"bourg",P=MK_PLAN[T],{L,W}=mkWho(),dm=ui.dm&&isAdmin,cite=P.lieu==="cite";
+  if(W&&(!ui.mkF||ui.mkF.aid!==W.id))setTimeout(()=>mkLoadF(W.id),0);
+  const F=W&&ui.mkF&&ui.mkF.aid===W.id?ui.mkF:null;
+  let shops=mkShops(bid).filter(S=>S.type!=="fourgue"||mkFourgueOk(W,bid));
+  let h='<section class="mkhead"><p class="desc">'+esc(P.l)+' · '+shops.filter(s=>!s.amb).length+' boutiques et '+shops.filter(s=>s.amb).length+' marchands ambulants aujourd\'hui. <strong>Nouvel arrivage dans '+mkLeft()+'</strong> (chaque jour à minuit) : les stocks se renouvellent et d\'autres marchands ambulants passent en ville.</p>';
+  if(!user||user.isAnonymous)return h+'<p class="desc">Connecte-toi pour faire des emplettes.</p></section>'+mkList(shops,bid,null,null,cite);
+  if(!L.length)return h+'<p class="desc">Crée d\'abord un personnage pour faire des emplettes.</p></section>'+mkList(shops,bid,null,null,cite);
+  h+='<div class="mkwho">'+(L.length>1||dm?'<label for="mk-w">Qui magasine ?<select id="mk-w" data-mk="w"><option value="">— Choisir —</option>'+L.map(a=>'<option value="'+esc(a.id)+'"'+(W&&a.id===W.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'<span>Tu magasines avec <strong>'+esc(W.nom)+'</strong></span>');
+  if(W){const r=mkRep(W,bid),m=MK_REPU[r]||0;h+='<span class="mkbourse">Bourse : <strong>'+(F&&!F.load?mkBourseTxt(F.bourse):'…')+'</strong></span><span class="desc">Réputation à '+esc(b.nom)+' : <strong>'+esc(rTitre(r))+'</strong>'+(r>=8?' · les marchands honnêtes refusent de te servir':m?' · prix '+(m>0?'+':'−')+Math.round(Math.abs(m)*100)+' %':' · prix normaux')+'</span>';}
+  h+='</div>'+(ui.mkMsg?'<p class="toast" role="status">'+ui.mkMsg+'</p>':'')+'</section>';
+  return h+mkList(shops,bid,W,F,cite);}
+function mkList(shops,bid,W,F,cite){const types=[...new Set(shops.filter(s=>!s.amb).map(s=>s.type))],f=ui.mkT&&(ui.mkT==="amb"||types.indexOf(ui.mkT)>=0)?ui.mkT:"";
+  let h='<div class="mkchips" role="group" aria-label="Type de boutique"><button class="chip'+(!f?' on':'')+'" data-a="mk-t" data-v="" aria-pressed="'+!f+'">Toutes</button>'+types.map(t=>'<button class="chip'+(f===t?' on':'')+'" data-a="mk-t" data-v="'+t+'" aria-pressed="'+(f===t)+'">'+esc(SHOP_TYPES[t].l)+'</button>').join("")+'<button class="chip'+(f==="amb"?' on':'')+'" data-a="mk-t" data-v="amb" aria-pressed="'+(f==="amb")+'">🛒 Marchands ambulants</button></div>';
+  const L=shops.filter(s=>!f||(f==="amb"?s.amb:(!s.amb&&s.type===f)));
+  return h+'<div class="mkshops">'+L.map(S=>mkCard(S,bid,W,F,cite)).join("")+'</div>';}
+function mkCard(S,bid,W,F,cite){const open=!!(ui.mkOpen||{})[S.id],T=SHOP_TYPES[S.type]||{},mod=W?mkMod(W,bid,S):0,ferme=W&&mkFerme(W,bid,S),inv=mkInv(S),caisse=mkCaisse(S),pp=S.lieu==="cite";
+  let h='<article class="shop mkshop'+(open?' open':'')+'"><button class="mksum" data-a="mk-open" data-id="'+esc(S.id)+'" aria-expanded="'+open+'"><strong>'+esc(S.nom)+'</strong> <span class="desc">'+esc(T.l||"")+(S.amb?' · marchand ambulant, aujourd\'hui seulement':'')+'</span>'+(inv.some(x=>x.trouvaille&&x.stock)?' <span class="findtag">✦ Trouvaille</span>':'')+'</button>';
+  if(!open)return h+'</article>';
+  h+='<p class="shopwho"><strong>'+esc(S.marchand)+'</strong> ('+esc(S.espece)+') : '+esc(S.trait)+'</p>';
+  if(ferme)return h+'<p class="shopoffer">« Toi, je te connais. Dehors, avant que j\'appelle la garde ! » La porte te claque au nez.</p></article>';
+  h+='<ul class="shopinv">'+inv.map(it=>{const p=shopRound(it.prix*(1+mod)),k=it.r?"r"+it.r:"i"+it.i,multi=it.stock==null||it.stock>1;
+    return '<li class="'+(it.stock===0?'out':'')+(it.trouvaille?' find':'')+'"><span class="sn">'+(it.trouvaille?'<span class="findtag">✦ Trouvaille</span> ':'')+esc(it.nom)+(it.rar&&RAR[it.rar]?' <span class="rar r-'+it.rar+'">'+esc(RAR[it.rar][1])+'</span>':'')+(it.trouvaille?'<span class="findwhy">'+esc(it.trouvaille)+'</span>':'')+(it.rachat?'<span class="findwhy">Revendu ici aujourd\'hui'+(it.par?' par '+esc(it.par):'')+'.</span>':'')+'</span><span class="sp">'+fmtPo(p,pp)+'</span><span class="sq">'+(it.svc?'service':it.stock===0?'épuisé':'×'+it.stock)+'</span>'+
+      (W&&it.stock!==0?(multi?'<input type="number" class="feun" id="mkq-'+esc(S.id)+'-'+k+'" min="1" max="'+(it.stock==null?20:it.stock)+'" value="1" aria-label="Quantité de '+esc(it.nom)+'">':'<span class="mkqph" aria-hidden="true"></span>')+'<button class="mini gold" data-a="mk-buy" data-id="'+esc(S.id)+'" data-v="'+k+'"'+(ui.mkBusy?' disabled':'')+'>Acheter</button>':'')+'</li>';}).join("")+'</ul>';
+  h+='<p class="desc">Caisse du jour : '+fmtPo(caisse,pp)+' · rachète à <strong>50 %</strong> de la valeur, jusqu\'à '+fmtPo(Math.min(S.cap,Math.max(0,caisse)),pp)+' par objet.</p>';
+  if(W){h+='<details class="mksell"'+((ui.mkSell||"")===S.id?' open':'')+'><summary data-a="mk-sellopen" data-id="'+esc(S.id)+'">Vendre à '+esc(S.marchand.split(" ")[0])+'</summary>';
+    if(!F||F.load)h+='<p class="desc">Lecture de l\'inventaire…</p>';
+    else{const inv2=F.inv.filter(x=>!gsQuestItem(x));
+      h+=inv2.length?'<ul class="mksellinv">'+inv2.map(x=>{const v=+x.valeur||0,qm=Math.max(1,Math.floor(+x.qte||1)),o=mkOffer(S,v);
+        return '<li><span class="sn">'+esc(x.n)+(qm>1?' <span class="desc">×'+qm+'</span>':'')+'</span><span class="sp">'+(v?fmtPo(o,pp)+(qm>1?' <span class="desc">/ unité</span>':''):'<span class="muted" title="Indique sa valeur dans ta fiche">valeur ?</span>')+'</span>'+(v&&o>0?(qm>1?'<input type="number" class="feun" id="mks-'+esc(S.id)+'-'+x.i+'" min="1" max="'+qm+'" value="1" aria-label="Quantité de '+esc(x.n)+'">':'')+'<button class="mini" data-a="mk-sell" data-id="'+esc(S.id)+'" data-v="'+x.i+'"'+(ui.mkBusy?' disabled':'')+'>Vendre</button>':'')+'</li>';}).join("")+'</ul><p class="desc">Les objets de quête ne se vendent pas. Un objet sans valeur dans ta fiche ne peut pas être vendu.</p>':'<p class="desc">Rien à vendre.</p>';}
+    h+='</details>';}
+  return h+'</article>';}
+function mkOffer(S,v){const c=mkCaisse(S);return shopRound(Math.max(0,Math.min(v*0.5,S.cap,c)));}
+function mkFind(bid,id){return mkShops(bid).find(x=>x.id===id);}
+async function mkBuy(bid,id,k){const S=mkFind(bid,id),{W}=mkWho(),dm=ui.dm&&isAdmin;if(!S||!W||ui.mkBusy)return;if(!dm&&(!user||W.proprietaire!==user.uid))return;if(mkFerme(W,bid,S))return;
+  const it=mkInv(S).find(x=>(x.r?"r"+x.r:"i"+x.i)===k);if(!it||it.stock===0)return;
+  const qi=document.getElementById("mkq-"+id+"-"+k),q=Math.max(1,Math.min(it.stock==null?20:it.stock,Math.floor(+(qi&&qi.value)||1))),unit=shopRound(it.prix*(1+mkMod(W,bid,S))),tot=Math.round(unit*q*100)/100;
+  ui.mkBusy=true;ui.mkMsg="";render();
+  try{const sn=await getDoc(doc(db,"feuilles",W.id)),F=sn.exists()?sn.data():{},bo=bourseDebit(F.bourse,Math.round(tot*100));
+    if(!bo){ui.mkMsg="Pas assez d'argent : la bourse de "+esc(W.nom)+" contient "+mkBourseTxt(F.bourse)+", il faut "+tot.toLocaleString("fr-CA")+" po.";return;}
+    const inv=(F.inv||[]).slice(),b=office(bid),up={proprietaire:W.proprietaire,bourse:bo,majLe:serverTimestamp()};
+    if(!it.svc){const ex=inv.find(x=>String(x.n||"").trim()===String(it.nom).trim()&&!it.rar&&!it.trouvaille);if(ex)ex.qte=(+ex.qte||1)+q;else inv.push(Object.assign({n:String(it.nom).slice(0,120),qte:q,valeur:shopRound(+it.base||unit),notes:"Acheté chez "+S.nom+" ("+(b?b.nom:bid)+")",type:invType({n:it.nom,rar:it.rar})},it.rar?{rar:it.rar}:{}));
+      if(inv.length>200){ui.mkMsg="L'inventaire de "+esc(W.nom)+" est plein (200 lignes).";return;}up.inv=inv;}
+    const bt=writeBatch(db);bt.set(doc(db,"feuilles",W.id),up,{merge:true});
+    bt.set(doc(collection(db,"marche")),Object.assign({b:S.id,j:mkDay(),sens:"achat",nom:String(it.nom).slice(0,120),prix:unit,q,aid:W.id,uid:user.uid,nomA:String(W.nom).slice(0,60),ms:Date.now()},it.r?{r:it.r}:{i:it.i}));
+    await bt.commit();ui.mkMsg="✓ "+esc(W.nom)+" achète "+(q>1?q+" × ":"")+"« "+esc(it.nom)+" » chez "+esc(S.nom)+" pour "+tot.toLocaleString("fr-CA")+" po."+(it.svc?" (Un service : rien n'est ajouté à l'inventaire.)":" C'est dans son inventaire.");mkLoadF(W.id);}
+  catch(e){console.error(e);ui.mkMsg="L'achat n'a pas pu se faire : "+esc(errText(e));}
+  finally{ui.mkBusy=false;render();}}
+async function mkSell(bid,id,i){const S=mkFind(bid,id),{W}=mkWho(),dm=ui.dm&&isAdmin;if(!S||!W||ui.mkBusy)return;if(!dm&&(!user||W.proprietaire!==user.uid))return;if(mkFerme(W,bid,S))return;
+  ui.mkBusy=true;ui.mkMsg="";render();
+  try{const sn=await getDoc(doc(db,"feuilles",W.id)),F=sn.exists()?sn.data():{},inv=(F.inv||[]).slice(),x0=((ui.mkF||{}).inv||[]).find(y=>y.i===+i);
+    let j=x0?inv.findIndex((x,k)=>k===x0.i&&String(x.n)===String(x0.n)):-1;if(j<0&&x0)j=inv.findIndex(x=>String(x.n)===String(x0.n));
+    if(j<0){ui.mkMsg="Cet objet n'est plus dans l'inventaire.";return;}const x=inv[j];if(gsQuestItem(x))return;
+    const v=+x.valeur||0,qm=Math.max(1,Math.floor(+x.qte||1)),qi=document.getElementById("mks-"+id+"-"+i),q=Math.max(1,Math.min(qm,Math.floor(+(qi&&qi.value)||1)));
+    let paye=0;for(let n=0;n<q;n++)paye+=Math.max(0,Math.min(v*0.5,S.cap,mkCaisse(S)-paye));paye=shopRound(paye);
+    if(!(paye>0)){ui.mkMsg="« Désolé, je n'ai plus un sou en caisse aujourd'hui. »";return;}
+    if(qm-q>0)inv[j]=Object.assign({},x,{qte:qm-q});else inv.splice(j,1);
+    const bt=writeBatch(db);bt.set(doc(db,"feuilles",W.id),{proprietaire:W.proprietaire,inv,bourse:bourseCredit(F.bourse,Math.round(paye*100)),majLe:serverTimestamp()},{merge:true});
+    bt.set(doc(collection(db,"marche")),{b:S.id,j:mkDay(),sens:"rachat",nom:String(x.n).slice(0,120),prix:shopRound(v),paye,q,aid:W.id,uid:user.uid,nomA:String(W.nom).slice(0,60),ms:Date.now()});
+    await bt.commit();ui.mkMsg="✓ "+esc(S.marchand.split(" ")[0])+" rachète "+(q>1?q+" × ":"")+"« "+esc(x.n)+" » à "+esc(W.nom)+" pour <strong>"+paye.toLocaleString("fr-CA")+" po</strong> (dans sa bourse).";mkLoadF(W.id);}
+  catch(e){console.error(e);ui.mkMsg="La vente n'a pas pu se faire : "+esc(errText(e));}
+  finally{ui.mkBusy=false;render();}}
+
 async function shopAction(a,id,b,v,q){const P=ui.pt;P.boutiques=P.boutiques||[];const S=P.boutiques.find(x=>x.id===id);
   if(a==="pt-shop-gen"){const lieu=ui.shopLieu||"ville";const types=Object.keys(SHOP_TYPES).filter(k=>SHOP_TYPES[k].lx.indexOf(lieu)>=0);const ty=types.indexOf(v)>=0?v:types[0];
     P.boutiques.forEach(x=>{x.ouvert=false;});const s=shopGen(ty,lieu,q.bureau);P.boutiques.push(s);ptLog("Boutique : "+s.nom+" ("+SHOP_TYPES[ty].l+", "+SHOP_LIEUX[lieu].l.toLowerCase()+").");return true;}
@@ -15472,6 +15578,7 @@ document.addEventListener("click",async e=>{
     b.disabled=true;const hd=x.image&&k!=="mini"&&k!=="wiki"?await hdGet(k,id):"";await vitShow(b.getAttribute("data-n")||x.nom||x.titre,hd||x.image||"",tx);b.disabled=false;return;}
   if(a==="pt-cat"){ui.ptCat=id||"";render();return;}
   if(a.indexOf("pt-")===0||a.indexOf("son-")===0){await partyAction(a,id,b,e);return;}
+  if(a.indexOf("mk-")===0){const bid=(ui.office||"").slice(7);if(a==="mk-t"){ui.mkT=b.getAttribute("data-v")||"";render();return;}if(a==="mk-open"){ui.mkOpen=ui.mkOpen||{};ui.mkOpen[id]=!ui.mkOpen[id];render();return;}if(a==="mk-sellopen"){e.preventDefault();ui.mkSell=ui.mkSell===id?"":id;render();return;}if(a==="mk-buy"){mkBuy(bid,id,b.getAttribute("data-v"));return;}if(a==="mk-sell"){mkSell(bid,id,b.getAttribute("data-v"));return;}return;}
   if(a==="cart-buy"){cartBuy();return;}
   if(a.indexOf("cart-")===0){ui.cartMsg="";cartAct(a,id);render();return;}
   if(a.indexOf("gs-")===0){if(a==="gs-sec"){ui.gsSec=b.getAttribute("data-v");ui.gsConfirm=null;ui.gsMsg="";}else await gsAction(a,id);render();return;}
@@ -15781,6 +15888,7 @@ document.addEventListener("change",e=>{
     render();return;}
   if(e.target.id==="ec-t"){const m=document.getElementById("ec-menv");if(m)m.hidden=e.target.value!=="maison";return;}
   if(diceKeep(e.target))return;if(e.target.getAttribute&&e.target.getAttribute("data-ec")){ecChange(e.target);return;}
+  if(e.target.getAttribute&&e.target.getAttribute("data-mk")==="w"){ui.mkW=e.target.value;ui.mkF=null;ui.mkMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="sv"){ui.gsMsg="";gsSellLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="q"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};ui.gsSel[i]=+e.target.value||1;setTimeout(render,0);return;}

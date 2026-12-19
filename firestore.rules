@@ -291,6 +291,19 @@ service cloud.firestore {
         && (!('aventuriers' in request.resource.data) || request.resource.data.aventuriers is list);
       allow delete: if isAdmin();
     }
+    // ---------- Boutiques de downtime : journal des achats et des reventes du jour ----------
+    match /marche/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['b', 'j', 'sens', 'i', 'r', 'nom', 'prix', 'paye', 'q', 'aid', 'uid', 'nomA', 'ms'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.sens in ['achat', 'rachat']
+        && str(request.resource.data.b, 1, 80) && str(request.resource.data.j, 10, 10) && str(request.resource.data.nom, 1, 120)
+        && request.resource.data.q is int && request.resource.data.q >= 1 && request.resource.data.q <= 999
+        && request.resource.data.aid is string
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
     // ---------- Espace DM : notes secrètes et journal des évolutions (DM seulement) ----------
     match /notesdm/{id} {
       allow read, write: if isAdmin();
