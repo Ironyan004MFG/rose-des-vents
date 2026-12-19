@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Babillard de la Rose des Vents</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <style id="bb-style">
@@ -30,7 +30,18 @@ header svg{flex:none}
 h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0;letter-spacing:.04em;text-wrap:balance}
 .sub{font-style:italic;color:var(--on-board-muted);font-size:18px}
 .crumbs{align-self:flex-start;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-family:var(--display);font-size:13px;letter-spacing:.08em;color:var(--ink-soft,#c9bfa6)}.crumbs a{color:var(--gold)}.crumbs [aria-current]{color:#f3e9d0}
-.rapport{background:#ecdfc2;color:var(--ink);border-radius:10px;padding:26px 30px;max-width:820px;width:100%;box-sizing:border-box;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}.rapport h2{margin:8px 0 14px}.rapport .chr-top{display:flex;align-items:center;gap:10px;justify-content:space-between}.rapcorps{margin-top:18px;border-top:1px dashed #b39d74;padding-top:16px;font-size:17px;line-height:1.55}.rapcorps p{margin:0 0 .8em}.rapcorps h1,.rapcorps h2,.rapcorps h3{font-size:1.1em;margin:1.1em 0 .4em}
+.rapport{background:#ecdfc2;color:var(--ink);border-radius:10px;padding:26px 30px;max-width:820px;width:100%;box-sizing:border-box;margin:0 auto;box-shadow:0 10px 30px rgba(0,0,0,.35)}.rapport h2{margin:8px 0 14px}
+/* Rapports de mission en parchemin, comme le journal de Cenarius : papier ligné, taches, écriture à la main */
+.rapcorps{position:relative;margin:16px -6px 0;padding:26px 30px 34px;border-radius:6px;color:#4a3220;font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-size:23px;line-height:1.55;
+  background:radial-gradient(circle at 82% 12%,rgba(140,95,40,.13) 0 34px,transparent 35px 44px,rgba(140,95,40,.08) 45px 47px,transparent 48px),radial-gradient(circle at 12% 64%,rgba(140,95,40,.10) 0 26px,transparent 27px 34px,rgba(140,95,40,.07) 35px 36px,transparent 37px),repeating-linear-gradient(to bottom,transparent 0 calc(1.55em - 1px),rgba(120,90,50,.16) calc(1.55em - 1px) 1.55em),linear-gradient(160deg,#f6ead0,#ecdcb6 60%,#e6d2a6);
+  box-shadow:inset 0 0 40px rgba(120,80,30,.25),0 4px 14px rgba(0,0,0,.25)}
+.rapcorps h1,.rapcorps h2,.rapcorps h3,.rapcorps h4{font-family:Caveat,cursive;font-weight:700;color:#5a3418;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;margin:1.55em 0 0;line-height:1.55em}
+.rapcorps h1{font-size:1.6em;text-align:center;text-decoration:none;margin-top:0}.rapcorps h2{font-size:1.35em}.rapcorps h3{font-size:1.2em}
+.rapport .rapcorps p{margin:0!important}.rapcorps p+p{text-indent:1.4em}.rapcorps em{color:#6a4426}.rapcorps strong{color:#3a2010}
+.rapcorps img{display:block;max-width:100%;height:auto;margin:10px auto;mix-blend-mode:multiply}/* dessins à l'encre sur fond transparent : posés directement sur la page du carnet */
+.rapcorps ul,.rapcorps ol{margin:.2em 0 .6em 1.2em;padding:0}
+.rapcorps hr{border:0;border-top:1px dashed rgba(90,52,24,.4);margin:1em 0}
+@media (max-width:600px){.rapcorps{font-size:20px;padding:18px 16px 26px}}.rapport .chr-top{display:flex;align-items:center;gap:10px;justify-content:space-between}.rapcorps{margin-top:18px;border-top:1px dashed #b39d74;padding-top:16px;font-size:17px;line-height:1.55}.rapcorps p{margin:0 0 .8em}.rapcorps h1,.rapcorps h2,.rapcorps h3{font-size:1.1em;margin:1.1em 0 .4em}
 .raplink{font-weight:600}.chr-links a{color:#7a3e12}.chr-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;padding-top:10px;border-top:1px dashed #c9b98f}
 .butinpage{max-width:1100px}.qltab{width:100%;border-collapse:collapse}.qltab th,.qltab td{text-align:left;padding:6px 8px;border-top:1px dashed #b39d74;vertical-align:middle}.qltab thead th{font-size:12px;color:#6b5a44;border-top:0}.qltab tbody th{font-weight:600}.qltab tr.chg{background:rgba(216,180,94,.22)}.qltab select{min-width:170px}.qlwrap{overflow-x:auto}.qltab td[data-l="Valeur"]{white-space:nowrap}.qltab td,.qltab tbody th{color:var(--ink)}
 @media (max-width:700px){.qltab thead{display:none}.qltab tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;border-top:1px dashed #b39d74;padding:8px 0}.qltab th,.qltab td{border:0;padding:2px 0}.qltab tbody th{grid-column:1/-1}.qltab td[data-l]::before{content:attr(data-l);display:block;font-size:11px;color:#6b5a44}.qltab td[data-l="Pour qui"],.qltab td[data-l="Provenance"]{grid-column:1/-1}.qltab select{width:100%;min-width:0}}.qlbulk{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.qlmini h4{margin-bottom:2px}.qsaw{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin:14px 0}.qsa{background:#f6efdb;border:1px solid #c9b98f;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:2px;text-align:center}.qsi{font-size:26px}.qst{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#6b5a44}.qstab td{text-align:center}.qstab td[data-l]{white-space:nowrap}
