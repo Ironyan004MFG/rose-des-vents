@@ -13432,12 +13432,18 @@ function diceBanner(cv,R){const key=(cv.id||"cv")+"|ban";let H=DICE2D_HOST[key];
 // Un seul lancer 3D à la fois par tapis : un nouveau lancer attend que les dés précédents se posent (avant, il figeait leur mouvement sans lancer les nouveaux)
 const DICE3D_Q={};
 function dice3dShow(cv,R){const key=cv.id||"cv",p=(DICE3D_Q[key]||Promise.resolve()).catch(()=>{}).then(()=>dice3dShow1(cv,R));DICE3D_Q[key]=p;return p;}
+/* Mémoire graphique des dés 3D : la librairie peint chaque face sur sa propre toile (256 px, plus une toile de relief), et ne les libère jamais.
+   Sur les tapis de jeu : faces en 128 px et sans relief (4 à 8 fois moins de mémoire, rendu presque identique à la taille d'un dé à l'écran) ;
+   au-delà de 60 faces en cache, les plus anciennes sont libérées (textures rendues à la carte graphique). */
+function diceLight(box){try{const F=box.DiceFactory;if(F._rdvLight)return;F._rdvLight=1;const cts=F.calc_texture_size.bind(F);F.calc_texture_size=e=>Math.min(32,cts(e));F.setBumpMapping(false);
+  const ctm=F.createTextMaterial.bind(F);F.createTextMaterial=function(...a){const r=ctm(...a);try{const C=F.materials_cache,ks=Object.keys(C);if(ks.length>60&&!(box.diceList||[]).length){ks.forEach(k=>{const m=C[k];try{m&&m.composite&&m.composite.dispose&&m.composite.dispose();m&&m.bump&&m.bump.dispose&&m.bump.dispose();}catch(e){}});F.materials_cache={};}}catch(e){}return r;};}catch(e){console.warn("diceLight",e);}}
 async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){window.__diceDrop=Date.now();try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
     const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",light_intensity:1.1,strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
     if(lite){try{box.world.solver.iterations=8;}catch(e){}}
+    diceLight(box);
     B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
   dicePlace(B.host,cv);const dt=diceDt(R),T=[],V=[];
   // d100 = deux dés de 10 : celui des dizaines (00, 10… 90 ; « 00 » vaut 100 pour la librairie) et celui des unités (« 0 » vaut 10) ; 96 → 90 + 6, 100 → 00 + 0
@@ -13514,7 +13520,7 @@ const AT_SIG=new Map();function atSig(S){const j=JSON.stringify([S.bg,S.fg,S.ol,
 async function atApply3d(B,R,keys,vt){const raw=atOf(R),F=B.box.DiceFactory;F._rdvQ=null;
   if(!raw){const c=/^#[0-9a-f]{6}$/i.test(R.c||"")?R.c:"#d8b45e",n=parseInt(c.slice(1),16),lum=((n>>16&255)*299+(n>>8&255)*587+(n&255)*114)/1000,fg=lum>140?"#1b140c":"#ffffff";await B.box.updateConfig({theme_customColorset:{name:"rdv"+c.slice(1),background:c,foreground:fg,outline:fg==="#ffffff"?"#000000":"#fff6dc",texture:"none",material:"plastic"}});atSymReset(F);return;}
   const N=atN(raw),base=R.styD?"d"+(+R.styD._rev||0):R.sty+"-"+(+raw.majLe||0),C=B.box.DiceColors,items={};
-  /* sur les cartes et la télé, les dés avec image prennent seulement leurs couleurs (les textures d'image saturaient la carte graphique) ; l'image reste sur la table de dés et dans l'atelier */const IMGOK=!(B&&B.host&&B.host.id)||/fd-tray|at-3d/.test(String(B.host.id));
+  /* sur les cartes et la télé, les dés avec image prennent seulement leurs couleurs (les textures d'image saturaient la carte graphique) ; l'image reste sur la table de dés et dans l'atelier */const IMGOK=true;
   const prep=async(i,type)=>{const S0=N.sets[i],S=IMGOK||!(S0.tex==="img"||S0.symImg)?S0:Object.assign({},S0,{tex:"none",symImg:false,img:""}),tex=S.tex==="img"?(S.img?"img":"none"):S.tex,per=!!(S.img&&(tex==="img"||S.symImg)),key=i+"|"+(per?type:"");if(items[key])return items[key];const name="rdvS"+atSig(S)+(per?"-"+type:""),cs={name,background:S.bg,foreground:S.fg,outline:S.ol,texture:tex==="img"?"none":tex,material:S.mat};
     let fit=null,lab=null;if(per){const img=await atImg(S.img).catch(()=>null);if(img){fit=atFit(img,type);if(S.symImg)lab=await atImg(fit.toDataURL("image/png")).catch(()=>null);}}let n=C.colorsets[name];
     if(!n){n=await C.makeColorSet(Object.assign({},cs));/* texture copiée : la librairie partage ses textures entre tous les sets */n.texture=tex==="img"&&fit?{name:"img-"+name,composite:S.comp,texture:fit,material:S.mat}:Object.assign({},n.texture,{material:S.mat});}
