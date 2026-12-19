@@ -3502,7 +3502,14 @@ function rdLog(t){const d=new Date(),h=String(d.getHours()).padStart(2,"0")+":"+
 rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory||"?")+" Go"+((()=>{try{return ecLowMem()?" (carte basse définition)":"";}catch(e){return "";}})())+" · écran "+innerWidth+"x"+innerHeight+" ×"+(window.devicePixelRatio||1)+" · cache "+(RDV_GAME?"mémoire":"partagé"));
 // Un canevas perdu (veille, changement de carte graphique, onglet en arrière-plan) n'est pas un manque de mémoire :
 // avant, ça mettait l'appareil en « mémoire faible » pour toujours (dés 2D, carte à 6 images/s). Maintenant, seulement pour cet onglet.
-document.addEventListener("contextlost",e=>{rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));try{sessionStorage.setItem("rdv-lowmem-s","1");}catch(x){}gpuWarn();},true);
+document.addEventListener("contextlost",e=>{/* les dés 3D jettent eux-mêmes leur contexte quand le tapis change de taille : ce n'est pas une panne */if(Date.now()-(window.__diceDrop||0)<3000||(e.target&&e.target.closest&&e.target.closest(".dicehost")))return;rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));try{sessionStorage.setItem("rdv-lowmem-s","1");}catch(x){}gpuWarn();},true);
+/* Les décors déjà préparés (hors page) sont effacés avec la mémoire graphique, sans prévenir : on les jette tous pour que la carte se redessine (sinon elle reste noire) */
+function ecGpuReset(){try{Object.values(ecRenderers||{}).forEach(r=>{if(!r)return;r.stat=null;r.key=null;r.keyNS=null;r.statFail=null;r.mapK=null;});}catch(e){}
+  try{EC_SC.forEach(c=>{try{c.width=0;c.height=0;}catch(x){}});EC_SC.clear();EC_SCPX=0;}catch(e){}
+  try{[P90_CACHE,spTreeCache].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}catch(e){}
+  try{EC_TOKIMG.forEach((v,k)=>{if(v&&v.im&&v.im.getContext)EC_TOKIMG.delete(k);});}catch(e){}
+  rdLog("décors de carte rechargés après la perte de mémoire graphique");}
+document.addEventListener("contextlost",e=>{if(Date.now()-(window.__diceDrop||0)<3000||(e.target&&e.target.closest&&e.target.closest(".dicehost")))return;setTimeout(ecGpuReset,50);},true);document.addEventListener("contextrestored",()=>{setTimeout(ecGpuReset,50);},true);
 /* le navigateur a manqué de mémoire graphique : il continue sans accélération (carte saccadée, dés en 2D) jusqu'à son redémarrage ; on le dit clairement */
 function gpuWarn(){if(document.getElementById("gpu-warn"))return;try{if(sessionStorage.getItem("rdv-gpuw")==="1")return;sessionStorage.setItem("rdv-gpuw","1");}catch(e){}const d=document.createElement("div");d.id="gpu-warn";d.setAttribute("role","alert");
   d.style.cssText="position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:99999;max-width:560px;background:#2b1d10;color:#f6e9c8;border:2px solid #d8b45e;border-radius:10px;padding:12px 16px;font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.5)";
@@ -13426,7 +13433,7 @@ function diceBanner(cv,R){const key=(cv.id||"cv")+"|ban";let H=DICE2D_HOST[key];
 const DICE3D_Q={};
 function dice3dShow(cv,R){const key=cv.id||"cv",p=(DICE3D_Q[key]||Promise.resolve()).catch(()=>{}).then(()=>dice3dShow1(cv,R));DICE3D_Q[key]=p;return p;}
 async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
-  if(B&&(B.w!==W||B.h!==H)){try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
+  if(B&&(B.w!==W||B.h!==H)){window.__diceDrop=Date.now();try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
     const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",light_intensity:1.1,strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
