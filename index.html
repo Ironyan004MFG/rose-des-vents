@@ -12890,7 +12890,7 @@ function sonFirst(L){return L.find(sonHasId)||"";}
 function sonAuto(){const P=ui.pt,c=P&&ecCard(),E=P&&ecP();if(!c)return {m:"",t:{}};const cb=!!(P.combat&&P.combat.phase==="combat"),n=ptNorm((c.nom||"")+" "+(c.bureau||"")),ty=c.type==="chemin"?"route":c.type,nuit=/nuit|soir|crepus/.test(String((E&&E.lum)||"")),met=String((c.abri||ecIndoor(c.type))?"clair":((E&&E.meteo)||"clair")),t={};let m="";
   const has=re=>re.test(n);
   if(ty==="taverne"||has(/taverne|auberge|chope|hareng|louche|mat brise|cabaret/)){m=sonFirst(nuit?["taverne-nuit","taverne"]:["taverne"]);t.foule=0.6;}
-  else if(ty==="bureau"||has(/comptoir|guilde|siege/)){m=sonFirst(["comptoir","taverne"]);t[sonFirst(["foule-salle","foule"])||"foule"]=0.35;}
+  else if(ty==="bureau"||has(/comptoir|guilde|siege/)){/* comptoir de la Guilde : le mix des tavernes */m=sonFirst(nuit?["comptoir","taverne-nuit","taverne"]:["comptoir","taverne"]);t.foule=0.6;}
   else if(ty==="foret"||has(/foret|bois|bosquet|clairiere/)){m=sonFirst(["foret"]);t[nuit?"foret-nuit":"foret-jour"]=0.6;}
   else if(ty==="marais"||has(/marais|etang|tourbiere/)){m=sonFirst(["marais","mystere"]);t.marais=0.6;}
   else if(["grotte","mine","donjon","egouts","cave"].indexOf(ty)>=0||has(/grotte|mine|donjon|egout|crypte|cave|catacombe/)){m=sonFirst(["donjon","mystere"]);t.grotte=0.6;}
