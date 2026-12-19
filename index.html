@@ -3534,7 +3534,7 @@ function rdLog(t){const d=new Date(),h=String(d.getHours()).padStart(2,"0")+":"+
 rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory||"?")+" Go"+((()=>{try{return ecLowMem()?" (carte basse définition)":"";}catch(e){return "";}})())+" · écran "+innerWidth+"x"+innerHeight+" ×"+(window.devicePixelRatio||1)+" · cache "+(RDV_GAME?"mémoire":"partagé"));
 // Un canevas perdu (veille, changement de carte graphique, onglet en arrière-plan) n'est pas un manque de mémoire :
 // avant, ça mettait l'appareil en « mémoire faible » pour toujours (dés 2D, carte à 6 images/s). Maintenant, seulement pour cet onglet.
-document.addEventListener("contextlost",e=>{/* les dés 3D jettent eux-mêmes leur contexte quand le tapis change de taille : ce n'est pas une panne */if(Date.now()-(window.__diceDrop||0)<3000||(e.target&&e.target.closest&&e.target.closest(".dicehost")))return;PERF.gpu++;rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));try{sessionStorage.setItem("rdv-lowmem-s","1");}catch(x){}gpuWarn();},true);
+document.addEventListener("contextlost",e=>{/* les dés 3D jettent eux-mêmes leur contexte quand le tapis change de taille : ce n'est pas une panne */if(Date.now()-(window.__diceDrop||0)<3000||(e.target&&e.target.closest&&e.target.closest(".dicehost")))return;PERF.gpu++;{const nw=Date.now();window.__ecLoss=(window.__ecLoss||[]).filter(t=>nw-t<60000).concat(nw);if(window.__ecLoss.length>=2&&(window.__ecCut||0)<2){window.__ecCut=(window.__ecCut||0)+1;rdLog("⚠ pertes répétées : carte encore réduite (niveau "+window.__ecCut+")");}}rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));try{sessionStorage.setItem("rdv-lowmem-s","1");}catch(x){}gpuWarn();},true);
 /* Les décors déjà préparés (hors page) sont effacés avec la mémoire graphique, sans prévenir : on les jette tous pour que la carte se redessine (sinon elle reste noire) */
 function ecGpuReset(){try{Object.values(ecRenderers||{}).forEach(r=>{if(!r)return;r.stat=null;r.key=null;r.keyNS=null;r.statFail=null;r.mapK=null;});}catch(e){}
   try{EC_SC.forEach(c=>{try{c.width=0;c.height=0;}catch(x){}});EC_SC.clear();EC_SCPX=0;}catch(e){}
@@ -8184,7 +8184,7 @@ function statBureauRaw(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid]
 /* Couches fixes (comme des calques) : ce qui est au sol (chaises, cours des maisons, accessoires) va dans le décor du dessous ;
    ce qui couvre les personnages (toits, arbres, tentes, auvents) va dans une couche fixe du dessus ; seuls les objets animés restent redessinés à chaque image. */
 const LAYER_TOP=new Set(["sapin","arbre","deadtree","tree","toitplat","grange","tourelle","mausolee","camptent","tent","tente","etal","falaise","topiaire"]);
-function burLayers(x,g,s,c){g._lay=null;if(!TOP90||ecLowMem()||!(g.e===0||g.mup)||!g.walk)return;
+function burLayers(x,g,s,c){g._lay=null;if(!TOP90||ecLowMem()||window.__ecCut||!(g.e===0||g.mup)||!g.walk)return;
   const cv=x.canvas,top=document.createElement("canvas");top.width=cv.width;top.height=cv.height;const tx=top.getContext("2d");tx.setTransform(x.getTransform());
   const q0=V34Q,l0=V34LATE,t0=V34TOP;
   const flush=(ctx,fn)=>{V34Q=[];V34LATE=[];V34TOP=[];try{fn();}catch(e){console.warn(e);}const T=V34TOP;try{v34Occlude0(ctx,null,s);T.forEach(f=>f());}catch(e){console.warn(e);}V34Q=[];V34LATE=[];V34TOP=[];};
@@ -12782,7 +12782,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   else{const V=ecDmView(cw,ch,c);s=V.s;ox=V.ox;oy=V.oy;}
   // Le décor fixe est préparé à une échelle arrondie (le zoom libre du joueur ne le redessine pas à chaque cran), sans dépasser la taille d'un canevas.
   /* zoom : le décor fixe est préparé une seule fois en haute définition (2600 px, 1500 en mémoire basse), puis seulement agrandi ou réduit */
-  const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?(ecLowMem()?1500:2600)/(Math.max(c.w,c.h)*dpr):s;
+  const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?(ecLowMem()?[1500,1100,800][window.__ecCut||0]:2600)/(Math.max(c.w,c.h)*dpr):s;
   const key=c.type+"|"+c.seed+"|"+c.w+"x"+c.h+"|"+(c.url||"")+"|"+Math.round(sq*dpr*10)+"|"+ecSaison()+"|"+(c.bureau||"")+"|"+(+c.etage||0)+"|"+(c.niv?c.niv.min+":"+c.niv.max:"")+maisonEnvK(c)+"|off"+JSON.stringify(c.off||[])+"|tx"+(EC_TEX.ok>=EC_TEX.n?1:0);
   // Décor fixe : si sa préparation échoue (mémoire, toile trop grande…), on garde l'ancien décor et on réessaie plus petit, au lieu de laisser la carte noire jusqu'au rechargement
   /* zoom : tant que seule l'échelle change, on étire l'ancien décor et on attend que le zoom se stabilise (300 ms) avant de le redessiner net */
