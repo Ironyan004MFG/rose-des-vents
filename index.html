@@ -13112,7 +13112,9 @@ function tbFicheLink(qid){const mc=myChars();if(!mc.length)return "";const ins=s
 const CAR_L={for:"Force",dex:"Dextérité",con:"Constitution",int:"Intelligence",sag:"Sagesse",cha:"Charisme"};
 // DM : publie à qui c'est le tour (personnage du registre), sans attendre la carte
 let ptTourK="";
-function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):null;if(c&&c.inv&&c.owner){const ow=(P.liste||[]).find(x=>x.cid===c.owner&&x.kind==="pj"&&x.ref);return ow?{a:ow.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),inv:1,cp:c.cp||"",tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()}:null;}return c&&c.kind==="pj"&&c.ref?{a:c.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()}:null;}
+function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):null;if(c&&c.inv&&c.owner){const ow=(P.liste||[]).find(x=>x.cid===c.owner&&x.kind==="pj"&&x.ref);return ow?{a:ow.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),inv:1,cp:c.cp||"",tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()}:null;}if(c&&c.kind==="pj"&&c.ref)return {a:c.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()};
+  /* tour d'un ennemi ou d'un PNJ : publié aussi, pour que les joueurs puissent réagir (attaque d'opportunité, Bouclier…) ; jamais pour une créature cachée */
+  return c&&!c.cache?{a:"",n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),tg:ptTgList(c),rx:ptRxUsed(),en:1}:null;}
 // Crescendo (Don d'Aurora) : +2 aux attaques, dégâts et soins de qui porte l'effet (pas la concentration de la barde elle-même)
 // une réaction par round : ceux dont la case « Réaction » est cochée (elle se décoche au début de leur tour)
 function ptRxUsed(){return ((ui.pt&&ui.pt.liste)||[]).filter(c=>c.tr&&c.tr.r).map(c=>c.cid).slice(0,40);}
