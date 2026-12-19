@@ -12619,7 +12619,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   if(r.key!==key&&r.stat&&r.keyNS===keyNS){if(r.pendK!==key){r.pendK=key;r.pendT=now0;}if(now0-r.pendT<300)zWait=true;}
   if(r.key!==key&&!zWait&&!(r.statFail&&r.statFail.k===key&&performance.now()<r.statFail.t)){r.keyNS=keyNS;const sameMap=r.mapK===c.id+"|"+c.type+"|"+c.seed;if(!sameMap){r.A=EC_GEN[c.type]?{}:c.type==="image"?null:ecAnimInit(c);r.stat=null;r.img=null;}r.mapK=c.id+"|"+c.type+"|"+c.seed;
     if(c.type==="image"&&c.url){r.key=key;const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{r.img=im;};im.src=c.url;}
-    else{const was=SPT_B.on;SPT_B.on=false;let ok=false;for(const f of [1,0.7,0.5]){try{const ns=EC_GEN[c.type]?ecStaticGen(c,sq*dpr*f):ecStatic(c,sq*dpr*f);if(ns&&ns.width>0){r.stat=ns;ok=true;break;}}catch(err){console.warn("Décor de carte : échec à l'échelle ×"+f,err);}}SPT_B.on=was;
+    else{const was=SPT_B.on;SPT_B.on=false;let ok=false;for(const f of [1,0.7,0.5]){try{const ns=EC_GEN[c.type]?ecStaticGen(c,sq*dpr*f):ecStatic(c,sq*dpr*f);if(ns&&ns.width>0){r.stat=ns;ok=true;break;}}catch(err){console.warn("Décor de carte : échec à l'échelle ×"+f,err);PERF.err="décor ×"+f+" : "+String(err&&err.message||err).slice(0,90)+" · "+String(err&&err.stack||"").split("\n").slice(1,3).map(l=>l.trim().replace(/https?:\/\/[^ )]*\//g,"")).join(" < ").slice(0,140);if(f===0.5&&!PERF._errSent){PERF._errSent=1;rdLog("⚠ "+PERF.err);try{rdDirty=true;rdPush();}catch(x){}}}}SPT_B.on=was;
       if(ok){r.key=key;r.statFail=null;}else r.statFail={k:key,t:performance.now()+3000};}}
   EC_VIEW=s>0?[-ox/s,-oy/s,(cw-ox)/s,(ch-oy)/s]:null;
   x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle="#000";x.fillRect(0,0,cw,ch);x.save();x.translate(ox,oy);x.beginPath();x.rect(0,0,c.w*s,c.h*s);x.clip();
@@ -13454,7 +13454,7 @@ function perfDraw(){let el=document.getElementById("perf-hud");if(!perfOn()){if(
    'Mémoire JS : <span style="color:'+r(p.heap,400,900)+'">'+(p.heap==null?"?":p.heap+" Mo")+'</span><br>'+
    'Décor de carte : <span style="color:'+r(p.decor,60,150)+'">'+p.decor+' Mo</span> · cache sprites <span style="color:'+r(p.cache,40,80)+'">'+p.cache+' Mo</span><br>'+
    'Dés 3D : <span style="color:'+r(p.dice,80,200)+'">'+p.dice+' faces</span> · <span style="color:'+r(p.gl,2,4)+'">'+p.gl+' tapis 3D</span><br>'+
-   'Son décodé : <span style="color:'+r(p.aud,80,200)+'">'+p.aud+' Mo</span> · pertes GPU <span style="color:'+r(p.gpu,0,1)+'">'+p.gpu+'</span>';}
+   (PERF.err?'<span style="color:#ff7b6b">⚠ '+esc(PERF.err)+'</span><br>':'')+'Son décodé : <span style="color:'+r(p.aud,80,200)+'">'+p.aud+' Mo</span> · pertes GPU <span style="color:'+r(p.gpu,0,1)+'">'+p.gpu+'</span>';}
 document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.shiftKey&&(e.key==="P"||e.key==="p")){e.preventDefault();try{localStorage.setItem("rdv-perf",perfOn()?"0":"1");}catch(x){}perfDraw();}});
 /* Mémoire graphique des dés 3D : la librairie peint chaque face sur sa propre toile (256 px, plus une toile de relief), et ne les libère jamais.
    Sur les tapis de jeu : faces en 128 px et sans relief (4 à 8 fois moins de mémoire, rendu presque identique à la taille d'un dé à l'écran) ;
