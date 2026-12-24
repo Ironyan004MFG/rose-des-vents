@@ -257,6 +257,8 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .dtact{margin:8px 0;border-top:1px solid rgba(216,180,94,.25);padding-top:6px}
 .dtbox .dtact>summary{cursor:pointer;font-weight:600}
 .dtbox .dtcel{margin:6px 0 2px}
+.dtbox .dtband ul{margin:4px 0 6px;padding-left:18px}
+.dtbox .dtband li{margin:2px 0}
 .dtbox .warn{color:#f0a080}
 .dtbox .dtdm{border-top:1px dashed rgba(216,180,94,.35);padding-top:8px}
 .wikibody .croquis{float:right;width:44%;max-width:360px;margin:6px 0 12px 18px}
@@ -4784,12 +4786,33 @@ const DT_SCROLL=[[1,15],[1,25],[3,100],[5,150],[10,1000],[25,1500],[40,10000],[5
 const DT_MAGIC={classique:[5,50,1,"commun"],inhabituel:[10,200,3,"peu commun"],rare:[50,2000,6,"rare"],epique:[125,20000,11,"très rare"],legendaire:[250,100000,17,"légendaire"]}; // [jours, po, niveau min, nom] (Guide du maître 2024)
 const DT_CONSO=/potion|parchemin|élixir|elixir|huile|poussière|munition|flèche|carreau|bille|grenade/i;
 // Célébrité (spectacles) : paliers, multiplicateur du cachet, et l'ensemble avec lequel le personnage joue
-const DT_CELEB=[{s:0,t:"Musicienne de rue",m:1,g:"Seule, l'étui ouvert devant elle, au coin d'une place."},
-  {s:10,t:"Artiste locale",m:2,g:"Un duo : un musicien de taverne l'accompagne. Les aubergistes la réclament."},
-  {s:30,t:"Vedette régionale",m:3,g:"Une petite troupe (quatre musiciens) : on joue dans les grandes salles et chez les notables."},
-  {s:70,t:"Star de la Côte des Épées",m:5,g:"Une compagnie itinérante, avec chariot, costumes et machinistes : on la fait venir de ville en ville."},
-  {s:150,t:"Légende de Faerûn",m:10,g:"Un ensemble légendaire : salles combles, nobles et têtes couronnées. Les bardes chantent ses chansons."}];
+const DT_CELEB=[{s:0,t:"Musicienne de rue",m:1,g:"Au coin des places, l'étui ouvert devant soi."},
+  {s:10,t:"Artiste locale",m:2,g:"Les aubergistes la réclament : on joue dans les tavernes."},
+  {s:30,t:"Vedette régionale",m:3,g:"Les grandes salles et les salons des notables."},
+  {s:70,t:"Star de la Côte des Épées",m:5,g:"On la fait venir de ville en ville, avec chariot et costumes."},
+  {s:150,t:"Légende de Faerûn",m:10,g:"Salles combles, nobles et têtes couronnées. Les bardes chantent ses chansons."}];
 const DT_SHOW=[[25,6,4],[20,4,3],[15,2,2],[10,1,1]]; // résultat ≥ x : y d6 po (× multiplicateur), +z célébrité, notoriété : 1 (10-19) ou 2 (20+)
+// Le groupe : des musiciens tirés au hasard rejoignent le personnage (bonne prestation ou nouveau palier). Chaque membre augmente le cachet.
+const DT_BAND_MAX=12,DT_BAND_BONUS=0.2; // +20 % du multiplicateur par membre
+const DT_BAND={
+  race:[["humain","humaine"],["nain","naine"],["elfe","elfe"],["halfelin","halfeline"],["gnome","gnome"],["demi-orc","demi-orque"],["tieffelin","tieffeline"],["drakéide","drakéide"],["goliath","goliath"],["tortle","tortle"],["gobelin","gobeline"],["kenku","kenku"],["tabaxi","tabaxi"],["firbolg","firbolg"],["aarakocra","aarakocra"],["forgelier","forgelière"],["demi-elfe","demi-elfe"],["triton","tritonne"]],
+  disc:[["chant",["soprano","baryton","basse profonde","chant de gorge","yodel","voix de fausset","chœurs"]],
+    ["instrument",["luth","violon","flûte","cornemuse","tambour","harpe","vielle à roue","cor de chasse","lyre","tambourin","hautbois","orgue portatif","cistre","cloches","triangle","trompe en corne de bélier","contrebasse","cithare","cymbales","sacqueboute"]],
+    ["danse",["danse des sabres","claquettes naines","danse du ventre","danse des rubans","gigue endiablée","danse acrobatique"]],
+    ["spectacle",["jonglerie","crachage de feu","mime","contes","marionnettes","acrobaties","tours de passe-passe","dressage de rats savants"]]],
+  look:["une moustache gigantesque","un cache-œil (et une vue parfaite des deux yeux)","un chapeau à plumes démesuré","des tatouages de notes de musique partout","une éternelle chemise de nuit","une barbe tressée de clochettes","des lunettes rondes trop petites","un costume rapiécé de cent couleurs","une crête teinte en violet","une cape de velours mitée","des bottes à talons démesurés","un sourire où il manque une dent sur deux","des bijoux qui cliquettent à chaque pas","un maquillage de scène jamais retiré"],
+  trait:["fond en larmes à chaque fin de chanson","jure avoir joué devant un dragon","ne parle qu'en rimes","se dispute avec tout le monde sur le tempo","a le trac, mais seulement avant","mange pendant les répétitions","se prétend de sang royal","improvise des solos de dix minutes","connaît toutes les tavernes de la côte","a un faible pour chaque aubergiste","compose des chansons sur ses propres pieds","se dit porte-bonheur"],
+  nom:{humain:["Aldo","Berthe","Corentin","Dalia","Ernest","Fanchon","Gaspard","Hortense","Isidore","Jeanne"],nain:["Brokk","Durna","Grimli","Helga","Thrain","Vonna","Borin","Kilda"],elfe:["Aelar","Liriel","Thamior","Naivara","Ivellios","Sariel","Faen","Elandra"],
+    halfelin:["Pip","Rosie","Milo","Pervenche","Bilbon","Cora","Tobbin","Lavande"],gnome:["Fizzwick","Nyx","Bimpnottin","Orla","Zook","Tink","Glim","Pockle"],"demi-orc":["Grosh","Mara","Thokk","Ugra","Krusk","Volen"],
+    tieffelin:["Méchant","Lueur","Tourment","Espoir","Zariel","Kallista","Damakos","Nemeia"],drakéide:["Arjhan","Sora","Kriv","Nala","Torinn","Biri"],goliath:["Gae-Al","Kuori","Thotham","Manneo"],tortle:["Gonta","Sheel","Ubo","Quee"],
+    gobelin:["Snik","Bloop","Grizz","Nub","Pikk","Zaza"],kenku:["Clic-Clac","Gong","Tintin","Grincement"],tabaxi:["Plume-Dorée","Nuit-de-Lune","Trois-Pattes","Ronron"],firbolg:["Mousse","Sève","Grand-Chêne"],aarakocra:["Kriiik","Aile-Bleue","Pipeau"],
+    forgelier:["Cadence","Métronome","Soufflet","Rouage"],"demi-elfe":["Lyra","Tamsin","Corwin","Mireille"],triton:["Corail","Marée","Ondin","Perle"]},
+  surn:["la Fausse-Note","Cœur-de-Bronze","des Trois-Tavernes","Grosse-Voix","Pied-Léger","l'Infatigable","Sans-Rythme","Mille-Chansons","le Magnifique","Tambour-Battant","la Rumeur","Belle-Corde"]};
+function dtPick(L){return L[Math.floor(Math.random()*L.length)];}
+function dtRecrue(){const r=dtPick(DT_BAND.race),f=Math.random()<0.5,d=dtPick(DT_BAND.disc),spec=dtPick(d[1]),noms=DT_BAND.nom[r[0]]||DT_BAND.nom.humain;
+  return {nom:(dtPick(noms)+" "+dtPick(DT_BAND.surn)).slice(0,60),race:f?r[1]:r[0],f:f?1:0,disc:d[0],spec,look:dtPick(DT_BAND.look),trait:dtPick(DT_BAND.trait)};}
+function dtRecrueTxt(m){return ({instrument:"instrument : ",chant:"chant : ",danse:"danse : ",spectacle:"spectacle : "}[m.disc]||"")+m.spec;}
+function dtMult(F){const C=dtCel(F),n=((F&&F.celeb||{}).band||[]).length;return Math.round(C.c.m*(1+DT_BAND_BONUS*n)*100)/100;}
 function dtMs(v){return v&&v.toMillis?v.toMillis():typeof v==="number"?v:(Date.parse(v)||0);}
 function dtGain(a){const A=(calDoc&&calDoc.avances)||[],c0=dtMs(a.creeLe);let g=DT_BIENVENUE;A.forEach(x=>{if(c0&&x.ms&&x.ms<c0)return;g+=Math.max(0,(+x.tot||0)-((x.parts||[]).indexOf(a.id)>=0?(+x.dj||0):0));});return g;}
 function dtBal(a,F){const D=(F&&F.dt)||{};return Math.round((dtGain(a)+(+D.bonus||0)-(+D.spent||0))*100)/100;}
@@ -4804,6 +4827,8 @@ function dtCraftPlan(a){const t=ui.dtT||"objet",q=Math.max(1,Math.min(99,Math.fl
     return {n:m[0],qte:q,j,cp:po*100,min:R[2],item:{n:m[0],qte:q,valeur:m[1],rar:m[2],type:"magique"},note:"Objet "+R[3]+(co?" consommable (moitié du temps et du coût)":"")+" : niveau "+R[2]+" minimum, et les outils ou le sort qui conviennent."};}
   const it=SHOP_ITEMS.find(x=>x[0]===ui.dtIt)||SHOP_ITEMS.find(x=>x[1]>=1&&x[4]!=="s"),pr=+it[1]||0,j=Math.max(1,Math.ceil(pr*q/10)),cp=Math.floor(pr*q*100/2);
   return {n:it[0],qte:q,j,cp,item:{n:it[0],qte:q,valeur:pr},note:"Matériaux : la moitié du prix ; 1 jour de travail par tranche de 10 po du prix. Il faut la maîtrise de l'outil."};}
+function dtBandView(F,dm,a){const Ce=F.celeb||{},L=Ce.band||[];if(!L.length)return '<p class="desc">🎼 Pour l\'instant, tu joues seule. Une très bonne prestation attirera peut-être quelqu\'un…</p>';
+  return '<div class="dtband"><p><strong>🎼 '+esc(Ce.groupe||"Ton groupe")+'</strong> ('+L.length+' membre'+(L.length>1?'s':'')+' · +'+Math.round(DT_BAND_BONUS*L.length*100)+' % au cachet)</p><ul>'+L.map((m,i)=>'<li><strong>'+esc(m.nom)+'</strong>, '+esc(m.race)+' · '+esc(dtRecrueTxt(m))+'<span class="desc"> · '+esc(m.look)+' ; '+esc(m.trait)+'</span>'+(dm?' <button class="mini" type="button" data-a="dt-band-del" data-id="'+esc(a.id)+'" data-v="'+i+'" aria-label="Retirer '+esc(m.nom)+' du groupe">✕</button>':'')+'</li>').join("")+'</ul></div>';}
 function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(a),lvl=charLevel(a)||1;
   let h='<section class="feubox dtbox" id="dtbox"><h3>⏳ Temps libre</h3><p class="dtbal"><strong>'+dtFmtJ(bal)+'</strong> de temps libre</p>'+
     '<p class="desc">Chaque fois que la Guilde boucle une quête, le temps passe : tout le monde gagne ces jours, sauf ceux qui étaient en mission (moins les jours de la mission). Dépense-les ici.</p>';
@@ -4823,9 +4848,9 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
   // Spectacle
   const B=(F.comp||{})["Représentation"];
   h+='<details class="dtact"'+(ui.dtOpen==="show"?' open':'')+'><summary data-a="dt-open" data-v="show">🎻 Se produire en spectacle</summary>'+
-    '<p class="dtcel"><strong>'+esc(C.c.t)+'</strong> · célébrité '+C.p+(C.n?' / '+C.n.s+' pour « '+esc(C.n.t)+' »':'')+' · cachet ×'+C.c.m+'</p><p class="desc">'+esc(C.c.g)+'</p>'+
-    (C.k>=1&&!(F.celeb||{}).groupe?'<p class="desc">🎼 Ton ensemble a changé : parles-en au Maître de la Guilde pour lui donner un visage et un nom.</p>':(F.celeb||{}).groupe?'<p class="desc">🎼 Ton groupe : <strong>'+esc(F.celeb.groupe)+'</strong></p>':'')+
-    '<p class="desc">1 jour. Tu lances Charisme (Représentation)'+(B?'':' (sans maîtrise, ce sera dur)')+'. Cachet selon le résultat : 10 à 14 = 1d6 po, 15 à 19 = 2d6, 20 à 24 = 4d6, 25 et plus = 6d6, multiplié par ta célébrité. Un bon spectacle te fait connaître dans la région où tu joues (jusqu\'à « Connu » ; au-delà, il faut des quêtes).</p>'+
+    '<p class="dtcel"><strong>'+esc(C.c.t)+'</strong> · célébrité '+C.p+(C.n?' / '+C.n.s+' pour « '+esc(C.n.t)+' »':'')+' · cachet ×'+dtMult(F)+'</p><p class="desc">'+esc(C.c.g)+'</p>'+
+    dtBandView(F,dm,a)+
+    '<p class="desc">1 jour. Tu lances Charisme (Représentation)'+(B?'':' (sans maîtrise, ce sera dur)')+'. Cachet selon le résultat : 10 à 14 = 1d6 po, 15 à 19 = 2d6, 20 à 24 = 4d6, 25 et plus = 6d6, multiplié par ta célébrité et ton groupe (+20 % par membre). Une prestation de 20 ou plus peut attirer une recrue, et chaque nouveau palier en amène une. Un bon spectacle te fait connaître dans la région où tu joues (jusqu\'à « Connu » ; au-delà, il faut des quêtes).</p>'+
     '<div class="mpform"><label for="dt-reg">Où ?<select id="dt-reg" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===(ui.dtReg||"waterdeep")?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label>'+
     '<button class="btn gold sm" type="button" data-a="dt-show" data-id="'+esc(a.id)+'"'+(bal<1||ui.dtBusy?' disabled':'')+'>🎲 Monter sur scène</button></div></details>';
   // Journal
@@ -4847,6 +4872,8 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
     await run("Temps libre",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},D=Object.assign({},F.dt||{}),Ce=Object.assign({},F.celeb||{});
       if(n){D.bonus=Math.round(((+D.bonus||0)+n)*100)/100;D.log=(D.log||[]).concat([{t:"Ajustement du DM",j:-n,ms:Date.now()}]).slice(-30);}Ce.groupe=g;
       await setDoc(ref,{proprietaire:A.proprietaire||"",dt:D,celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id){ui.feu.dt=D;ui.feu.celeb=Ce;}ui.dtMsg="✓ Enregistré.";});return;}
+  if(a==="dt-band-del"){if(!dm)return;await run("Groupe",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},Ce=Object.assign({},F.celeb||{}),L=(Ce.band||[]).slice();L.splice(+v,1);Ce.band=L;
+      await setDoc(ref,{proprietaire:A.proprietaire||"",celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id)ui.feu.celeb=Ce;});return;}
   if(a==="dt-craft"){const P=dtCraftPlan(A);if(P.err||(P.min&&(charLevel(A)||1)<P.min))return;ui.dtBusy=true;
     await run("Fabrication",()=>dtDo(A,P.j,"Fabriqué : "+P.n+(P.qte>1?" ×"+P.qte:""),F=>{const b=bourseDebit(F.bourse,P.cp);if(!b)throw new Error("Pas assez d'argent pour les matériaux ("+gsFmt(P.cp/100)+").");
       const inv=(F.inv||[]).slice(),it=Object.assign({notes:"Fabriqué par "+A.nom},P.item),same=inv.find(y=>String(y.n||"").trim()===it.n&&!y.lec&&!y.coins);if(same)same.qte=(Math.floor(+same.qte||1))+it.qte;else inv.push(it);return {bourse:b,inv};}))
@@ -4855,13 +4882,15 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-show"){const F0=(ui.feu&&feuId===A.id)?ui.feu:{};if(dtBal(A,F0)<1){ui.dtMsg="Pas assez de temps libre.";return;}
     const bon=(()=>{try{return feuCalcs(A,ui.feu&&feuId===A.id?ui.feu:feuBlank()).comp["Représentation"]||0;}catch(e){return 0;}})(),reg=ui.dtReg||"waterdeep",rn=(bureaux.find(x=>x.id===reg)||{}).nom||reg;
     const R=diceD20(bon,A.nom,"#d8b45e",ui.feuAdv||"","Représentation (spectacle)");ui.feuAdv="";if(!R)return;try{tbBonApply(R);}catch(e){}R.ms=Date.now();
-    const C=dtCel(F0),T=DT_SHOW.find(x=>R.tot>=x[0]);let po=0;if(T){for(let i=0;i<T[1];i++)po+=1+Math.floor(Math.random()*6);po*=C.c.m;}const cel=T?T[2]:0,nn=T?(R.tot>=20?2:1):0;
+    const C=dtCel(F0),T=DT_SHOW.find(x=>R.tot>=x[0]);let po=0;if(T){for(let i=0;i<T[1];i++)po+=1+Math.floor(Math.random()*6);po=Math.round(po*dtMult(F0));}const cel=T?T[2]:0,nn=T?(R.tot>=20?2:1):0;
     const extra=T?'🎻 '+esc(rn)+' : cachet '+po+' po · +'+cel+' célébrité':'🎻 '+esc(rn)+' : public froid, rien dans l\'étui ce soir.';try{feuShare(R,A.id,extra);}catch(e){}
     ui.dtBusy=true;
     const ok=await run("Spectacle",()=>dtDo(A,1,"Spectacle à "+rn+" ("+R.tot+") : "+(T?po+" po, +"+cel+" célébrité":"rien"),F=>{const Ce=Object.assign({},F.celeb||{});const k0=dtCel(F).k;Ce.pts=(+Ce.pts||0)+cel;Ce.n=(+Ce.n||0)+1;
-      const o={celeb:Ce};if(po)o.bourse=bourseCredit(F.bourse,po*100);ui.dtUp=dtCel({celeb:Ce}).k>k0?dtCel({celeb:Ce}).c:null;return o;}));
+      const o={celeb:Ce};if(po)o.bourse=bourseCredit(F.bourse,po*100);ui.dtUp=dtCel({celeb:Ce}).k>k0?dtCel({celeb:Ce}).c:null;
+      const band=(Ce.band||[]).slice(),ch=ui.dtUp?1:R.tot>=25?0.5:R.tot>=20?0.25:0;ui.dtNew=null;
+      if(band.length<DT_BAND_MAX&&Math.random()<ch){ui.dtNew=dtRecrue();band.push(ui.dtNew);Ce.band=band;}return o;}));
     if(ok&&nn&&user)setDoc(doc(collection(db,"dtNoto")),{aid:A.id,uid:A.proprietaire||user.uid,bid:reg,n:nn,ms:Date.now()}).catch(e=>console.warn("notoriété du spectacle",e));
-    if(ok)ui.dtMsg=(T?"🎻 Bravo ! "+po+" po dans ta bourse, +"+cel+" célébrité.":"🎻 Public froid ce soir. Il y aura d'autres scènes.")+(ui.dtUp?" 🌟 Nouveau palier : <strong>"+esc(ui.dtUp.t)+"</strong> ! "+esc(ui.dtUp.g):"");
+    if(ok)ui.dtMsg=(T?"🎻 Bravo ! "+po+" po dans ta bourse, +"+cel+" célébrité.":"🎻 Public froid ce soir. Il y aura d'autres scènes.")+(ui.dtUp?" 🌟 Nouveau palier : <strong>"+esc(ui.dtUp.t)+"</strong> ! "+esc(ui.dtUp.g):"")+(ui.dtNew?" 🎉 Après le spectacle, quelqu'un t'attend en coulisses : <strong>"+esc(ui.dtNew.nom)+"</strong>, "+esc(ui.dtNew.race)+", "+esc(dtRecrueTxt(ui.dtNew))+", avec "+esc(ui.dtNew.look)+". "+(ui.dtNew.f?"Elle":"Il")+" veut rejoindre ton groupe !":"");
     ui.dtBusy=false;return;}}
 // Notoriété gagnée en spectacle : déposée par le joueur dans dtNoto, appliquée par l'appli du DM (plafond « Connu »)
 const DT_NOTO_DONE=new Set();
