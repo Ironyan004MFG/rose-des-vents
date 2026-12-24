@@ -14321,9 +14321,12 @@ function ecResOf(){const E=ecP();E.reserve=E.reserve||[];return E.reserve;}
 function ecPlayersInGame(q){const n=((ui.pt&&ui.pt.liste)||[]).filter(x=>x.kind==="pj").map(x=>x.nom),k=n.map(x=>ptNorm(x).trim());return n.concat(signupsFor(q.id).filter(s=>s.statut==="confirmee"&&k.indexOf(ptNorm(s.nom||"").trim())<0).map(s=>s.nom));}
 function ecHasPj(c,res,nm){const k=ptNorm(nm).trim();return (c.tokens||[]).concat(res).some(t=>t.k==="pj"&&ptNorm(t.n).trim()===k);}
 function ecTokDot(t){const col=t.k==="pj"?(t.c||"#d8b45e"):t.k==="en"?"#9b2c22":t.k==="lum"?"#e8a33a":"#3f6b8a";return '<span class="ecdot" style="background:'+col+'">'+(t.k==="lum"?(t.flamme===false?"✨":t.lp==="feu"?"🔥":"💡"):esc(String(t.n||"?").slice(0,1).toUpperCase()))+'</span>';}
+// Jetons du groupe sur une carte : joueurs et invocations des joueurs
+function ecGroupToks(c){const L=(ui.pt&&ui.pt.liste)||[];return (c&&c.tokens||[]).filter(t=>t.k==="pj"||(t.cid&&L.some(x=>x.cid===t.cid&&x.inv)));}
 function ecTray(q,c){const R=ecResOf(),P=ui.pt,pl=ecPlayersInGame(q).filter(nm=>!ecHasPj(c,R,nm)),inR=cid=>R.some(t=>t.cid===cid)||(c.tokens||[]).some(t=>t.cid===cid);
   const foes=(P.liste||[]).filter(x=>x.kind!=="pj"&&!(x.pv<=0)&&!inR(x.cid));
   let h='<section class="ectray" aria-label="Réserve de jetons"><h4>Réserve <span class="desc">: glisse un jeton sur la carte (ou touche-le, puis touche la carte)</span></h4>';
+  {const back=ecGroupToks(c);if(back.length)h+='<div class="ecrow2"><button class="mini gold" data-a="pt-ec-backall" title="Les jetons des joueurs (et de leurs invocations) restés sur cette carte reviennent dans la réserve, prêts à être reposés là où le groupe arrive">↩ Ramener tout le monde ('+back.length+')</button></div>';}
   h+='<div class="ecrestoks">'+(R.length?R.map(t=>'<span class="ecres'+(ui.ecArm===t.id?' arm':'')+'"><button class="ecresb" data-res="'+esc(t.id)+'" aria-pressed="'+(ui.ecArm===t.id)+'" title="Glisse-moi sur la carte">'+ecTokDot(t)+'<span>'+esc(t.n||"")+'</span></button><button class="ecresx" data-a="pt-ec-resdel" data-id="'+esc(t.id)+'" aria-label="Retirer '+esc(t.n||"ce jeton")+' de la réserve">×</button></span>').join(""):'<span class="desc">Vide. Ajoute des jetons ci-dessous.</span>')+'</div>';
   {const all=ecPlayersInGame(q),V=ecP().virt||{};
     h+='<div class="ecresadd">'+(all.length?'<table class="ecpl"><thead><tr><th scope="col">Joueur</th><th scope="col">Virtuel</th><th scope="col"><span class="sr">Jeton</span></th></tr></thead><tbody>'+all.map(nm=>{const kk=ptNorm(nm).trim(),sg=tbSignByName(q,nm),onMap=(c.tokens||[]).some(t=>t.k==="pj"&&ptNorm(t.n).trim()===kk),inRes=R.some(t=>t.k==="pj"&&ptNorm(t.n).trim()===kk);
@@ -14465,6 +14468,7 @@ async function ecAction(a,id,b,v,q){const E=ecP(),c=ecCard();
   if(a==="pt-ec-rm"){E.cartes=(E.cartes||[]).filter(k=>k.id!==id||k.id===E.active);ecPush(true);return true;}
   if(a==="pt-ec-clear"){if(v==="0"){ui.ecClear=false;return true;}if(v!=="1"){ui.ecClear=true;return true;}ui.ecClear=false;const keep=(E.cartes||[]).find(k=>k.id===E.active)||(E.cartes||[])[0];E.cartes=keep?[keep]:[];E.active=keep?keep.id:null;ecPush(true);return true;}
   if(a==="pt-ec-del"){E.cartes=E.cartes.filter(k=>k.id!==c.id);E.active=E.cartes.length?E.cartes[0].id:null;ecPush(true);return true;}
+  if(a==="pt-ec-backall"){const G=ecGroupToks(c);if(!G.length)return false;const R=ecResOf();G.forEach(t0=>{if(t0.k==="pj"&&tbVirt(t0.n))tbFigDel(q,t0.n);const o=Object.assign({},t0);delete o.x;delete o.y;R.push(o);});c.tokens=(c.tokens||[]).filter(k=>G.indexOf(k)<0);ui.ecSel=null;ptSave();ecPush(true);return true;}
   if(a==="pt-ec-back"){const t0=(c.tokens||[]).find(k=>k.id===ui.ecSel);if(!t0)return false;if(t0.k==="pj"&&tbVirt(t0.n))tbFigDel(q,t0.n);
     const o=Object.assign({},t0);delete o.x;delete o.y;c.tokens=c.tokens.filter(k=>k!==t0);ecResOf().push(o);ui.ecSel=null;ptSave();ecPush(true);return true;}
   if(a==="pt-ec-virt"){const kk=ptNorm(v).trim(),V=ecP().virt=Object.assign({},ecP().virt||{}),on=!!b.checked;if(on)V[kk]=true;else delete V[kk];
