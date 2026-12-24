@@ -271,6 +271,9 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .glrow .glerr{grid-column:1/-1;font-size:12px;color:#b0502a}
 .dtbox .glrow input,.dtbox .glrow select{min-width:0;font-size:13px}
 @media (max-width:760px){.dtbox .glrow{grid-template-columns:1fr 1fr}}
+.dtbox .arpre{margin:8px 0;padding:8px 10px;border:2px solid #d8b45e;border-radius:10px;background:rgba(216,180,94,.08)}
+.dtbox .arpret{font-family:var(--display);letter-spacing:.06em;margin:2px 0 4px}
+.dtbox .arjet{font-size:1.3em;letter-spacing:2px}
 .dtbox .arfight{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:8px 0;padding:10px;border-radius:8px;background:rgba(60,40,20,.08)}
 .dtbox .arside p{margin:2px 0}.dtbox .arnm{font-weight:700}
 .dtbox .arvs{font-family:var(--display);font-size:22px;color:#a0322a}
@@ -4994,11 +4997,23 @@ async function arAct(A,b,a){const S=ui.arF;if(!S||S.fin)return;const F=ui.feu&&f
         if(r.nat===20||(r.nat!==1&&r.tot>=E.ca)){const d=roll(r.nat===20);E.pv-=d;t+=r.nat===20?" : COUP CRITIQUE ! −"+d+" PV":" : touché, −"+d+" PV";if(x.eff){S.cond=x.eff;t+=", "+esc(cn(x.eff));}t+=".";}else t+=r.nat===1?" : échec critique !":" : raté.";}}
     if(used)t+=" (emplacement niv. "+used+")";S.log.push(t);S.menu="";
     if(!arCheckEnd(S))arEnemyTurn(S);if(arCheckEnd(S))await arEnd(A,S.e.pv<=0);}}
+// Avant le combat : l'affiche (adversaire, manche, jetons, bourse), puis « Combattre » ou « Pas maintenant »
+function arPreView(a,F){const P=ui.arPre,Ar=(F.dt||{}).arene||{},R0=arRun(Ar),key=R0?R0.ar:(ui.tlAre||"locale"),AA=AR_ARENES[key],rg=R0?+R0.rang||0:0,jt=R0?(R0.jetons==null?AR_JETONS:+R0.jetons):AR_JETONS,lvl=charLevel(a)||1,E=arEnemy(AA.d0+rg*AA.dd,lvl,P.adv),
+    pv=+((F.pv||{}).max)||+((a.stats||{}).pv)||10,ca=+F.ca||+((a.stats||{}).ca)||10,last=rg>=AA.n-1,men=E.at+5>=ca+3?"☠️ Redoutable":E.at+5>=ca?"⚠️ Coriace":"🙂 À ta portée";
+  return '<div class="arpre"><p class="arpret">🏟️ '+esc(AA.l)+' · manche '+(rg+1)+' / '+AA.n+(last?' · <strong>FINALE</strong>':'')+'</p>'+
+    '<div class="arfight"><div class="arside"><p class="arnm">'+esc(a.nom)+'</p><p>❤️ '+pv+' PV · 🛡️ CA '+ca+'</p><p>Jetons : <span class="arjet">'+(jt>0?'🎟️'.repeat(jt):'aucun')+'</span></p></div><div class="arvs">VS</div>'+
+    '<div class="arside"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(P.adv)+'</p><p>❤️ '+E.max+' PV · 🛡️ CA '+E.ca+' · 🎯 +'+E.at+' · 💥 '+esc(E.dg)+'</p><p>'+men+'</p></div></div>'+
+    '<p class="desc">Victoire : <strong>'+AA.po+' po</strong>'+(last?' + le prix de '+AA.prix+' po'+(AA.gain==="reg"?' et une entrée pour l\'arène régionale':AA.gain==="maj"?' et une entrée pour le Champ du Triomphe':' et la célébrité'):'')+'. Défaite : −1 jeton'+(jt<=1?' (<strong>le dernier !</strong>)':'')+'. Durée : une demi-journée.'+(!R0&&AA.ent?' Ton entrée sera utilisée.':'')+'</p>'+
+    '<div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-go" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>⚔️ Combattre (½ jour)</button><button class="btn sm" type="button" data-a="dt-ar-later">Pas maintenant</button></div></div>';}
+function arPreOpen(A){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;if(!glActs(F).length){ui.dtMsg="Remplis d'abord ta fiche de gladiateur (🛡️), avec au moins une attaque.";ui.glOpen=true;return;}
+  if(dtBal(A,F)<AR_DUREE){ui.dtMsg="Pas assez de temps libre (une demi-journée par combat).";return;}
+  const Ar=(F.dt||{}).arene||{},R0=arRun(Ar),key=R0?R0.ar:(ui.tlAre||"locale"),AA=AR_ARENES[key];if(!R0&&AA.ent&&!(+((Ar.entrees||{})[AA.ent])>0)){ui.dtMsg="Il te faut une entrée pour "+(AA.ent==="maj"?"le Champ du Triomphe":"l'arène régionale")+".";return;}
+  ui.arPre={aid:A.id,adv:(R0&&R0.adv)||(ui.arPre&&ui.arPre.aid===A.id&&ui.arPre.k===key&&ui.arPre.adv)||arAdv().n,k:key};}
 async function arStart(A){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;const Ar0=(F.dt||{}).arene||{};
   if(!glActs(F).length){ui.dtMsg="Remplis d'abord ta fiche de gladiateur (🛡️), avec au moins une attaque.";ui.glOpen=true;return;}
   if(dtBal(A,F)<AR_DUREE){ui.dtMsg="Pas assez de temps libre (une demi-journée par combat).";return;}
   const R0=arRun(Ar0),key=R0?R0.ar:(ui.tlAre||"locale"),AA=AR_ARENES[key],E0=Ar0.entrees||{};if(!R0&&AA.ent&&!(+E0[AA.ent]>0)){ui.dtMsg="Il te faut une entrée pour "+(AA.ent==="maj"?"le Champ du Triomphe":"l'arène régionale")+".";return;}
-  const lvl=charLevel(A)||1,abandon=!!Ar0.combat,adv0=R0&&R0.adv||arAdv().n;
+  const lvl=charLevel(A)||1,abandon=!!Ar0.combat,adv0=R0&&R0.adv||(ui.arPre&&ui.arPre.adv)||arAdv().n;
   const ok=await run("Arène",()=>dtDo(A,AR_DUREE,AA.l+", manche "+((R0?+R0.rang||0:0)+1)+" contre "+adv0,()=>{ui.dtArFn=Ar=>{let R=arRun(Ar);
       if(R&&abandon){Ar.d=(+Ar.d||0)+1;R.jetons=(R.jetons==null?AR_JETONS:+R.jetons)-1;if(R.jetons<=0){Ar.run=null;R=null;}}
       if(!R){R={ar:key,rang:0,jetons:AR_JETONS,adv:adv0};if(AA.ent){Ar.entrees=Object.assign({},Ar.entrees||{});Ar.entrees[AA.ent]=Math.max(0,(+Ar.entrees[AA.ent]||0)-1);}Ar.run=R;}
@@ -5039,7 +5054,7 @@ function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P
       (Ar.v||Ar.d?' Carrière : <strong>'+(Ar.v||0)+' victoire'+((Ar.v||0)>1?'s':'')+', '+(Ar.d||0)+' défaite'+((Ar.d||0)>1?'s':'')+'</strong>'+[["loc","de l\'arène locale"],["reg","de l\'arène régionale"],["maj","du Champ du Triomphe"]].filter(x=>Ti[x[0]]).map(x=>' · 🏆 champion '+x[1]+(+Ti[x[0]]>1?' ×'+Ti[x[0]]:'')).join("")+'.':'')+'</p>';}
   if(r==="crime")h+='<label for="tl-cr">Le coup<select id="tl-cr" data-dt="cr">'+[[50,10,"Petit larcin (50 po)"],[100,15,"Cambriolage (100 po)"],[200,20,"Gros coup (200 po)"],[1000,25,"Le casse du siècle (1 000 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlCr===x[0]?' selected':'')+'>'+x[2]+' · DD '+x[1]+'</option>').join("")+'</select></label><p class="desc">Discrétion, Escamotage, et le meilleur de Investigation, Perception ou Tromperie. 3 réussites : tout le butin ; 2 : la moitié ; 1 : rien ; 0 : pris, amende égale au butin.</p>';
   if(r==="fete")h+='<label for="tl-fe">La fête<select id="tl-fe" data-dt="fe">'+[[10,"Modeste (10 po)"],[50,"Aisée (50 po)"],[250,"Aristocratique (250 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlFe===x[0]?' selected':'')+'>'+x[1]+'</option>').join("")+'</select></label><p class="desc">Persuasion. 1-5 : tu te fais un ennemi ; 6-10 : rien ; 11-15 : un contact ; 16-20 : deux ; 21+ : trois.</p>';
-  if(r==="arene")return h+'</div>'+glSheet(a,F)+(ui.arF&&ui.arF.aid===a.id?arView(a,F):'<div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-start" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE||ui.dtBusy?' disabled':'')+'>⚔️ Entrer dans l\'arène (½ jour)</button></div>')+'</details>'+tlCarnet(a);
+  if(r==="arene")return h+'</div>'+glSheet(a,F)+(ui.arF&&ui.arF.aid===a.id?arView(a,F):ui.arPre&&ui.arPre.aid===a.id?arPreView(a,F):'<div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-start" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE||ui.dtBusy?' disabled':'')+'>⚔️ Entrer dans l\'arène (½ jour)</button></div>')+'</details>'+tlCarnet(a);
   h+='<label for="dt-reg3">Où ?<select id="dt-reg3" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===(ui.dtReg||"waterdeep")?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label><button class="btn gold sm" type="button" data-a="dt-risk" data-id="'+esc(a.id)+'"'+(bal<(r==="arene"?AR_DUREE:1)||ui.dtBusy?' disabled':'')+'>'+(r==="arene"?'⚔️ Combattre (½ jour)':'🎲 Y aller')+'</button></div></details>';
   return h+tlCarnet(a);}
 function tlCarnet(a){const mine=tlAll.filter(x=>x.aid===a.id);return mine.length?'<details class="dtact"><summary>📓 Carnet ('+mine.length+')</summary><ul class="tlcar">'+mine.slice(0,30).map(x=>'<li>'+tlLine(x,true)+'</li>').join("")+'</ul></details>':'';}
@@ -5106,6 +5121,7 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-gl-add"){glReadEd();(ui.glEd=ui.glEd||[]).push({n:"",t:"atk",hit:"",dmg:"",eff:"",niv:0});return;}
   if(a==="dt-gl-del"){glReadEd();(ui.glEd||[]).splice(+v,1);return;}
   if(a==="dt-ar-close"){ui.arF=null;return;}
+  if(a==="dt-ar-later"){ui.arPre=null;return;}
   if(a.indexOf("dt-ar-")===0&&ui.arF){const A2=aventuriers.find(x=>x.id===ui.arF.aid);if(A2)await arAct(A2,b,a);return;}
   if(!A)return;const dm=ui.dm&&isAdmin;if(!dm&&!(user&&A.proprietaire===user.uid))return;
   if(a==="dt-adj"){if(!dm)return;const n=+((document.getElementById("dt-adj")||{}).value)||0,g=String((document.getElementById("dt-grp")||{}).value||"").trim().slice(0,60);
@@ -5113,7 +5129,8 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
       if(n){D.bonus=Math.round(((+D.bonus||0)+n)*100)/100;D.log=(D.log||[]).concat([{t:"Ajustement du DM",j:-n,ms:Date.now()}]).slice(-30);}Ce.groupe=g;
       await setDoc(ref,{proprietaire:A.proprietaire||"",dt:D,celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id){ui.feu.dt=D;ui.feu.celeb=Ce;}ui.dtMsg="✓ Enregistré.";});return;}
   if(a==="dt-enq"||a==="dt-risk"){await tlAction(a,b,A);return;}
-  if(a==="dt-ar-start"){ui.dtBusy=true;await arStart(A);ui.dtBusy=false;return;}
+  if(a==="dt-ar-start"){arPreOpen(A);return;}
+  if(a==="dt-ar-go"){ui.dtBusy=true;await arStart(A);ui.arPre=null;ui.dtBusy=false;return;}
   if(a==="dt-gl-imp"){const F=ui.feu&&feuId===A.id?ui.feu:null;if(F){glReadEd();const I=glImport(A,F),have=new Set((ui.glEd||[]).map(x=>String(x.n).trim().toLowerCase()));ui.glEd=(ui.glEd||[]).concat(I.filter(x=>!have.has(String(x.n).trim().toLowerCase()))).slice(0,20);ui.dtMsg="📥 Importé de ta fiche : vérifie chaque ligne (⚠️ = à corriger), puis Enregistrer.";}return;}
   if(a==="dt-gl-save"){glReadEd();const L=(ui.glEd||[]).filter(x=>x.n&&String(x.n).trim()).slice(0,20).map(x=>({n:String(x.n).slice(0,40),t:x.t||"atk",hit:String(x.hit||"").slice(0,12),car:String(x.car||"").slice(0,3),dmg:String(x.dmg||"").slice(0,30),eff:String(x.eff||"").slice(0,20),niv:+x.niv||0}));
     await run("Fiche de gladiateur",async()=>{await setDoc(doc(db,"feuilles",A.id),{proprietaire:A.proprietaire||"",glad:{act:L}},{merge:true});if(ui.feu&&feuId===A.id)ui.feu.glad={act:L};ui.glEdFor=null;ui.dtMsg="✓ Fiche de gladiateur enregistrée."+(L.some(glCheck)?" Certaines lignes sont à corriger (⚠️).":"");});return;}
