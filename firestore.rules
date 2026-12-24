@@ -22,7 +22,8 @@ service cloud.firestore {
     function validFeuille(d) {
       return d.keys().hasOnly(['proprietaire', 'sousclasse', 'historique', 'car', 'sauv', 'comp', 'pv', 'dv', 'mort', 'ca', 'vitesse',
                                'taille', 'inspi', 'armes', 'traits', 'maitr', 'sorts', 'equip', 'bourse', 'notes', 'majLe',
-                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don'])
+                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don', 'crMus'])
+        && (!('crMus' in d) || (d.crMus is map && d.crMus.size() <= 2 && (!('s' in d.crMus) || (d.crMus.s is list && d.crMus.s.size() <= 5))))
         && (!('don' in d) || (d.don is map && d.don.size() <= 2 && (!('c' in d.don) || (d.don.c is list && d.don.c.size() <= 52))))
         && d.proprietaire is string
         && (!('caMods' in d) || (d.caMods is map && d.caMods.size() <= 6))
@@ -380,6 +381,27 @@ service cloud.firestore {
     }
     // Atelier de dés : les sets de dés d'un personnage (id = aventurier), jusqu'à 6, et le set de chaque dé. Lisible par tous (télé comprise) ;
     // seuls le DM et le propriétaire du personnage l'écrivent ou l'effacent. Le motif (image) reste léger.
+    // Fichiers audio téléversés par un joueur (musique du Crescendo) : une fiche méta + des morceaux de 900 ko en octets
+    match /musiques/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['uid', 'aid', 'nom', 'type', 'size', 'n', 'ms'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.aid, 1, 80) && str(request.resource.data.nom, 0, 80) && str(request.resource.data.type, 0, 40)
+        && request.resource.data.size is int && request.resource.data.size <= 12000000
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 14);
+      allow update: if false;
+      allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      match /morceaux/{i} {
+        allow read: if signedIn();
+        allow create: if isAdmin() || (signedIn()
+          && get(/databases/$(database)/documents/musiques/$(id)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is bytes && request.resource.data.d.size() <= 950000);
+        allow update: if false;
+        allow delete: if isAdmin() || (signedIn() && get(/databases/$(database)/documents/musiques/$(id)).data.uid == request.auth.uid);
+      }
+    }
     match /atelier/{aid} {
       allow read: if true;
       allow create, update: if isAdmin() || (signedIn()

@@ -1442,7 +1442,7 @@ header .pill{margin-left:auto}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, connectAuthEmulator, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, serverTimestamp, FieldPath, increment, query, orderBy, limit, where, getDocs, deleteField, arrayUnion } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, serverTimestamp, FieldPath, increment, query, orderBy, limit, where, getDocs, deleteField, arrayUnion, Bytes } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Version publiée : quand le DM ouvre une version plus récente, les autres appareils voient « Nouvelle version : recharger »
 const APP_V="2026-12-15.1";
@@ -2524,10 +2524,21 @@ function feuCalcs(a,F){const pb=feuPb(a),m={};FEU_CAR.forEach(c=>{m[c[0]]=feuMod
   FEU_CAR.forEach(c=>{R.sauv[c[0]]=m[c[0]]+(F.sauv[c[0]]?pb:0);});
   FEU_COMP.forEach(c=>{const lv=+F.comp[c[0]]||0;R.comp[c[0]]=m[c[1]]+(lv===2?2*pb:lv===1?pb:0);});
   R.init=m.dex;R.pp=10+R.comp.Perception;const sc=F.sorts.car;R.dd=sc&&m[sc]!=null?8+pb+m[sc]:null;R.att=sc&&m[sc]!=null?pb+m[sc]:null;return R;}
+// Fichiers audio téléversés par un joueur : musiques/{id} (méta) + musiques/{id}/morceaux/{i} (900 ko chacun, en octets) ; lus et recollés en Blob pour être joués
+const MUS_URL={},MUS_P={};
+function musBlobUrl(id){if(MUS_URL[id])return Promise.resolve(MUS_URL[id]);if(!MUS_P[id])MUS_P[id]=(async()=>{const m=await getDoc(doc(db,"musiques",id));if(!m.exists())return "";const M=m.data(),sn=await getDocs(collection(db,"musiques",id,"morceaux"));const parts=sn.docs.slice().sort((a,b)=>(+a.id)-(+b.id)).map(d=>d.data().d.toUint8Array());MUS_URL[id]=URL.createObjectURL(new Blob(parts,{type:M.type||"audio/mpeg"}));return MUS_URL[id];})().catch(e=>{console.warn("musique",id,e);delete MUS_P[id];return "";});return MUS_P[id];}
+async function musUpload(file,i){const msg=document.getElementById("crup-msg-"+i),say=t=>{if(msg)msg.textContent=t;};const fm=document.getElementById("feuform"),aid=fm&&fm.getAttribute("data-id");if(!file||!aid||!user)return;
+  if(!/^audio\//.test(file.type||"")&&!/\.(mp3|ogg|m4a|wav)$/i.test(file.name||"")){say("Ce n'est pas un fichier audio.");return;}if(file.size>12e6){say("Fichier trop lourd (12 Mo max).");return;}
+  try{say("Téléversement…");const buf=new Uint8Array(await file.arrayBuffer()),CH=900000,n=Math.ceil(buf.length/CH),id=aid.slice(0,40)+"-"+Date.now().toString(36);
+    await setDoc(doc(db,"musiques",id),{uid:user.uid,aid,nom:String(file.name||"").slice(0,80),type:String(file.type||"audio/mpeg").slice(0,40),size:buf.length,n,ms:Date.now()});
+    for(let k=0;k<n;k++){say("Téléversement… "+Math.round(k/n*100)+" %");await setDoc(doc(db,"musiques",id,"morceaux",String(k)),{d:Bytes.fromUint8Array(buf.slice(k*CH,(k+1)*CH))});}
+    const u=document.querySelector('#feuform [data-f="crMus.s.'+i+'.u"]'),t=document.querySelector('#feuform [data-f="crMus.s.'+i+'.n"]');if(u)u.value="fs:"+id;if(t&&!t.value)t.value=String(file.name||"").replace(/\.[^.]+$/,"").slice(0,60);feuRead();feuSaveSoon();say("✓ Fichier téléversé.");}
+  catch(e){console.error(e);say("Échec du téléversement : "+(e&&e.code||"erreur"));}}
+document.addEventListener("change",e=>{const el=e.target&&e.target.closest&&e.target.closest("[data-crup]");if(!el||!el.files||!el.files[0])return;musUpload(el.files[0],+el.getAttribute("data-crup")||0);el.value="";});
 // Crescendo (Don d'Aurora) : jusqu'à 5 chansons dans la fiche, une cochée = celle qui joue quand le Crescendo est actif en combat
 function feuCrMusBox(F){if(!(((F.sorts||{}).liste)||[]).some(x=>x&&x.don&&/^crescendo/i.test(x.n||"")))return "";const M=F.crMus||{},L=M.s||[],a=+M.a||0;
-  let h='<section class="feubox"><h3>🎻 Musique du Crescendo</h3><p class="desc">Jusqu\'à 5 chansons : coche celle qui joue quand ton Crescendo est actif en combat. Le lien doit mener directement à un fichier audio (mp3). Le plus simple : envoie le fichier au DM, il l\'ajoute à l\'app et te donne le lien. Sans lien, c\'est « L\'Archet de la bataille ».</p><input type="hidden" data-f="crMus.a" value="'+a+'">';
-  for(let i=0;i<5;i++){const x=L[i]||{};h+='<div class="feustats"><label class="ptchk"><input type="checkbox" data-a="feu-crm" data-v="'+i+'"'+(a===i?' checked':'')+'><span>Active</span></label><label class="feustat">Titre '+feuIn("crMus.s."+i+".n",x.n||"",' maxlength="60"')+'</label><label class="feustat">Lien '+feuIn("crMus.s."+i+".u",x.u||"",' maxlength="400" placeholder="https://…/chanson.mp3"')+'</label></div>';}
+  let h='<section class="feubox"><h3>🎻 Musique du Crescendo</h3><p class="desc">Jusqu\'à 5 chansons : coche celle qui joue quand ton Crescendo est actif en combat. Téléverse ton fichier audio avec « 📤 Fichier » (mp3, 12 Mo max), ou colle un lien direct vers un fichier audio. Sans lien, c\'est « L\'Archet de la bataille ».</p><input type="hidden" data-f="crMus.a" value="'+a+'">';
+  for(let i=0;i<5;i++){const x=L[i]||{};h+='<div class="feustats"><label class="ptchk"><input type="checkbox" data-a="feu-crm" data-v="'+i+'"'+(a===i?' checked':'')+'><span>Active</span></label><label class="feustat">Titre '+feuIn("crMus.s."+i+".n",x.n||"",' maxlength="60"')+'</label><label class="feustat">Lien '+feuIn("crMus.s."+i+".u",x.u||"",' maxlength="400" placeholder="https://…/chanson.mp3"')+'</label><label class="btn sm" title="Téléverser un fichier audio (mp3, 12 Mo max)">📤 Fichier<input type="file" accept="audio/*" data-crup="'+i+'" hidden></label>'+(String(x.u||"").indexOf("fs:")===0?'<span class="desc">✓ fichier téléversé</span>':'')+'<span class="desc" id="crup-msg-'+i+'"></span></div>';}
   return h+'</section>';}
 function feuIn(f,v,attrs){return '<input data-f="'+f+'" value="'+esc(v==null?"":v)+'"'+(attrs||"")+'>';}
 // Notes d'un sort : zone de texte qui grandit avec le contenu (portée, dégâts, effets à plus haut niveau…)
@@ -13070,7 +13081,7 @@ function sonStop(n,fade){if(!n||n.dead)return;n.dead=true;if(!SON.ctx)return;con
 // Applique l'état voulu (idempotent : appelé à chaque mise à jour de l'écran)
 function sonSync(S){S=S||{};SON.want=S;if(!SON_LIB){sonLib();if(SON_LIBP)SON_LIBP.then(()=>sonSync(SON.want));return;}const c=sonCtx();if(!c)return;
   const v=S.v==null?0.8:Math.max(0,Math.min(1,+S.v));if(Math.abs(SON.master.gain.value-v)>0.01)SON.master.gain.setTargetAtTime(v,c.currentTime,0.1);
-  let crId=S.cr?((SON_LIB.find(x=>x.type==="crescendo")||{}).id||""):"";if(typeof S.cr==="string"&&S.cr){const cid="crx:"+S.cr;if(!SON_LIB.some(x=>x.id===cid))SON_LIB.push({id:cid,nom:"Crescendo",type:"crescendo-x",f:S.cr,vol:0.9});crId=cid;}
+  let crId=S.cr?((SON_LIB.find(x=>x.type==="crescendo")||{}).id||""):"";if(typeof S.cr==="string"&&S.cr){const cid="crx:"+S.cr;if(SON_LIB.some(x=>x.id===cid))crId=cid;else if(S.cr.indexOf("fs:")===0){const fid=S.cr.slice(3);if(MUS_URL[fid]){SON_LIB.push({id:cid,nom:"Crescendo",type:"crescendo-x",f:MUS_URL[fid],vol:0.9});crId=cid;}else musBlobUrl(fid).then(u=>{if(u)sonSync(SON.want);});}else{SON_LIB.push({id:cid,nom:"Crescendo",type:"crescendo-x",f:S.cr,vol:0.9});crId=cid;}}
   if(crId&&(!SON.cr||SON.cr.id!==crId)){sonStop(SON.cr,0.5);SON.cr=sonStart(crId,sonVolOf(crId),1.2,true);}else if(!crId&&SON.cr){sonStop(SON.cr,2);SON.cr=null;}
   const duck=SON.cr?0.25:1,mid=S.m&&S.m.id||"";
   if(mid!==(SON.m&&SON.m.id||"")){sonStop(SON.m,2.5);SON.m=mid?sonStart(mid,sonVolOf(mid)*duck,2.5,true):null;}else if(SON.m&&duck!==SON.duck)sonVol(SON.m,sonVolOf(mid)*duck,1.2);SON.duck=duck;
@@ -13305,7 +13316,7 @@ function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):
 // Crescendo (Don d'Aurora) : +2 aux attaques, dégâts et soins de qui porte l'effet (pas la concentration de la barde elle-même)
 // une réaction par round : ceux dont la case « Réaction » est cochée (elle se décoche au début de leur tour)
 function ptRxUsed(){return ((ui.pt&&ui.pt.liste)||[]).filter(c=>c.tr&&c.tr.r).map(c=>c.cid).slice(0,40);}
-function ptCrMusUrl(x){const d=x&&x.ref&&ptFeus[x.ref],M=d&&d.crMus,L=(M&&M.s)||[],e=L[+((M||{}).a)||0];const u=e&&String(e.u||"").trim();return u&&/^https?:\/\/|^audio\//i.test(u)?u:"";}
+function ptCrMusUrl(x){const d=x&&x.ref&&ptFeus[x.ref],M=d&&d.crMus,L=(M&&M.s)||[],e=L[+((M||{}).a)||0];const u=e&&String(e.u||"").trim();return u&&/^https?:\/\/|^audio\/|^fs:/i.test(u)?u:"";}
 function ptCrescOn(x){return !!(x&&(x.effets||[]).some(e=>e.conc&&/^crescendo/i.test(e.nom||"")));}
 function ptCrescTok(x){const E=ui.pt&&ui.pt.ecran,c=E&&(E.cartes||[]).find(k=>k.id===E.active);if(!c||!x)return null;const nk=ptNorm(x.nom).trim();return (c.tokens||[]).find(t=>x.kind==="pj"?t.k==="pj"&&ptNorm(t.n).trim()===nk:t.cid===x.cid)||null;}
 function ptCrescProf(x){const a=x&&x.ref&&aventuriers.find(v=>v.id===x.ref),lv=(a&&charLevel(a))||1;return 2+Math.floor((lv-1)/4);}
