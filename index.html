@@ -257,6 +257,11 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .dtact{margin:8px 0;border-top:1px solid rgba(216,180,94,.25);padding-top:6px}
 .dtbox .dtact>summary{cursor:pointer;font-weight:600}
 .dtbox .dtcel{margin:6px 0 2px}
+.dtbox .artour p{margin:3px 0}
+.dtbox .arlad{display:flex;flex-wrap:wrap;gap:4px;list-style:none;padding:0;margin:6px 0}
+.dtbox .arlad li{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid rgba(120,90,40,.35);opacity:.6}
+.dtbox .arlad li.done{opacity:1;background:rgba(107,155,58,.18)}
+.dtbox .arlad li.cur{opacity:1;font-weight:700;border-color:#d8b45e;background:rgba(216,180,94,.25)}
 .dtbox .tlcar{margin:4px 0;padding-left:18px}
 .dtbox .tlcar li{margin:4px 0}
 .tlrep{margin:4px 0 2px 10px;padding:4px 8px;border-left:3px solid #d8b45e;font-style:italic}
@@ -4885,7 +4890,9 @@ function tlRec(A,o){return setDoc(doc(collection(db,"tempslibre")),Object.assign
 function tlComp(A,type,txt){return tlRec(A,{type:"complication",act:type,detail:txt});}
 function tlFmt(L){return L.map(x=>x.l+" "+x.tot+(x.dd?" (DD "+x.dd+") "+(x.tot>=x.dd?"✓":"✗"):"")).join(" · ");}
 // Arène : adversaires tirés au hasard, combat en 3 manches (un jet par manche), bourse selon la difficulté
-const AR_TIER={facile:{dd:10,po:25,l:"Facile"},moyen:{dd:13,po:60,l:"Moyen"},difficile:{dd:16,po:150,l:"Difficile"},mortel:{dd:19,po:400,l:"Mortel"}};
+// Tournoi : on commence aux éliminatoires avec 2 jetons ; chaque victoire fait monter d'un tour (plus dur, mieux payé) ; chaque défaite coûte un jeton ; sans jeton, éliminé, on recommence au début. Un combat = une demi-journée.
+const AR_TOUR=[{l:"Éliminatoires",dd:10,po:20},{l:"Seizièmes de finale",dd:12,po:35},{l:"Huitièmes de finale",dd:13,po:60},{l:"Quarts de finale",dd:15,po:100},{l:"Demi-finale",dd:17,po:175},{l:"Finale",dd:19,po:350}];
+const AR_JETONS=2,AR_DUREE=0.5,AR_PRIME=500; // prime du champion, en plus de la bourse de la finale
 const AR_ADV={
   nom:["Grosk","Vela","Brutus","Mira","Tork","Sable","Kragg","Lysandre","Ulf","Zora","Dagna","Hector","Ronce","Mâchefer","Bastien","Iska"],
   surn:["le Broyeur","Mains-de-Fer","la Fauche","Sans-Peur","l'Increvable","Dent-Cassée","le Taureau","la Vipère","Tonnerre","le Boucher du Port","la Belle","Trois-Cicatrices","le Muet","l'Ancien Champion"],
@@ -4904,14 +4911,18 @@ function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P
     '<button class="btn gold sm" type="button" data-a="dt-enq" data-id="'+esc(a.id)+'"'+(bal<TL_ENQ[P].j||ui.dtBusy?' disabled':'')+'>🎲 Enquêter</button></div>'+
     '<p class="desc">DD '+TL_ENQ[P].dd+'. Barème : '+TL_BAREME.slice().reverse().map(x=>x[1]).join(", ")+' ; un 20 naturel donne « Exceptionnel ».</p></details>';
   const RK=[["jeu","🎲 Jeux d'argent"],["arene","🥊 Combats dans l'arène"],["crime","🗝️ Un coup (crime)"],["fete","🍷 Faire la fête"]];
-  h+='<details class="dtact"'+(ui.dtOpen==="risk"?' open':'')+'><summary data-a="dt-open" data-v="risk">🎭 Activités risquées</summary><p class="desc">1 jour chacune. Trois jets contre un DD tiré au hasard (5 + 2d10). Une complication peut survenir : le Maître de la Guilde en sera averti.</p><div class="tbtourb">'+
+  h+='<details class="dtact"'+(ui.dtOpen==="risk"?' open':'')+'><summary data-a="dt-open" data-v="risk">🎭 Activités risquées</summary><p class="desc">1 jour chacune (un combat d\'arène : une demi-journée). Trois jets contre un DD tiré au hasard (5 + 2d10). Une complication peut survenir : le Maître de la Guilde en sera averti.</p><div class="tbtourb">'+
     RK.map(x=>'<button class="btn sm'+((ui.tlR||"jeu")===x[0]?' on':'')+'" type="button" data-a="dt-tlr" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'</div><div class="mpform">';
   const r=ui.tlR||"jeu";
   if(r==="jeu")h+='<label for="tl-mise">Mise (po)<input id="tl-mise" type="number" min="1" max="1000" step="1" value="'+esc(ui.tlMise||10)+'" data-dt="mise"></label><p class="desc">Intuition, Tromperie, Intimidation. 3 réussites : la mise ×2 ; 2 : ×1,5 ; 1 : tu perds la moitié ; 0 : tu perds tout, et autant en dette.</p>';
-  if(r==="arene"){const Ar=(F.dt||{}).arene||{};h+='<label for="tl-ar">Combat<select id="tl-ar" data-dt="ar">'+Object.keys(AR_TIER).map(k=>'<option value="'+k+'"'+((ui.tlAr||"moyen")===k?' selected':'')+'>'+AR_TIER[k].l+' · DD '+AR_TIER[k].dd+' · bourse '+AR_TIER[k].po+' po</option>').join("")+'</select></label><p class="desc">Un adversaire tiré au hasard (gladiateur ou bête). Trois manches : Athlétisme, Acrobaties, Constitution. 2 manches gagnées = victoire et la bourse ; 1 = défaite honorable (le quart) ; 0 = K.-O. et une blessure.'+(Ar.v||Ar.d?' Ton bilan : <strong>'+(Ar.v||0)+' victoire'+((Ar.v||0)>1?'s':'')+', '+(Ar.d||0)+' défaite'+((Ar.d||0)>1?'s':'')+'</strong>.':'')+'</p>';}
+  if(r==="arene"){const Ar=(F.dt||{}).arene||{},rg=Math.min(+Ar.rang||0,AR_TOUR.length-1),T=AR_TOUR[rg],jt=Ar.jetons==null?AR_JETONS:+Ar.jetons;
+    h+='<div class="artour"><p><strong>🏟️ Tournoi : '+esc(T.l)+'</strong> ('+(rg+1)+' / '+AR_TOUR.length+') · DD '+T.dd+' · bourse '+T.po+' po'+(rg===AR_TOUR.length-1?' + '+AR_PRIME+' po et le titre de champion':'')+'</p>'+
+      '<p>Jetons : '+(jt>0?'🎟️'.repeat(jt):'aucun')+'</p>'+(Ar.adv?'<p class="desc">Prochain adversaire : <strong>'+esc(Ar.adv)+'</strong></p>':'')+'<ol class="arlad">'+AR_TOUR.map((x,i)=>'<li class="'+(i<rg?'done':i===rg?'cur':'')+'">'+esc(x.l)+'</li>').join("")+'</ol></div>'+
+      '<p class="desc">Un combat = une demi-journée, en trois manches (Athlétisme, Acrobaties, Constitution) : 2 manches gagnées = victoire, la bourse, et tu passes au tour suivant. Une défaite te coûte un jeton ; sans jeton, tu es éliminé et tu recommences aux éliminatoires.'+
+      (Ar.v||Ar.d||Ar.titres?' Carrière : <strong>'+(Ar.v||0)+' victoire'+((Ar.v||0)>1?'s':'')+', '+(Ar.d||0)+' défaite'+((Ar.d||0)>1?'s':'')+(Ar.titres?', '+Ar.titres+' titre'+(Ar.titres>1?'s':'')+' de champion':'')+'</strong>.':'')+'</p>';}
   if(r==="crime")h+='<label for="tl-cr">Le coup<select id="tl-cr" data-dt="cr">'+[[50,10,"Petit larcin (50 po)"],[100,15,"Cambriolage (100 po)"],[200,20,"Gros coup (200 po)"],[1000,25,"Le casse du siècle (1 000 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlCr===x[0]?' selected':'')+'>'+x[2]+' · DD '+x[1]+'</option>').join("")+'</select></label><p class="desc">Discrétion, Escamotage, et le meilleur de Investigation, Perception ou Tromperie. 3 réussites : tout le butin ; 2 : la moitié ; 1 : rien ; 0 : pris, amende égale au butin.</p>';
   if(r==="fete")h+='<label for="tl-fe">La fête<select id="tl-fe" data-dt="fe">'+[[10,"Modeste (10 po)"],[50,"Aisée (50 po)"],[250,"Aristocratique (250 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlFe===x[0]?' selected':'')+'>'+x[1]+'</option>').join("")+'</select></label><p class="desc">Persuasion. 1-5 : tu te fais un ennemi ; 6-10 : rien ; 11-15 : un contact ; 16-20 : deux ; 21+ : trois.</p>';
-  h+='<label for="dt-reg3">Où ?<select id="dt-reg3" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===(ui.dtReg||"waterdeep")?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label><button class="btn gold sm" type="button" data-a="dt-risk" data-id="'+esc(a.id)+'"'+(bal<1||ui.dtBusy?' disabled':'')+'>🎲 Y aller</button></div></details>';
+  h+='<label for="dt-reg3">Où ?<select id="dt-reg3" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===(ui.dtReg||"waterdeep")?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label><button class="btn gold sm" type="button" data-a="dt-risk" data-id="'+esc(a.id)+'"'+(bal<(r==="arene"?AR_DUREE:1)||ui.dtBusy?' disabled':'')+'>'+(r==="arene"?'⚔️ Combattre (½ jour)':'🎲 Y aller')+'</button></div></details>';
   if(mine.length)h+='<details class="dtact"'+(mine.some(x=>x.reponse&&!x.lu)?' open':'')+'><summary>📓 Carnet ('+mine.length+')</summary><ul class="tlcar">'+mine.slice(0,30).map(x=>'<li>'+tlLine(x,true)+'</li>').join("")+'</ul></details>';
   return h;}
 function tlLine(x,joueur){const d=new Date(x.ms||0).toLocaleDateString("fr-CA",{day:"numeric",month:"short"}),rn=(bureaux.find(b=>b.id===x.bid)||{}).nom||"";
@@ -4936,12 +4947,14 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
       const n=[chk("Intuition","Intuition"),chk("Tromperie","Tromperie"),chk("Intimidation","Intimidation")].filter(Boolean).length;
       if(n===3){cp=mise*100;msg="La chance sourit : +"+mise+" po.";}else if(n===2){cp=Math.floor(mise*50);msg="Belle soirée : +"+Math.floor(mise/2)+" po.";}else if(n===1){cp=-Math.floor(mise*50);msg="Soirée moyenne : −"+Math.floor(mise/2)+" po.";}else{cp=-mise*100;deb=mise;msg="La ruine : −"+mise+" po, et "+mise+" po de dette envers le tripot.";}}
     let arPatch=null;
-    if(r==="arene"){const T=AR_TIER[(document.getElementById("tl-ar")||{}).value||ui.tlAr||"moyen"]||AR_TIER.moyen,adv=arAdv();lab="Arène ("+T.l+") contre "+adv.n;const lines=[];
+    let duree=1;
+    if(r==="arene"){duree=AR_DUREE;const Ar0=((F0&&F0.dt)||{}).arene||{},rg=Math.min(+Ar0.rang||0,AR_TOUR.length-1),T=AR_TOUR[rg],adv=Ar0.adv||arAdv().n;lab="Arène, "+T.l+", contre "+adv;const lines=[];
       const n=AR_ROUND.map((x,i)=>{const ok=chk("Manche "+(i+1),x[0],T.dd);lines.push((ok?"✓ ":"✗ ")+x[ok?1:2]);return ok;}).filter(Boolean).length;
-      const win=n>=2;cp=win?T.po*100:n===1?Math.floor(T.po*25):0;
-      msg="Tu affrontes "+adv.n+". "+lines.join(" ")+" "+(win?"VICTOIRE ! La foule scande ton nom : +"+T.po+" po.":n===1?"Défaite honorable : +"+Math.floor(T.po/4)+" po pour le spectacle.":"K.-O. ! On te ramasse à la pelle.");
+      const win=n>=2,fin=win&&rg===AR_TOUR.length-1;cp=win?(T.po+(fin?AR_PRIME:0))*100:0;
+      const jt0=Ar0.jetons==null?AR_JETONS:+Ar0.jetons,jt=win?jt0:jt0-1;
+      msg="Tu affrontes "+adv+". "+lines.join(" ")+" "+(fin?"🏆 CHAMPION DE L'ARÈNE ! +"+(T.po+AR_PRIME)+" po, et la foule te porte en triomphe. Le tournoi recommence.":win?"VICTOIRE ! +"+T.po+" po, et tu passes en "+AR_TOUR[rg+1].l+".":jt>0?"Défaite… il te reste "+jt+" jeton"+(jt>1?"s":"")+".":"Éliminé ! Plus de jeton : retour aux éliminatoires.");
       if(!n)comp="Blessé à l'arène de "+rn+" : désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long.";
-      arPatch=win?"v":"d";}
+      arPatch={win,fin,rang:fin||(!win&&jt<=0)?0:win?rg+1:rg,jetons:fin||(!win&&jt<=0)?AR_JETONS:jt,adv:arAdv().n};}
     if(r==="crime"){const v=+((document.getElementById("tl-cr")||{}).value||ui.tlCr||50),d0={50:10,100:15,200:20,1000:25}[v]||10;lab="Un coup ("+v+" po)";
       const best=Math.max(tlBonus(A,F0,"Investigation"),tlBonus(A,F0,"Perception"),tlBonus(A,F0,"Tromperie"));
       const n=[chk("Discrétion","Discrétion",d0),chk("Escamotage","Escamotage",d0),(()=>{const x=tlD20(best);x.l="Repérage";x.dd=d0;L.push(x);return x.tot>=d0;})()].filter(Boolean).length;
@@ -4951,7 +4964,7 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
       msg=t<=5?"Tu t'es fait un ennemi.":nC?"Tu t'es fait "+(nC>1?nC+" contacts":"un contact")+" : "+contacts.join(" ; ")+".":"Une bonne soirée, sans plus.";}
     if(!comp&&Math.random()<0.15)comp=dtPick(TL_COMP[r]);
     ui.dtBusy=true;
-    const ok=await run("Temps libre",async()=>{await dtDo(A,1,lab+" à "+rn+" : "+msg,F=>{if(arPatch){ui.dtArene=arPatch;}if(!cp)return {};if(cp>0)return {bourse:bourseCredit(F.bourse,cp)};const b2=bourseDebit(F.bourse,-cp);if(!b2)throw new Error("Pas assez d'argent dans ta bourse.");return {bourse:b2};});
+    const ok=await run("Temps libre",async()=>{await dtDo(A,duree,lab+" à "+rn+" : "+msg,F=>{if(arPatch){ui.dtArene=arPatch;}if(!cp)return {};if(cp>0)return {bourse:bourseCredit(F.bourse,cp)};const b2=bourseDebit(F.bourse,-cp);if(!b2)throw new Error("Pas assez d'argent dans ta bourse.");return {bourse:b2};});
       if(comp)await tlComp(A,r,comp+" ("+rn+")");for(const c of contacts)await tlRec(A,{type:"contact",act:r,bid,detail:c});if(deb)await tlComp(A,r,"Dette de "+deb+" po envers un tripot de "+rn+".");});
     ui.dtBusy=false;if(ok)ui.dtMsg=esc(lab)+" : "+esc(tlFmt(L))+"<br>"+esc(msg)+(comp?"<br>⚠️ <strong>Complication :</strong> "+esc(comp):"");return true;}
   return false;}
@@ -4963,7 +4976,7 @@ function tlTodo(it){if(!isAdmin)return;tlListen();tlAll.filter(x=>!x.vu&&x.type!
 // Écrit une activité dans la feuille : vérifie le solde sur une lecture fraîche, applique fn(F) (bourse, inv, celeb), journalise
 async function dtDo(a,jours,label,fn){if(feuId===a.id&&feuDirty)await feuSaveNow();const ref=doc(db,"feuilles",a.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{};
   if(jours>0&&dtBal(a,F)<jours-1e-9)throw new Error("Pas assez de temps libre ("+dtFmtJ(dtBal(a,F))+").");
-  const patch=fn(F)||{},D=Object.assign({},F.dt||{});if(ui.dtArene){const Ar=Object.assign({v:0,d:0},D.arene||{});Ar[ui.dtArene]=(+Ar[ui.dtArene]||0)+1;D.arene=Ar;ui.dtArene=null;}D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
+  const patch=fn(F)||{},D=Object.assign({},F.dt||{});if(ui.dtArene){const P=ui.dtArene,Ar=Object.assign({v:0,d:0},D.arene||{});if(P.win)Ar.v=(+Ar.v||0)+1;else Ar.d=(+Ar.d||0)+1;if(P.fin)Ar.titres=(+Ar.titres||0)+1;Ar.rang=P.rang;Ar.jetons=P.jetons;Ar.adv=String(P.adv||"").slice(0,120);D.arene=Ar;ui.dtArene=null;}D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
   await setDoc(ref,Object.assign({proprietaire:a.proprietaire||"",dt:D,majLe:serverTimestamp()},patch),{merge:true});
   if(ui.feu&&feuId===a.id){Object.assign(ui.feu,patch);ui.feu.dt=D;}}
 async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventuriers.find(x=>x.id===id),v=b.getAttribute("data-v");ui.dtMsg="";
