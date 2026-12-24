@@ -4884,6 +4884,18 @@ function tlD20(b){const n=1+Math.floor(Math.random()*20);return {nat:n,tot:n+b,b
 function tlRec(A,o){return setDoc(doc(collection(db,"tempslibre")),Object.assign({aid:A.id,uid:A.proprietaire||(user&&user.uid)||"",nom:String(A.nom).slice(0,60),ms:Date.now(),reponse:"",vu:false},o));}
 function tlComp(A,type,txt){return tlRec(A,{type:"complication",act:type,detail:txt});}
 function tlFmt(L){return L.map(x=>x.l+" "+x.tot+(x.dd?" (DD "+x.dd+") "+(x.tot>=x.dd?"✓":"✗"):"")).join(" · ");}
+// Arène : adversaires tirés au hasard, combat en 3 manches (un jet par manche), bourse selon la difficulté
+const AR_TIER={facile:{dd:10,po:25,l:"Facile"},moyen:{dd:13,po:60,l:"Moyen"},difficile:{dd:16,po:150,l:"Difficile"},mortel:{dd:19,po:400,l:"Mortel"}};
+const AR_ADV={
+  nom:["Grosk","Vela","Brutus","Mira","Tork","Sable","Kragg","Lysandre","Ulf","Zora","Dagna","Hector","Ronce","Mâchefer","Bastien","Iska"],
+  surn:["le Broyeur","Mains-de-Fer","la Fauche","Sans-Peur","l'Increvable","Dent-Cassée","le Taureau","la Vipère","Tonnerre","le Boucher du Port","la Belle","Trois-Cicatrices","le Muet","l'Ancien Champion"],
+  qui:["demi-orc gladiateur","naine berserker","humain ancien soldat","elfe duelliste","goliath lutteur","tieffeline acrobate","drakéide au fouet","halfelin teigneux (ne pas sous-estimer)","minotaure enchaîné","gnome dans une armure à ressorts","ancien chevalier déchu","tortle pugiliste"],
+  arme:["à la masse","au trident et au filet","aux poings nus","à l'épée à deux mains","aux haches jumelles","à la chaîne","au bouclier clouté","à la lance","au fléau","aux griffes de fer"],
+  bete:["un ours brun affamé","un lion des sables","une meute de trois loups","un sanglier géant","un ankheg tiré de sa fosse","un hibours capturé à la frontière","un crocodile dans une fosse inondée","un gorille des montagnes","un scorpion géant","deux chiens de guerre"]};
+const AR_ROUND=[["Athlétisme","L'adversaire charge : tu tiens bon et le repousses.","L'adversaire te projette au sol sous les huées."],
+  ["Acrobaties","Tu esquives au dernier moment ; la foule rugit.","Un coup te cueille en plein élan."],
+  ["mod.con","Tu encaisses, tu craches du sang, et tu restes debout.","Tes jambes flanchent ; tu vois des étoiles."]];
+function arAdv(t){if(Math.random()<0.3)return {n:dtPick(AR_ADV.bete),bete:1};return {n:dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(AR_ADV.qui)+" "+dtPick(AR_ADV.arme)};}
 // L'encadré dans la fiche
 function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P=ui.tlP||"locale";
   let h='<details class="dtact"'+(ui.dtOpen==="enq"?' open':'')+'><summary data-a="dt-open" data-v="enq">🔍 Enquêter</summary><p class="desc">Écris ce que tu cherches. Tu lances Intelligence (Investigation) ; le Maître de la Guilde te répond selon ton résultat.</p><div class="tbtourb">'+
@@ -4896,7 +4908,7 @@ function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P
     RK.map(x=>'<button class="btn sm'+((ui.tlR||"jeu")===x[0]?' on':'')+'" type="button" data-a="dt-tlr" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'</div><div class="mpform">';
   const r=ui.tlR||"jeu";
   if(r==="jeu")h+='<label for="tl-mise">Mise (po)<input id="tl-mise" type="number" min="1" max="1000" step="1" value="'+esc(ui.tlMise||10)+'" data-dt="mise"></label><p class="desc">Intuition, Tromperie, Intimidation. 3 réussites : la mise ×2 ; 2 : ×1,5 ; 1 : tu perds la moitié ; 0 : tu perds tout, et autant en dette.</p>';
-  if(r==="arene")h+='<p class="desc">Athlétisme, Acrobaties, Constitution. 3 réussites : 200 po ; 2 : 100 po ; 1 : 50 po ; 0 : rien, et une raclée.</p>';
+  if(r==="arene"){const Ar=(F.dt||{}).arene||{};h+='<label for="tl-ar">Combat<select id="tl-ar" data-dt="ar">'+Object.keys(AR_TIER).map(k=>'<option value="'+k+'"'+((ui.tlAr||"moyen")===k?' selected':'')+'>'+AR_TIER[k].l+' · DD '+AR_TIER[k].dd+' · bourse '+AR_TIER[k].po+' po</option>').join("")+'</select></label><p class="desc">Un adversaire tiré au hasard (gladiateur ou bête). Trois manches : Athlétisme, Acrobaties, Constitution. 2 manches gagnées = victoire et la bourse ; 1 = défaite honorable (le quart) ; 0 = K.-O. et une blessure.'+(Ar.v||Ar.d?' Ton bilan : <strong>'+(Ar.v||0)+' victoire'+((Ar.v||0)>1?'s':'')+', '+(Ar.d||0)+' défaite'+((Ar.d||0)>1?'s':'')+'</strong>.':'')+'</p>';}
   if(r==="crime")h+='<label for="tl-cr">Le coup<select id="tl-cr" data-dt="cr">'+[[50,10,"Petit larcin (50 po)"],[100,15,"Cambriolage (100 po)"],[200,20,"Gros coup (200 po)"],[1000,25,"Le casse du siècle (1 000 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlCr===x[0]?' selected':'')+'>'+x[2]+' · DD '+x[1]+'</option>').join("")+'</select></label><p class="desc">Discrétion, Escamotage, et le meilleur de Investigation, Perception ou Tromperie. 3 réussites : tout le butin ; 2 : la moitié ; 1 : rien ; 0 : pris, amende égale au butin.</p>';
   if(r==="fete")h+='<label for="tl-fe">La fête<select id="tl-fe" data-dt="fe">'+[[10,"Modeste (10 po)"],[50,"Aisée (50 po)"],[250,"Aristocratique (250 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlFe===x[0]?' selected':'')+'>'+x[1]+'</option>').join("")+'</select></label><p class="desc">Persuasion. 1-5 : tu te fais un ennemi ; 6-10 : rien ; 11-15 : un contact ; 16-20 : deux ; 21+ : trois.</p>';
   h+='<label for="dt-reg3">Où ?<select id="dt-reg3" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===(ui.dtReg||"waterdeep")?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label><button class="btn gold sm" type="button" data-a="dt-risk" data-id="'+esc(a.id)+'"'+(bal<1||ui.dtBusy?' disabled':'')+'>🎲 Y aller</button></div></details>';
@@ -4923,7 +4935,13 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
     if(r==="jeu"){const mise=Math.max(1,Math.min(1000,Math.floor(+((document.getElementById("tl-mise")||{}).value||ui.tlMise||10))));lab="Jeux d'argent ("+mise+" po)";
       const n=[chk("Intuition","Intuition"),chk("Tromperie","Tromperie"),chk("Intimidation","Intimidation")].filter(Boolean).length;
       if(n===3){cp=mise*100;msg="La chance sourit : +"+mise+" po.";}else if(n===2){cp=Math.floor(mise*50);msg="Belle soirée : +"+Math.floor(mise/2)+" po.";}else if(n===1){cp=-Math.floor(mise*50);msg="Soirée moyenne : −"+Math.floor(mise/2)+" po.";}else{cp=-mise*100;deb=mise;msg="La ruine : −"+mise+" po, et "+mise+" po de dette envers le tripot.";}}
-    if(r==="arene"){lab="Combats dans l'arène";const n=[chk("Athlétisme","Athlétisme"),chk("Acrobaties","Acrobaties"),chk("Constitution","mod.con")].filter(Boolean).length;cp=[0,50,100,200][n]*100;msg=n?"Victoire : +"+[0,50,100,200][n]+" po.":"Une raclée mémorable, et pas une pièce.";}
+    let arPatch=null;
+    if(r==="arene"){const T=AR_TIER[(document.getElementById("tl-ar")||{}).value||ui.tlAr||"moyen"]||AR_TIER.moyen,adv=arAdv();lab="Arène ("+T.l+") contre "+adv.n;const lines=[];
+      const n=AR_ROUND.map((x,i)=>{const ok=chk("Manche "+(i+1),x[0],T.dd);lines.push((ok?"✓ ":"✗ ")+x[ok?1:2]);return ok;}).filter(Boolean).length;
+      const win=n>=2;cp=win?T.po*100:n===1?Math.floor(T.po*25):0;
+      msg="Tu affrontes "+adv.n+". "+lines.join(" ")+" "+(win?"VICTOIRE ! La foule scande ton nom : +"+T.po+" po.":n===1?"Défaite honorable : +"+Math.floor(T.po/4)+" po pour le spectacle.":"K.-O. ! On te ramasse à la pelle.");
+      if(!n)comp="Blessé à l'arène de "+rn+" : désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long.";
+      arPatch=win?"v":"d";}
     if(r==="crime"){const v=+((document.getElementById("tl-cr")||{}).value||ui.tlCr||50),d0={50:10,100:15,200:20,1000:25}[v]||10;lab="Un coup ("+v+" po)";
       const best=Math.max(tlBonus(A,F0,"Investigation"),tlBonus(A,F0,"Perception"),tlBonus(A,F0,"Tromperie"));
       const n=[chk("Discrétion","Discrétion",d0),chk("Escamotage","Escamotage",d0),(()=>{const x=tlD20(best);x.l="Repérage";x.dd=d0;L.push(x);return x.tot>=d0;})()].filter(Boolean).length;
@@ -4933,7 +4951,7 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
       msg=t<=5?"Tu t'es fait un ennemi.":nC?"Tu t'es fait "+(nC>1?nC+" contacts":"un contact")+" : "+contacts.join(" ; ")+".":"Une bonne soirée, sans plus.";}
     if(!comp&&Math.random()<0.15)comp=dtPick(TL_COMP[r]);
     ui.dtBusy=true;
-    const ok=await run("Temps libre",async()=>{await dtDo(A,1,lab+" à "+rn+" : "+msg,F=>{if(!cp)return {};if(cp>0)return {bourse:bourseCredit(F.bourse,cp)};const b2=bourseDebit(F.bourse,-cp);if(!b2)throw new Error("Pas assez d'argent dans ta bourse.");return {bourse:b2};});
+    const ok=await run("Temps libre",async()=>{await dtDo(A,1,lab+" à "+rn+" : "+msg,F=>{if(arPatch){ui.dtArene=arPatch;}if(!cp)return {};if(cp>0)return {bourse:bourseCredit(F.bourse,cp)};const b2=bourseDebit(F.bourse,-cp);if(!b2)throw new Error("Pas assez d'argent dans ta bourse.");return {bourse:b2};});
       if(comp)await tlComp(A,r,comp+" ("+rn+")");for(const c of contacts)await tlRec(A,{type:"contact",act:r,bid,detail:c});if(deb)await tlComp(A,r,"Dette de "+deb+" po envers un tripot de "+rn+".");});
     ui.dtBusy=false;if(ok)ui.dtMsg=esc(lab)+" : "+esc(tlFmt(L))+"<br>"+esc(msg)+(comp?"<br>⚠️ <strong>Complication :</strong> "+esc(comp):"");return true;}
   return false;}
@@ -4945,7 +4963,7 @@ function tlTodo(it){if(!isAdmin)return;tlListen();tlAll.filter(x=>!x.vu&&x.type!
 // Écrit une activité dans la feuille : vérifie le solde sur une lecture fraîche, applique fn(F) (bourse, inv, celeb), journalise
 async function dtDo(a,jours,label,fn){if(feuId===a.id&&feuDirty)await feuSaveNow();const ref=doc(db,"feuilles",a.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{};
   if(jours>0&&dtBal(a,F)<jours-1e-9)throw new Error("Pas assez de temps libre ("+dtFmtJ(dtBal(a,F))+").");
-  const patch=fn(F)||{},D=Object.assign({},F.dt||{});D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
+  const patch=fn(F)||{},D=Object.assign({},F.dt||{});if(ui.dtArene){const Ar=Object.assign({v:0,d:0},D.arene||{});Ar[ui.dtArene]=(+Ar[ui.dtArene]||0)+1;D.arene=Ar;ui.dtArene=null;}D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
   await setDoc(ref,Object.assign({proprietaire:a.proprietaire||"",dt:D,majLe:serverTimestamp()},patch),{merge:true});
   if(ui.feu&&feuId===a.id){Object.assign(ui.feu,patch);ui.feu.dt=D;}}
 async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventuriers.find(x=>x.id===id),v=b.getAttribute("data-v");ui.dtMsg="";
@@ -16391,7 +16409,7 @@ document.addEventListener("change",e=>{
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpw"){ui.mpMsg="";mpLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpp"){mpPInput(e.target);return;}
   if(e.target.id==="nwcq-add"){nwCqAdd(e.target);return;}
-  {const g=e.target.getAttribute&&e.target.getAttribute("data-dt");if(g){const v=e.target.value;ui.dtMsg="";if(g==="it")ui.dtIt=v;else if(g==="lv")ui.dtLv=v;else if(g==="sp")ui.dtSp=v;else if(g==="mg")ui.dtMg=v;else if(g==="q")ui.dtQ=v;else if(g==="reg")ui.dtReg=v;else if(g==="suj"){ui.tlSuj=v;return;}else if(g==="mise")ui.tlMise=v;else if(g==="cr")ui.tlCr=v;else if(g==="fe")ui.tlFe=v;render();return;}}
+  {const g=e.target.getAttribute&&e.target.getAttribute("data-dt");if(g){const v=e.target.value;ui.dtMsg="";if(g==="it")ui.dtIt=v;else if(g==="lv")ui.dtLv=v;else if(g==="sp")ui.dtSp=v;else if(g==="mg")ui.dtMg=v;else if(g==="q")ui.dtQ=v;else if(g==="reg")ui.dtReg=v;else if(g==="suj"){ui.tlSuj=v;return;}else if(g==="mise")ui.tlMise=v;else if(g==="cr")ui.tlCr=v;else if(g==="fe")ui.tlFe=v;else if(g==="ar")ui.tlAr=v;render();return;}}
   if(e.target.getAttribute&&/^mp[iqv]$/.test(e.target.getAttribute("data-gs")||"")){const g=e.target.getAttribute("data-gs");ui.mpD=mpVal("mp-d");if(g==="mpi"){ui.mpSel=+e.target.value;ui.mpQ=1;ui.mpP="";ui.mpV=null;}else if(g==="mpq"){ui.mpQ=+e.target.value;ui.mpP="";ui.mpV=null;}else if(g==="mpv"){ui.mpV=e.target.value;ui.mpP="";}else ui.mpP=e.target.value;render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="q"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};ui.gsSel[i]=+e.target.value||1;setTimeout(render,0);return;}
