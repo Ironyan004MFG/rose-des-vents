@@ -13357,7 +13357,7 @@ function tbDmgF(s){s=String(s||"").toLowerCase().replace(/−/g,"-");{const av=s
 function tbCritF(f){return String(f).replace(/(\d*)d(\d+)/g,(x,n,t)=>(2*(+n||1))+"d"+t);}
 let TB_WHO="";
 function tbRollMap(f,label,hb){const r=ecRenderers["ec-pl"],qid=tbSubQ,T=tbDoc&&tbDoc.tour,av=T&&aventuriers.find(x=>x.id===T.a),me=r&&r.st&&(r.st.figs||[]).find(x=>x.u===user.uid),who=TB_WHO||(T&&T.inv?T.n:(av&&av.nom))||(me&&me.n)||"Joueur",col=(me&&me.c)||"#d8b45e";
-  let R;if(f===null){R=diceD20(hb,who,col,ui.tbAdv||"",label);ui.tbAdv="";}else{R=diceRoll(f,who,col);if(R)R.f=label+" · "+R.f;}if(!R)return null;DICE_SEEN.add("joueur|"+R.id);if(r)diceShowIn(r.cv,R);
+  let R;if(f===null){R=diceD20(hb,who,col,ui.tbAdv||"",label);ui.tbAdv="";}else{R=diceRoll(f,who,col);if(R)R.f=label+" · "+R.f;}if(!R)return null;R=tbBonApply(R);DICE_SEEN.add("joueur|"+R.id);if(r)diceShowIn(r.cv,R);
   if(qid)setDoc(doc(db,"table",qid,"des",user.uid),{r:R,ms:Date.now()}).catch(e=>console.error(e));return R;}
 function tbRollSave(A,key,val){const qid=tbSubQ;if(!qid||!A)return;A[key]=val;tbMyAct=Object.assign({},tbMyAct,{act:A});tbTourUpdate();
   setDoc(doc(db,"table",qid,"actions",user.uid),{act:{[key]:val},ms:Date.now()},{mergeFields:["act."+key,"ms"]}).catch(e=>console.error(e));}
@@ -13578,7 +13578,12 @@ function diceRoll(f,who,col){const P=diceParse(f);if(!P)return null;{const mc=di
 // Jet d'attaque d20 (+ bonus), avec avantage ou désavantage : 2d20, on garde le plus haut ou le plus bas
 function diceD20(hb,who,col,kh,label){const R=diceRoll((kh?"2d20":"1d20")+(hb?(hb>0?"+":"")+hb:""),who,col);if(!R)return null;if(kh){R.kh=kh;R.nat=kh==="adv"?Math.max(R.d[0],R.d[1]):Math.min(R.d[0],R.d[1]);R.tot=R.nat+R.m;}else R.nat=R.d[0];
   R.f=label+(kh?" ("+(kh==="adv"?"avantage":"désavantage")+")":"")+" · "+R.f;return R;}
-function advBox(cur,act,extra){return '<div class="tbtourb tbadv">'+[["","Normal"],["adv","⬆ Avantage"],["dis","⬇ Désavantage"]].map(x=>'<button class="btn sm'+((cur||"")===x[0]?' on':'')+'" data-a="'+act+'" data-v="'+x[0]+'"'+(extra||"")+' aria-pressed="'+((cur||"")===x[0])+'">'+x[1]+'</button>').join("")+'</div>';}
+function advBox(cur,act,extra){return '<div class="tbtourb tbadv">'+[["","Normal"],["adv","⬆ Avantage"],["dis","⬇ Désavantage"]].map(x=>'<button class="btn sm'+((cur||"")===x[0]?' on':'')+'" data-a="'+act+'" data-v="'+x[0]+'"'+(extra||"")+' aria-pressed="'+((cur||"")===x[0])+'">'+x[1]+'</button>').join("")+'</div>'+(act==="tb-adv"?tbBonBox():"");}
+// Dés de bonus du joueur (Assistance +1d4, Inspiration bardique +1d6) : cochés avant le jet, ajoutés au prochain jet (attaque ou formule libre), puis décochés
+const TB_BON=[["4","🙏 +1d4 Assistance","Assistance"],["6","🎵 +1d6 Inspiration bardique","Inspiration"]];
+function tbBonBox(){const B=ui.tbBon||{};return '<div class="tbtourb tbbon">'+TB_BON.map(x=>{const on=!!B[x[0]];return '<button class="btn sm'+(on?' on':'')+'" data-a="tb-bon" data-v="'+x[0]+'" aria-pressed="'+on+'" title="Ajouté à ton prochain jet, puis retiré">'+x[1]+'</button>';}).join("")+'</div>';}
+function tbBonSync(){const B=ui.tbBon||{};document.querySelectorAll('[data-a="tb-bon"]').forEach(e=>{const on=!!B[e.getAttribute("data-v")];e.classList.toggle("on",on);e.setAttribute("aria-pressed",String(on));});}
+function tbBonApply(R){const B=ui.tbBon||{},ks=TB_BON.filter(x=>B[x[0]]);if(!R||!ks.length)return R;R.d=R.d.slice();R.dt=diceDt(R).slice();ks.forEach(x=>{const v=diceRand(+x[0]);R.d.push(v);R.dt.push(+x[0]);R.tot+=v;R.f=(R.f||"")+" · "+x[2]+" +"+v;});ui.tbBon={};tbBonSync();return R;}
 function diceDt(R){return R.dt&&R.dt.length===R.d.length?R.dt:R.d.map(()=>R.t);}
 function diceKh(R){return R.kh?R.d.slice(0,2).join(" | ")+" → garde "+R.nat:"";}
 function diceTxt(R){return R.n+" : "+R.f+" → "+(R.kh?diceKh(R)+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):"")+" = ":R.d.length>1||R.m?R.d.join(" + ")+(R.m?(R.m>0?" + ":" − ")+Math.abs(R.m):"")+" = ":"")+R.tot;}
@@ -13682,7 +13687,7 @@ function diceFromState(r,st){if(!r||!st||r.mode==="dm")return;if(r.diceClr==null
 // DM : ajoute un jet à la liste publiée, le montre sur sa carte et l'inscrit au journal
 function diceDmAdd(R){ui.diceRolls=(ui.diceRolls||[]).concat([R]).slice(-6);const r=ecRenderers["ec-dm"];if(r){DICE_SEEN.add("dm|"+R.id);diceShowIn(r.cv,R);}try{if(ui.pt)ptLog("🎲 "+diceTxt(R));}catch(e){console.error(e);}try{ptSave();}catch(e){}try{ecPush(true);}catch(e){console.error(e);}
   /* le journal et l'historique se mettent à jour tout de suite (les dés sont dans une couche à part : le redessin ne les efface pas) */try{render();}catch(e){console.error(e);}}
-function diceBar(pre){const f=((ui.diceSel||{})[pre]||{}).f||"";return '<div class="dicebar"><strong>🎲 Dés</strong>'+diceColBox()+DICE_T.map(t=>'<button class="btn sm dq" data-a="'+pre+'-add" data-v="'+t+'" title="Ajouter un d'+t+'">d'+t+'</button>').join("")+'<label class="sr" for="'+pre+'-f">Formule</label><input id="'+pre+'-f" maxlength="40" placeholder="ex. 2d6+1d4+3" value="'+esc(f)+'" autocomplete="off"><button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
+function diceBar(pre){const f=((ui.diceSel||{})[pre]||{}).f||"";return '<div class="dicebar"><strong>🎲 Dés</strong>'+diceColBox()+DICE_T.map(t=>'<button class="btn sm dq" data-a="'+pre+'-add" data-v="'+t+'" title="Ajouter un d'+t+'">d'+t+'</button>').join("")+'<label class="sr" for="'+pre+'-f">Formule</label><input id="'+pre+'-f" maxlength="40" placeholder="ex. 2d6+1d4+3" value="'+esc(f)+'" autocomplete="off">'+(pre==="tb-dice"?tbBonBox():"")+'<button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
 // Table de dés hors partie (#des) : chacun lance pour soi, sur son appareil ; rien n'est envoyé aux autres
 
 // ---------- Atelier de dés : jusqu'à 6 sets par personnage (atelier/<aventurier>), un set pour tous les dés ou un set par dé ; toute la table les voit ----------
@@ -15566,6 +15571,7 @@ document.addEventListener("click",async e=>{
   if(a==="tb-ph-dmg"){const A=tbMyAct&&tbMyAct.act,el=document.getElementById("tb-ph-dmg");if(!A||A.done||A.dmg||!el)return;if(String(el.value).trim()===""){el.focus();return;}
     const tot=Math.max(0,Math.min(999,Math.round(+el.value||0)));el.blur();tbRollSave(A,"dmg",{tot:tot+(+A.cb||0),f:"vrais dés",crit:!!(A.hit&&A.hit.crit)});return;}
   if(a==="tb-adv"){ui.tbAdv=b.getAttribute("data-v")||"";tbTourUpdate();return;}
+  if(a==="tb-bon"){const k=b.getAttribute("data-v")||"";ui.tbBon=ui.tbBon||{};ui.tbBon[k]=!ui.tbBon[k];tbBonSync();return;}
   if(a==="tb-banx"){const bn=document.getElementById("pl-tourban");ui.tbBanX=bn?bn.getAttribute("data-k"):"";tbTourUpdate();return;}
   if(a==="tb-son"){const off=!tbSonOff();try{localStorage.setItem("rdv-son-off",off?"1":"0");}catch(e2){}if(!off){const c=sonCtx();if(c)c.resume();}tbUpdate();return;}
   if(a==="tb-cp"){tbCpPick(b);return;}
@@ -15629,7 +15635,7 @@ document.addEventListener("click",async e=>{
   if(a==="fd-clr"){diceClearLocal();ui.fdHist=[];const hh=document.getElementById("fd-hist");if(hh)hh.innerHTML=fdHistHtml();return;}
   if(a==="tb-dice-go"){const r=ecRenderers["ec-pl"],qid=tbSubQ;if(!r||!qid||!user)return;const me=r.st&&(r.st.figs||[]).find(f=>f.u===user.uid),mc=myChars(),ins=signupsFor(qid).filter(x=>x.uid===user.uid&&x.statut!=="refusee").map(x=>x.aventurier),av=mc.find(a=>ins.indexOf(a.id)>=0)||mc[0];
     const el=document.getElementById("tb-dice-f"),R=diceRoll(el?el.value:"",(me&&me.n)||(av&&av.nom)||user.displayName||"Joueur",(me&&me.c)||"#d8b45e"),h=document.getElementById("pl-hint");
-    if(!R){if(el){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);}return;}diceRead("tb-dice");DICE_SEEN.add("joueur|"+R.id);diceShowIn(r.cv,R);
+    if(!R){if(el){el.setCustomValidity("Formule non comprise (ex. 2d6+1d4+3)");el.reportValidity();setTimeout(()=>el.setCustomValidity(""),2500);}return;}tbBonApply(R);diceRead("tb-dice");DICE_SEEN.add("joueur|"+R.id);diceShowIn(r.cv,R);
     setDoc(doc(db,"table",qid,"des",user.uid),{r:R,ms:Date.now()}).catch(e=>{console.error(e);if(h)h.insertAdjacentText("beforeend"," Ton jet n'a pas pu être envoyé.");});return;}
   if(a==="tb-follow"||a==="tb-zoom"){const r=ecRenderers["ec-pl"];if(!r)return;if(a==="tb-follow")r.free=false;else if(r.zoomAt){const bb=r.cv.getBoundingClientRect();r.zoomAt(+b.getAttribute("data-v")||1,bb.left+bb.width/2,bb.top+bb.height/2);}return;}
   if(a==="vit-hide"){await vitHide();return;}
