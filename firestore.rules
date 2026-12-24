@@ -22,7 +22,8 @@ service cloud.firestore {
     function validFeuille(d) {
       return d.keys().hasOnly(['proprietaire', 'sousclasse', 'historique', 'car', 'sauv', 'comp', 'pv', 'dv', 'mort', 'ca', 'vitesse',
                                'taille', 'inspi', 'armes', 'traits', 'maitr', 'sorts', 'equip', 'bourse', 'notes', 'majLe',
-                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don', 'crMus', 'dt', 'celeb'])
+                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don', 'crMus', 'dt', 'celeb', 'glad'])
+        && (!('glad' in d) || (d.glad is map && d.glad.size() <= 2 && (!('act' in d.glad) || (d.glad.act is list && d.glad.act.size() <= 20))))
         && (!('dt' in d) || (d.dt is map && d.dt.size() <= 6 && (!('log' in d.dt) || (d.dt.log is list && d.dt.log.size() <= 30))))
         && (!('celeb' in d) || (d.celeb is map && d.celeb.size() <= 6 && (!('band' in d.celeb) || (d.celeb.band is list && d.celeb.band.size() <= 12))))
         && (!('crMus' in d) || (d.crMus is map && d.crMus.size() <= 2 && (!('s' in d.crMus) || (d.crMus.s is list && d.crMus.s.size() <= 5))))

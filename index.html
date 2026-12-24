@@ -262,6 +262,18 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .arlad li{font-size:12px;padding:2px 8px;border-radius:10px;border:1px solid rgba(120,90,40,.35);opacity:.6}
 .dtbox .arlad li.done{opacity:1;background:rgba(107,155,58,.18)}
 .dtbox .arlad li.cur{opacity:1;font-weight:700;border-color:#d8b45e;background:rgba(216,180,94,.25)}
+.dtbox .gltable{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.dtbox .glrow{display:grid;grid-template-columns:1.6fr .9fr .8fr .6fr 1fr 1.1fr .9fr auto;gap:4px;align-items:center}
+.dtbox .glrow.bad{outline:1px dashed #c0703a;outline-offset:2px;border-radius:4px}
+.dtbox .glrow .glerr{grid-column:1/-1;font-size:12px;color:#b0502a}
+.dtbox .glrow input,.dtbox .glrow select{min-width:0;font-size:13px}
+@media (max-width:760px){.dtbox .glrow{grid-template-columns:1fr 1fr}}
+.dtbox .arfight{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:8px 0;padding:10px;border-radius:8px;background:rgba(60,40,20,.08)}
+.dtbox .arside p{margin:2px 0}.dtbox .arnm{font-weight:700}
+.dtbox .arvs{font-family:var(--display);font-size:22px;color:#a0322a}
+.dtbox .arbar{display:block;height:10px;border-radius:5px;background:rgba(0,0,0,.15);overflow:hidden}.dtbox .arbar i{display:block;height:100%;background:linear-gradient(90deg,#7ab648,#d8b45e)}
+.dtbox .arlog{list-style:none;padding:0;margin:6px 0;font-size:14px}.dtbox .arlog li{padding:2px 0;border-bottom:1px dotted rgba(120,90,40,.25)}
+.dtbox .arfin{font-weight:700;font-size:1.05em}
 .dtbox .tlcar{margin:4px 0;padding-left:18px}
 .dtbox .tlcar li{margin:4px 0}
 .tlrep{margin:4px 0 2px 10px;padding:4px 8px;border-left:3px solid #d8b45e;font-style:italic}
@@ -4865,7 +4877,7 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
   h+=tlBox(a,F,dm,bal);
   // Journal
   const L=(D.log||[]).slice().reverse();
-  if(L.length)h+='<details class="dtact"><summary>Journal du temps libre</summary><ul class="mplog">'+L.map(x=>'<li>'+new Date(x.ms||0).toLocaleDateString("fr-CA",{day:"numeric",month:"short"})+' · '+esc(x.t||"")+' ('+(x.j<0?'+'+dtFmtJ(-x.j):'−'+dtFmtJ(x.j))+')</li>').join("")+'</ul></details>';
+  if(L.length)h+='<details class="dtact"><summary>Journal du temps libre</summary><ul class="mplog">'+L.map(x=>'<li>'+new Date(x.ms||0).toLocaleDateString("fr-CA",{day:"numeric",month:"short"})+' · '+esc(x.t||"")+(x.j?' ('+(x.j<0?'+'+dtFmtJ(-x.j):'−'+dtFmtJ(x.j))+')':'')+'</li>').join("")+'</ul></details>';
   if(dm)h+='<div class="mpform dtdm"><label for="dt-adj">DM : ajouter ou retirer des jours<input id="dt-adj" type="number" step="0.5" min="-365" max="365" value="0"></label><label for="dt-grp">Nom du groupe (spectacles)<input id="dt-grp" maxlength="60" value="'+esc((F.celeb||{}).groupe||"")+'"></label><button class="btn sm" type="button" data-a="dt-adj" data-id="'+esc(a.id)+'">Enregistrer</button></div>';
   return h+'</section>';}
 // ---------- Temps libre : enquêtes (réponse du DM dans À traiter) et activités risquées avec complications ----------
@@ -4903,6 +4915,93 @@ const AR_ROUND=[["Athlétisme","L'adversaire charge : tu tiens bon et le repouss
   ["Acrobaties","Tu esquives au dernier moment ; la foule rugit.","Un coup te cueille en plein élan."],
   ["mod.con","Tu encaisses, tu craches du sang, et tu restes debout.","Tes jambes flanchent ; tu vois des étoiles."]];
 function arAdv(t){if(Math.random()<0.3)return {n:dtPick(AR_ADV.bete),bete:1};return {n:dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(AR_ADV.qui)+" "+dtPick(AR_ADV.arme)};}
+// ---------- Arène, version combat au tour par tour (comme Pokémon ou Final Fantasy) ----------
+// Fiche de gladiateur (feuille.glad.act) : attaques, sorts et soins, avec Toucher (+X ou DD X + carac.), Dégâts ou Soins (dés) et un effet prédéfini.
+const GL_T=[["atk","Attaque"],["sort","Sort"],["soin","Soin"]];
+const GL_SKIP=["stunned","paralyzed","incapacitated","charmed","unconscious","petrified"],GL_ADV=["prone","restrained","blinded","grappled","paralyzed","stunned","unconscious"],GL_DIS=["prone","restrained","blinded","poisoned","frightened"];
+// Adversaires par tour du tournoi (pour un niveau 4 ; ajustés au niveau du personnage)
+const AR_STAT=[{pv:22,ca:12,at:4,dg:"1d8+2",sv:1},{pv:32,ca:13,at:5,dg:"1d10+3",sv:2},{pv:45,ca:14,at:5,dg:"2d6+3",sv:2},{pv:60,ca:15,at:6,dg:"2d8+3",sv:3},{pv:80,ca:16,at:7,dg:"2d10+4",sv:4},{pv:110,ca:17,at:8,dg:"3d8+4",sv:5}];
+function glActs(F){return (((F||{}).glad||{}).act||[]).filter(x=>x&&x.n);}
+function glHit(x){const s=String(x.hit||"").replace(/−/g,"-"),dd=s.match(/DD\s*(\d+)/i);if(dd)return {dd:+dd[1],car:x.car||"dex"};const b=tbHitBon(s);return b==null?null:{b};}
+function glCheck(x){const H=glHit(x),D=tbDmgF(x.dmg||"");
+  if(x.t==="soin")return D?"":"Écris les dés de soins (ex. 1d8+3).";
+  if(!H)return "Le « Toucher » doit être un bonus (ex. +6) ou un DD (ex. DD 14).";
+  if(!D&&!x.eff)return "Écris des dégâts (ex. 1d10+4) ou choisis un effet.";return "";}
+function glImport(a,F){const L=[],R=feuCalcs(a,F),dice=t=>(String(t||"").match(/\d*\s*d\s*\d+(\s*[+-]\s*\d+(?!\d|\s*d\s*\d))?/i)||[""])[0].replace(/\s/g,"");
+  try{tbAtkList(F,a).forEach(w=>{if(!w.n||/^🐾/.test(w.n))return;const car=/\bDD\b/i.test(w.a||"")?(/wis|sag/i.test(w.a)?"sag":/dex/i.test(w.a)?"dex":/con/i.test(w.a)?"con":/str|for/i.test(w.a)?"for":/int/i.test(w.a)?"int":/cha/i.test(w.a)?"cha":""):"";L.push({n:String(w.n).slice(0,40),t:car?"sort":"atk",car,hit:car?"DD "+((String(w.a).match(/DD\s*(\d+)/i)||[,""])[1]):w.a||"",dmg:(tbDmgF(w.dg||"")||{}).f||String(w.dg||"").slice(0,30),eff:"",niv:0});});}catch(e){}
+  ((F.sorts||{}).liste||[]).filter(x=>x&&x.n&&(x.prep||!+x.niv)).forEach(x=>{const heal=tbIsHeal(x),d=dice(x.notes),mod=R.mod[(F.sorts||{}).car]||0;
+    L.push({n:String(x.n).trim().slice(0,40),t:heal?"soin":"sort",hit:heal?"":x.jet==="att"?(R.att==null?"":feuSg(R.att)):x.jet?"DD "+(R.dd==null?"":R.dd):"",car:x.jet&&x.jet!=="att"?x.jet:"",dmg:heal&&d?d+(mod?(mod>0?"+":"")+mod:""):d,eff:x.eff&&x.eff!=="txt"?x.eff:"",niv:+x.niv||0});});
+  return L.slice(0,20);}
+function glSheet(a,F){if(!ui.glEd||ui.glEdFor!==a.id){ui.glEd=glActs(F).map(x=>Object.assign({},x));ui.glEdFor=a.id;}const L=ui.glEd;
+  const CO=PT_CONDS.filter(k=>k[0]!=="exhaustion");
+  let h='<details class="dtact glsheet"'+(ui.glOpen?' open':'')+'><summary data-a="dt-gl-open">🛡️ Fiche de gladiateur</summary><p class="desc">Tes actions dans l\'arène : chaque ligne a son Toucher (+6, ou DD 14 et la caractéristique de sauvegarde), ses dégâts ou soins (1d10+4) et un effet. Tes PV et ta CA viennent de ta fiche.</p>';
+  h+='<div class="gltable">'+L.map((x,i)=>{const e=glCheck(x);return '<div class="glrow'+(e?' bad':'')+'"><input aria-label="Nom" maxlength="40" value="'+esc(x.n||"")+'" data-gl="'+i+'.n" placeholder="Nom">'+
+    '<select aria-label="Type" data-gl="'+i+'.t">'+GL_T.map(t=>'<option value="'+t[0]+'"'+((x.t||"atk")===t[0]?' selected':'')+'>'+t[1]+'</option>').join("")+'</select>'+
+    (x.t==="soin"?'<span></span><span></span>':'<input aria-label="Toucher" maxlength="12" value="'+esc(x.hit||"")+'" data-gl="'+i+'.hit" placeholder="+6 ou DD 14"><select aria-label="Sauvegarde" data-gl="'+i+'.car"'+(/DD/i.test(x.hit||"")?'':' disabled')+'><option value="">Sauv.</option>'+["for","dex","con","int","sag","cha"].map(c=>'<option value="'+c+'"'+(x.car===c?' selected':'')+'>'+c.toUpperCase()+'</option>').join("")+'</select>')+
+    '<input aria-label="'+(x.t==="soin"?'Soins':'Dégâts')+'" maxlength="30" value="'+esc(x.dmg||"")+'" data-gl="'+i+'.dmg" placeholder="'+(x.t==="soin"?'Soins : 1d8+3':'Dégâts : 1d10+4')+'">'+
+    (x.t==="soin"?'<span></span>':'<select aria-label="Effet" data-gl="'+i+'.eff"><option value="">Effet : aucun</option>'+CO.map(k=>'<option value="'+k[0]+'"'+(x.eff===k[0]?' selected':'')+'>'+esc(k[1])+'</option>').join("")+'</select>')+
+    '<select aria-label="Emplacement" data-gl="'+i+'.niv">'+[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'"'+((+x.niv||0)===n?' selected':'')+'>'+(n?'Empl. niv. '+n:'À volonté')+'</option>').join("")+'</select>'+
+    '<button class="mini" type="button" data-a="dt-gl-del" data-v="'+i+'" aria-label="Retirer la ligne">✕</button>'+(e?'<span class="glerr">⚠️ '+esc(e)+'</span>':'')+'</div>';}).join("")+'</div>';
+  h+='<div class="tbtourb"><button class="btn sm" type="button" data-a="dt-gl-add"'+(L.length>=20?' disabled':'')+'>➕ Ligne</button><button class="btn sm" type="button" data-a="dt-gl-imp" data-id="'+esc(a.id)+'">📥 Importer de ma fiche</button><button class="btn gold sm" type="button" data-a="dt-gl-save" data-id="'+esc(a.id)+'">Enregistrer</button></div></details>';
+  return h;}
+function glReadEd(){(ui.glEd||[]).forEach((x,i)=>{["n","t","hit","car","dmg","eff","niv"].forEach(k=>{const el=document.querySelector('[data-gl="'+i+'.'+k+'"]');if(el)x[k]=k==="niv"?+el.value||0:el.value;});});}
+// Le combat
+function arEnemy(rg,lvl,name){const S=AR_STAT[Math.min(rg,AR_STAT.length-1)],f=Math.max(0.6,Math.min(2.4,0.4+0.15*lvl)),up=Math.floor((lvl-4)/3);
+  const pv=Math.max(8,Math.round(S.pv*f));return {n:name,s:String(name).split(",")[0],pv,max:pv,ca:S.ca+Math.max(-2,up),at:S.at+up,dg:S.dg,sv:S.sv+Math.max(0,up),bete:/^(un |une |deux |trois )/.test(name)};}
+function arRoll(f){const R=diceRoll(f,"",null);return R?R.tot:0;}
+function arD20(b,adv,dis){const a=1+Math.floor(Math.random()*20),c=1+Math.floor(Math.random()*20),n=adv&&!dis?Math.max(a,c):dis&&!adv?Math.min(a,c):a;return {nat:n,tot:n+b};}
+function arView(a,F){const S=ui.arF;if(!S)return "";const E=S.e,P=S.p,bar=(v,m)=>'<span class="arbar"><i style="width:'+Math.max(0,Math.round(v/m*100))+'%"></i></span>';
+  let h='<div class="arfight"><div class="arside"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+'</p></div><div class="arvs">VS</div><div class="arside"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p></div></div>';
+  h+='<ul class="arlog">'+S.log.slice(-7).map(l=>'<li>'+l+'</li>').join("")+'</ul>';
+  if(S.fin)return h+'<p class="arfin">'+S.fin+'</p><div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-close">Quitter l\'arène</button></div>';
+  if(S.warn)h+='<p class="desc warn">⚠️ '+esc(S.warn)+'</p>';
+  const M=S.menu||"",A=glActs(F),slotTxt=n=>n?' · niv. '+n+' ('+(S.slots[n]||0)+' empl.)':'';
+  h+='<div class="tbtourb">'+[["atk","⚔️ Attaquer"],["sort","✨ Sort"],["soin","🧪 Se soigner"]].map(x=>'<button class="btn sm'+(M===x[0]?' on':'')+'" type="button" data-a="dt-ar-menu" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm" type="button" data-a="dt-ar-flee">🏳️ Abandonner</button></div>';
+  if(M){let L=A.map((x,i)=>Object.assign({i},x)).filter(x=>(x.t||"atk")===M);let pots=[];
+    if(M==="soin")pots=(F.inv||[]).map((x,i)=>Object.assign({i},x,{qte:+x.qte-((S.potU||{})[i]||0)})).filter(x=>/potion de soins/i.test(x.n||"")&&x.qte>0);
+    h+='<ul class="tbtourl">'+L.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-act" data-v="'+x.i+'"><strong>'+esc(x.n)+'</strong> <em>'+esc([x.t==="soin"?"":x.hit,x.dmg,x.eff?(PT_CONDS.find(k=>k[0]===x.eff)||[,""])[1]:""].filter(Boolean).join(" · "))+slotTxt(+x.niv||0)+'</em></button></li>').join("")+
+      pots.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-pot" data-v="'+x.i+'"><strong>🧪 '+esc(x.n)+'</strong> <em>×'+Math.floor(+x.qte)+'</em></button></li>').join("")+'</ul>';
+    if(!L.length&&!pots.length)h+='<p class="desc">Rien ici : remplis ta fiche de gladiateur'+(M==="soin"?' ou achète des potions de soins':'')+'.</p>';}
+  return h;}
+function arPotDice(n){return /majeur/i.test(n)?"8d4+8":/supérieur|superieur/i.test(n)?"4d4+4":/suprême|supreme/i.test(n)?"10d4+20":"2d4+2";}
+// tour de l'ennemi
+function arEnemyTurn(S){const E=S.e,P=S.p;if(E.pv<=0)return;
+  if(S.cond&&GL_SKIP.indexOf(S.cond)>=0){S.log.push("😵 "+esc(E.s||E.n)+" est "+esc(((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1]||"").toLowerCase())+" et perd son tour.");S.cond="";return;}
+  const dis=S.cond&&GL_DIS.indexOf(S.cond)>=0,r=arD20(E.at,false,dis);let t="🗡️ "+esc(E.s||E.n)+" attaque ("+r.tot+(dis?", désavantage":"")+")";
+  if(r.nat===20||(r.nat!==1&&r.tot>=P.ca)){const d=arRoll(r.nat===20?tbCritF(E.dg):E.dg);P.pv=Math.max(0,P.pv-d);t+=r.nat===20?" : COUP CRITIQUE ! −"+d+" PV.":" : touché, −"+d+" PV.";}else t+=" : raté !";
+  S.log.push(t);S.cond="";}
+function arCheckEnd(S){if(S.e.pv<=0)S.fin="🏆 "+esc(S.e.s||S.e.n)+" s'effondre. Victoire !";else if(S.p.pv<=0)S.fin="💫 Tu t'effondres sur le sable. Défaite…";return !!S.fin;}
+async function arAct(A,b,a){const S=ui.arF;if(!S||S.fin)return;const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;S.warn="";
+  if(a==="dt-ar-menu"){S.menu=S.menu===b.getAttribute("data-v")?"":b.getAttribute("data-v");return;}
+  if(a==="dt-ar-flee"){S.p.pv=0;S.log.push("🏳️ Tu lèves la main : abandon.");S.fin="🏳️ Abandon. C'est une défaite.";await arEnd(A,false);return;}
+  if(a==="dt-ar-pot"){const i=+b.getAttribute("data-v"),it=(F.inv||[])[i];if(!it||!(+it.qte-((S.potU||{})[i]||0)>0))return;const d=arRoll(arPotDice(it.n||""));S.p.pv=Math.min(S.p.max,S.p.pv+d);S.log.push("🧪 Tu bois « "+esc(it.n)+" » : +"+d+" PV.");S.pots=(S.pots||[]).concat([String(it.n)]);S.potU=S.potU||{};S.potU[i]=(S.potU[i]||0)+1;
+    arEnemyTurn(S);S.menu="";if(arCheckEnd(S))await arEnd(A,S.e.pv<=0);return;}
+  if(a==="dt-ar-act"){const x=glActs(F)[+b.getAttribute("data-v")];if(!x)return;const err=glCheck(x);if(err){S.warn="« "+x.n+" » est mal configurée : "+err+" Corrige ta fiche de gladiateur, ou joue autre chose.";return;}
+    const nv=+x.niv||0;let used=0;if(nv){used=[1,2,3,4,5,6,7,8,9].find(n=>n>=nv&&(S.slots[n]||0)>0)||0;if(!used){S.warn="Plus d'emplacement de sort de niveau "+nv+" ou plus pour « "+x.n+" ». Joue autre chose.";return;}S.slots[used]--;}
+    const E=S.e,D=tbDmgF(x.dmg||""),roll=crit=>D?(D.f?arRoll(crit?tbCritF(D.f):D.f):D.flat||0):0,cn=k=>((PT_CONDS.find(c=>c[0]===k)||[,""])[1]||"").toLowerCase();let t="";
+    if(x.t==="soin"){const d=roll(false);S.p.pv=Math.min(S.p.max,S.p.pv+d);t="💚 "+esc(x.n)+" : +"+d+" PV.";}
+    else{const H=glHit(x);
+      if(H.dd!=null){const r=arD20(E.sv);const ok=r.tot>=H.dd;let d=roll(false);if(ok)d=Math.floor(d/2);t="✨ "+esc(x.n)+" (DD "+H.dd+") : "+esc(E.s||E.n)+" "+(ok?"résiste ("+r.tot+")":"échoue ("+r.tot+")");
+        if(d){E.pv-=d;t+=", −"+d+" PV";}if(!ok&&x.eff){S.cond=x.eff;t+=", et devient "+esc(cn(x.eff));}t+=".";}
+      else{const adv=S.cond&&GL_ADV.indexOf(S.cond)>=0,r=arD20(H.b,adv,false);t=(x.t==="sort"?"✨ ":"⚔️ ")+esc(x.n)+" ("+r.tot+(adv?", avantage":"")+")";
+        if(r.nat===20||(r.nat!==1&&r.tot>=E.ca)){const d=roll(r.nat===20);E.pv-=d;t+=r.nat===20?" : COUP CRITIQUE ! −"+d+" PV":" : touché, −"+d+" PV";if(x.eff){S.cond=x.eff;t+=", "+esc(cn(x.eff));}t+=".";}else t+=r.nat===1?" : échec critique !":" : raté.";}}
+    if(used)t+=" (emplacement niv. "+used+")";S.log.push(t);S.menu="";
+    if(!arCheckEnd(S))arEnemyTurn(S);if(arCheckEnd(S))await arEnd(A,S.e.pv<=0);}}
+async function arStart(A){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;const Ar0=(F.dt||{}).arene||{};
+  if(!glActs(F).length){ui.dtMsg="Remplis d'abord ta fiche de gladiateur (🛡️), avec au moins une attaque.";ui.glOpen=true;return;}
+  if(dtBal(A,F)<AR_DUREE){ui.dtMsg="Pas assez de temps libre (une demi-journée par combat).";return;}
+  const rg=Math.min(+Ar0.rang||0,AR_TOUR.length-1),T=AR_TOUR[rg],adv=Ar0.adv||arAdv().n,lvl=charLevel(A)||1,abandon=!!Ar0.combat;
+  const ok=await run("Arène",()=>dtDo(A,AR_DUREE,"Arène : "+T.l+" contre "+adv,()=>{ui.dtArFn=Ar=>{if(abandon){Ar.d=(+Ar.d||0)+1;const j=(Ar.jetons==null?AR_JETONS:+Ar.jetons)-1;if(j<=0){Ar.rang=0;Ar.jetons=AR_JETONS;}else Ar.jetons=j;}Ar.combat=1;return Ar;};return {};}));
+  if(!ok)return;const Ar1=((ui.feu||{}).dt||{}).arene||{},rg1=Math.min(+Ar1.rang||0,AR_TOUR.length-1),sl={};const EM=((F.sorts||{}).empl)||{};Object.keys(EM).forEach(k=>{sl[+k]=Math.max(0,+((EM[k]||{}).max)||0);});
+  ui.arF={aid:A.id,rg:rg1,adv,p:{pv:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,max:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,ca:+F.ca||+((A.stats||{}).ca)||10},e:arEnemy(rg1,lvl,adv),slots:sl,log:[],menu:""};
+  ui.arF.log.push("🏟️ "+esc(AR_TOUR[rg1].l)+" ! La foule hurle. Face à toi : <strong>"+esc(adv)+"</strong>."+(abandon?" (Ton combat précédent, abandonné, compte comme une défaite.)":""));}
+async function arEnd(A,win){const S=ui.arF;if(!S||S.saved)return;S.saved=1;const rg=S.rg,T=AR_TOUR[rg],fin=win&&rg===AR_TOUR.length-1,po=win?T.po+(fin?AR_PRIME:0):0,pots=S.pots||[];let jtAfter=0;
+  await run("Arène",()=>dtDo(A,0,"Arène, "+T.l+" contre "+S.adv+" : "+(win?"victoire"+(po?" (+"+po+" po)":""):"défaite"),F=>{
+    ui.dtArFn=Ar=>{if(win)Ar.v=(+Ar.v||0)+1;else Ar.d=(+Ar.d||0)+1;if(fin)Ar.titres=(+Ar.titres||0)+1;const j0=Ar.jetons==null?AR_JETONS:+Ar.jetons,j=win?j0:j0-1;
+      if(fin||j<=0){Ar.rang=0;Ar.jetons=AR_JETONS;}else{Ar.rang=win?rg+1:rg;Ar.jetons=j;}jtAfter=j;Ar.adv=arAdv().n;Ar.combat=0;return Ar;};
+    const o={};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(pots.length){const inv=(F.inv||[]).slice();pots.forEach(n=>{const k=inv.findIndex(y=>String(y.n)===n&&+y.qte>0);if(k>=0){inv[k]=Object.assign({},inv[k],{qte:Math.floor(+inv[k].qte)-1});if(inv[k].qte<=0)inv.splice(k,1);}});o.inv=inv;}return o;}));
+  S.fin+=" "+(fin?"🏆 CHAMPION DE L'ARÈNE ! +"+po+" po, et la foule te porte en triomphe. Le tournoi recommence.":win?"+"+po+" po. Tu passes en "+AR_TOUR[rg+1].l+".":jtAfter>0?"Il te reste "+jtAfter+" jeton"+(jtAfter>1?"s":"")+".":"Plus de jeton : éliminé ! Retour aux éliminatoires.");
+  if(!win&&S.p.pv<=0&&S.e.pv>S.e.max*0.5&&Math.random()<0.25)tlComp(A,"arene","Sérieusement blessé à l'arène : désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long.").catch(()=>{});}
 // L'encadré dans la fiche
 function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P=ui.tlP||"locale";
   let h='<details class="dtact"'+(ui.dtOpen==="enq"?' open':'')+'><summary data-a="dt-open" data-v="enq">🔍 Enquêter</summary><p class="desc">Écris ce que tu cherches. Tu lances Intelligence (Investigation) ; le Maître de la Guilde te répond selon ton résultat.</p><div class="tbtourb">'+
@@ -4918,13 +5017,14 @@ function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P
   if(r==="arene"){const Ar=(F.dt||{}).arene||{},rg=Math.min(+Ar.rang||0,AR_TOUR.length-1),T=AR_TOUR[rg],jt=Ar.jetons==null?AR_JETONS:+Ar.jetons;
     h+='<div class="artour"><p><strong>🏟️ Tournoi : '+esc(T.l)+'</strong> ('+(rg+1)+' / '+AR_TOUR.length+') · DD '+T.dd+' · bourse '+T.po+' po'+(rg===AR_TOUR.length-1?' + '+AR_PRIME+' po et le titre de champion':'')+'</p>'+
       '<p>Jetons : '+(jt>0?'🎟️'.repeat(jt):'aucun')+'</p>'+(Ar.adv?'<p class="desc">Prochain adversaire : <strong>'+esc(Ar.adv)+'</strong></p>':'')+'<ol class="arlad">'+AR_TOUR.map((x,i)=>'<li class="'+(i<rg?'done':i===rg?'cur':'')+'">'+esc(x.l)+'</li>').join("")+'</ol></div>'+
-      '<p class="desc">Un combat = une demi-journée, en trois manches (Athlétisme, Acrobaties, Constitution) : 2 manches gagnées = victoire, la bourse, et tu passes au tour suivant. Une défaite te coûte un jeton ; sans jeton, tu es éliminé et tu recommences aux éliminatoires.'+
+      '<p class="desc">Un combat = une demi-journée, au tour par tour : à chaque tour, tu attaques, lances un sort ou te soignes (ta fiche de gladiateur), puis ton adversaire riposte. Victoire = la bourse et le tour suivant. Une défaite coûte un jeton ; sans jeton, tu es éliminé et tu recommences aux éliminatoires. Tu commences chaque combat avec tous tes PV et emplacements de sort ; les potions bues sont perdues.'+
       (Ar.v||Ar.d||Ar.titres?' Carrière : <strong>'+(Ar.v||0)+' victoire'+((Ar.v||0)>1?'s':'')+', '+(Ar.d||0)+' défaite'+((Ar.d||0)>1?'s':'')+(Ar.titres?', '+Ar.titres+' titre'+(Ar.titres>1?'s':'')+' de champion':'')+'</strong>.':'')+'</p>';}
   if(r==="crime")h+='<label for="tl-cr">Le coup<select id="tl-cr" data-dt="cr">'+[[50,10,"Petit larcin (50 po)"],[100,15,"Cambriolage (100 po)"],[200,20,"Gros coup (200 po)"],[1000,25,"Le casse du siècle (1 000 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlCr===x[0]?' selected':'')+'>'+x[2]+' · DD '+x[1]+'</option>').join("")+'</select></label><p class="desc">Discrétion, Escamotage, et le meilleur de Investigation, Perception ou Tromperie. 3 réussites : tout le butin ; 2 : la moitié ; 1 : rien ; 0 : pris, amende égale au butin.</p>';
   if(r==="fete")h+='<label for="tl-fe">La fête<select id="tl-fe" data-dt="fe">'+[[10,"Modeste (10 po)"],[50,"Aisée (50 po)"],[250,"Aristocratique (250 po)"]].map(x=>'<option value="'+x[0]+'"'+(+ui.tlFe===x[0]?' selected':'')+'>'+x[1]+'</option>').join("")+'</select></label><p class="desc">Persuasion. 1-5 : tu te fais un ennemi ; 6-10 : rien ; 11-15 : un contact ; 16-20 : deux ; 21+ : trois.</p>';
+  if(r==="arene")return h+'</div>'+glSheet(a,F)+(ui.arF&&ui.arF.aid===a.id?arView(a,F):'<div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-start" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE||ui.dtBusy?' disabled':'')+'>⚔️ Entrer dans l\'arène (½ jour)</button></div>')+'</details>'+tlCarnet(a);
   h+='<label for="dt-reg3">Où ?<select id="dt-reg3" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===(ui.dtReg||"waterdeep")?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label><button class="btn gold sm" type="button" data-a="dt-risk" data-id="'+esc(a.id)+'"'+(bal<(r==="arene"?AR_DUREE:1)||ui.dtBusy?' disabled':'')+'>'+(r==="arene"?'⚔️ Combattre (½ jour)':'🎲 Y aller')+'</button></div></details>';
-  if(mine.length)h+='<details class="dtact"'+(mine.some(x=>x.reponse&&!x.lu)?' open':'')+'><summary>📓 Carnet ('+mine.length+')</summary><ul class="tlcar">'+mine.slice(0,30).map(x=>'<li>'+tlLine(x,true)+'</li>').join("")+'</ul></details>';
-  return h;}
+  return h+tlCarnet(a);}
+function tlCarnet(a){const mine=tlAll.filter(x=>x.aid===a.id);return mine.length?'<details class="dtact"><summary>📓 Carnet ('+mine.length+')</summary><ul class="tlcar">'+mine.slice(0,30).map(x=>'<li>'+tlLine(x,true)+'</li>').join("")+'</ul></details>':'';}
 function tlLine(x,joueur){const d=new Date(x.ms||0).toLocaleDateString("fr-CA",{day:"numeric",month:"short"}),rn=(bureaux.find(b=>b.id===x.bid)||{}).nom||"";
   if(x.type==="enquete")return d+' · 🔍 <strong>'+esc(x.sujet)+'</strong> ('+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?', '+esc(rn):'')+') : « '+esc(x.res)+' »'+(x.reponse?'<div class="tlrep">'+esc(x.reponse).replace(/\n/g,"<br>")+'</div>':'<span class="desc"> · en attente du Maître de la Guilde</span>');
   if(x.type==="contact")return d+' · 🤝 '+esc(x.detail);
@@ -4976,19 +5076,28 @@ function tlTodo(it){if(!isAdmin)return;tlListen();tlAll.filter(x=>!x.vu&&x.type!
 // Écrit une activité dans la feuille : vérifie le solde sur une lecture fraîche, applique fn(F) (bourse, inv, celeb), journalise
 async function dtDo(a,jours,label,fn){if(feuId===a.id&&feuDirty)await feuSaveNow();const ref=doc(db,"feuilles",a.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{};
   if(jours>0&&dtBal(a,F)<jours-1e-9)throw new Error("Pas assez de temps libre ("+dtFmtJ(dtBal(a,F))+").");
-  const patch=fn(F)||{},D=Object.assign({},F.dt||{});if(ui.dtArene){const P=ui.dtArene,Ar=Object.assign({v:0,d:0},D.arene||{});if(P.win)Ar.v=(+Ar.v||0)+1;else Ar.d=(+Ar.d||0)+1;if(P.fin)Ar.titres=(+Ar.titres||0)+1;Ar.rang=P.rang;Ar.jetons=P.jetons;Ar.adv=String(P.adv||"").slice(0,120);D.arene=Ar;ui.dtArene=null;}D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
+  const patch=fn(F)||{},D=Object.assign({},F.dt||{});if(ui.dtArFn){D.arene=ui.dtArFn(Object.assign({v:0,d:0},D.arene||{}));ui.dtArFn=null;}if(ui.dtArene){const P=ui.dtArene,Ar=Object.assign({v:0,d:0},D.arene||{});if(P.win)Ar.v=(+Ar.v||0)+1;else Ar.d=(+Ar.d||0)+1;if(P.fin)Ar.titres=(+Ar.titres||0)+1;Ar.rang=P.rang;Ar.jetons=P.jetons;Ar.adv=String(P.adv||"").slice(0,120);D.arene=Ar;ui.dtArene=null;}D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
   await setDoc(ref,Object.assign({proprietaire:a.proprietaire||"",dt:D,majLe:serverTimestamp()},patch),{merge:true});
   if(ui.feu&&feuId===a.id){Object.assign(ui.feu,patch);ui.feu.dt=D;}}
 async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventuriers.find(x=>x.id===id),v=b.getAttribute("data-v");ui.dtMsg="";
   if(a==="dt-open"){ui.dtOpen=ui.dtOpen===v?"":v;return;}
   if(a==="dt-t"){ui.dtT=v;ui.dtQ=1;return;}
   if(a==="dt-tlp"||a==="dt-tlr"||a==="dt-tl-rep"){await tlAction(a,b,null);return;}
+  if(a==="dt-gl-open"){ui.glOpen=!ui.glOpen;return;}
+  if(a==="dt-gl-add"){glReadEd();(ui.glEd=ui.glEd||[]).push({n:"",t:"atk",hit:"",dmg:"",eff:"",niv:0});return;}
+  if(a==="dt-gl-del"){glReadEd();(ui.glEd||[]).splice(+v,1);return;}
+  if(a==="dt-ar-close"){ui.arF=null;return;}
+  if(a.indexOf("dt-ar-")===0&&ui.arF){const A2=aventuriers.find(x=>x.id===ui.arF.aid);if(A2)await arAct(A2,b,a);return;}
   if(!A)return;const dm=ui.dm&&isAdmin;if(!dm&&!(user&&A.proprietaire===user.uid))return;
   if(a==="dt-adj"){if(!dm)return;const n=+((document.getElementById("dt-adj")||{}).value)||0,g=String((document.getElementById("dt-grp")||{}).value||"").trim().slice(0,60);
     await run("Temps libre",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},D=Object.assign({},F.dt||{}),Ce=Object.assign({},F.celeb||{});
       if(n){D.bonus=Math.round(((+D.bonus||0)+n)*100)/100;D.log=(D.log||[]).concat([{t:"Ajustement du DM",j:-n,ms:Date.now()}]).slice(-30);}Ce.groupe=g;
       await setDoc(ref,{proprietaire:A.proprietaire||"",dt:D,celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id){ui.feu.dt=D;ui.feu.celeb=Ce;}ui.dtMsg="✓ Enregistré.";});return;}
   if(a==="dt-enq"||a==="dt-risk"){await tlAction(a,b,A);return;}
+  if(a==="dt-ar-start"){ui.dtBusy=true;await arStart(A);ui.dtBusy=false;return;}
+  if(a==="dt-gl-imp"){const F=ui.feu&&feuId===A.id?ui.feu:null;if(F){glReadEd();const I=glImport(A,F),have=new Set((ui.glEd||[]).map(x=>String(x.n).trim().toLowerCase()));ui.glEd=(ui.glEd||[]).concat(I.filter(x=>!have.has(String(x.n).trim().toLowerCase()))).slice(0,20);ui.dtMsg="📥 Importé de ta fiche : vérifie chaque ligne (⚠️ = à corriger), puis Enregistrer.";}return;}
+  if(a==="dt-gl-save"){glReadEd();const L=(ui.glEd||[]).filter(x=>x.n&&String(x.n).trim()).slice(0,20).map(x=>({n:String(x.n).slice(0,40),t:x.t||"atk",hit:String(x.hit||"").slice(0,12),car:String(x.car||"").slice(0,3),dmg:String(x.dmg||"").slice(0,30),eff:String(x.eff||"").slice(0,20),niv:+x.niv||0}));
+    await run("Fiche de gladiateur",async()=>{await setDoc(doc(db,"feuilles",A.id),{proprietaire:A.proprietaire||"",glad:{act:L}},{merge:true});if(ui.feu&&feuId===A.id)ui.feu.glad={act:L};ui.glEdFor=null;ui.dtMsg="✓ Fiche de gladiateur enregistrée."+(L.some(glCheck)?" Certaines lignes sont à corriger (⚠️).":"");});return;}
   if(a==="dt-band-del"){if(!dm)return;await run("Groupe",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},Ce=Object.assign({},F.celeb||{}),L=(Ce.band||[]).slice();L.splice(+v,1);Ce.band=L;
       await setDoc(ref,{proprietaire:A.proprietaire||"",celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id)ui.feu.celeb=Ce;});return;}
   if(a==="dt-craft"){const P=dtCraftPlan(A);if(P.err||(P.min&&(charLevel(A)||1)<P.min))return;ui.dtBusy=true;
@@ -16422,6 +16531,7 @@ document.addEventListener("change",e=>{
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpw"){ui.mpMsg="";mpLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpp"){mpPInput(e.target);return;}
   if(e.target.id==="nwcq-add"){nwCqAdd(e.target);return;}
+  if(e.target.getAttribute&&e.target.getAttribute("data-gl")){glReadEd();render();return;}
   {const g=e.target.getAttribute&&e.target.getAttribute("data-dt");if(g){const v=e.target.value;ui.dtMsg="";if(g==="it")ui.dtIt=v;else if(g==="lv")ui.dtLv=v;else if(g==="sp")ui.dtSp=v;else if(g==="mg")ui.dtMg=v;else if(g==="q")ui.dtQ=v;else if(g==="reg")ui.dtReg=v;else if(g==="suj"){ui.tlSuj=v;return;}else if(g==="mise")ui.tlMise=v;else if(g==="cr")ui.tlCr=v;else if(g==="fe")ui.tlFe=v;else if(g==="ar")ui.tlAr=v;render();return;}}
   if(e.target.getAttribute&&/^mp[iqv]$/.test(e.target.getAttribute("data-gs")||"")){const g=e.target.getAttribute("data-gs");ui.mpD=mpVal("mp-d");if(g==="mpi"){ui.mpSel=+e.target.value;ui.mpQ=1;ui.mpP="";ui.mpV=null;}else if(g==="mpq"){ui.mpQ=+e.target.value;ui.mpP="";ui.mpV=null;}else if(g==="mpv"){ui.mpV=e.target.value;ui.mpP="";}else ui.mpP=e.target.value;render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
