@@ -1636,7 +1636,8 @@ function statsView(qid){const q=quetes.find(x=>x.id===qid),S=qsAll[qid];if(!q)re
   if(aw.length)h+='<h3>🏆 Les prix de la quête</h3><div class="qsaw">'+aw.map(a=>'<div class="qsa"><span class="qsi">'+a[0]+'</span><span class="qst">'+a[1]+'</span><strong>'+esc(a[2][0])+'</strong><span class="desc">'+a[3](a[2])+'</span></div>').join("")+'</div>';
   const V=Object.entries(S.vaincus||{});if(V.length)h+='<h3>Ennemis vaincus</h3><p>'+V.map(([n,v])=>esc(n)+(v.n>1?' ×'+v.n:'')).join(" · ")+' <span class="desc">('+V.reduce((t,[n,v])=>t+(+v.xp||0),0)+' XP)</span></p>';
   return h+'<p class="desc">Calculé d\'après le journal de la partie. Les dégâts sans attaquant nommé ne comptent pour personne.</p></article>';}
-function qPay(q){const m=String((q&&q.recompense)||"").replace(/[\s  ](?=\d{3}\b)/g,"").match(/(\d+)\s*(po|pa|pc|pe|pp)\b/i);if(!m)return 0;const n=+m[1],k=m[2].toLowerCase();return k==="po"?n:k==="pp"?n*10:k==="pe"?n/2:k==="pa"?n/10:n/100;}
+// Paiement du contrat : le budget du groupe (avec la prime de danger si la quête est Supercharged) ; sinon le montant écrit dans la récompense
+function qPay(q){{const R=q&&recCalc(q);if(R)return R.tot;}const m=String((q&&q.recompense)||"").replace(/[\s  ](?=\d{3}\b)/g,"").match(/(\d+)\s*(po|pa|pc|pe|pp)\b/i);if(!m)return 0;const n=+m[1],k=m[2].toLowerCase();return k==="po"?n:k==="pp"?n*10:k==="pe"?n/2:k==="pa"?n/10:n/100;}
 function reportBox(q){
   if((q.statut!=="encours"&&q.statut!=="terminee")||ui.dm||!myConfirmed(q))return "";
   const grp=signupsFor(q.id).filter(s=>s.statut==="confirmee"&&s.uid&&s.uid!=="dm"&&s.id===q.id+"__"+s.uid),w=grp.find(s=>s.uid===q.redacteur);
