@@ -633,7 +633,7 @@ service cloud.firestore {
       allow create: if isAdmin() || (realAccount()
         && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'ms', 'reponse', 'vu', 'type', 'act', 'sujet', 'portee', 'bid', 'jet', 'nat', 'res', 'detail'])
         && request.resource.data.uid == request.auth.uid && request.resource.data.reponse == '' && request.resource.data.vu == false
-        && request.resource.data.type in ['enquete', 'complication', 'contact']
+        && request.resource.data.type in ['enquete', 'complication', 'contact', 'arene']
         && (!('sujet' in request.resource.data) || request.resource.data.sujet.size() <= 200)
         && (!('detail' in request.resource.data) || request.resource.data.detail.size() <= 300)
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
