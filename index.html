@@ -13291,7 +13291,9 @@ function tbFicheLink(qid){const mc=myChars();if(!mc.length)return "";const ins=s
 const CAR_L={for:"Force",dex:"Dextérité",con:"Constitution",int:"Intelligence",sag:"Sagesse",cha:"Charisme"};
 // DM : publie à qui c'est le tour (personnage du registre), sans attendre la carte
 let ptTourK="";
-function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):null;if(c&&c.inv&&c.owner){const ow=(P.liste||[]).find(x=>x.cid===c.owner&&x.kind==="pj"&&x.ref);return ow?{a:ow.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),inv:1,cp:c.cp||"",tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()}:null;}if(c&&c.kind==="pj"&&c.ref)return {a:c.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()};
+// invocation sans maître noté (ajoutée avant son joueur dans l'ordre de bataille) : on retrouve le joueur par le compagnon de sa fiche
+function ptInvOwner(P,c){const L=(P&&P.liste)||[];let ow=c.owner?L.find(x=>x.cid===c.owner&&x.kind==="pj"&&x.ref):null;if(!ow&&c.cp)ow=L.find(x=>x.kind==="pj"&&x.ref&&(((aventuriers.find(a=>a.id===x.ref)||{}).compagnons)||[]).some(q=>String(q.id)===String(c.cp)));if(ow&&!c.owner)c.owner=ow.cid;return ow||null;}
+function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):null;if(c&&c.inv&&(c.owner||c.cp)){const ow=ptInvOwner(P,c);return ow?{a:ow.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),inv:1,cp:c.cp||"",tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()}:null;}if(c&&c.kind==="pj"&&c.ref)return {a:c.ref,n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),tg:ptTgList(c),cb:ptCresc(c),rx:ptRxUsed()};
   /* tour d'un ennemi ou d'un PNJ : publié aussi, pour que les joueurs puissent réagir (attaque d'opportunité, Bouclier…) ; jamais pour une créature cachée */
   return c&&!c.cache?{a:"",n:c.nom,cid:c.cid,r:P.round||1,ms:Date.now(),tg:ptTgList(c),rx:ptRxUsed(),en:1}:null;}
 // Crescendo (Don d'Aurora) : +2 aux attaques, dégâts et soins de qui porte l'effet (pas la concentration de la barde elle-même)
@@ -14652,7 +14654,7 @@ function ptRow(c,hist){
   h+='</div><div class="ptact">'+
     '<div class="hpsec dmg"><label for="dmg-'+c.cid+'">Dégâts</label><div><input type="number" min="0" inputmode="numeric" id="dmg-'+c.cid+'" placeholder="0"><button data-a="pt-dmg" data-id="'+c.cid+'">Appliquer</button></div></div>'+
     '<div class="hpsec heal"><label for="heal-'+c.cid+'">Soins</label><div><input type="number" min="0" inputmode="numeric" id="heal-'+c.cid+'" placeholder="0"><button data-a="pt-heal" data-id="'+c.cid+'">Appliquer</button></div></div>'+
-    '<div class="hpsec tmp"><label for="tmp-'+c.cid+'">PV temporaires</label><div><input type="number" min="0" inputmode="numeric" id="tmp-'+c.cid+'" placeholder="0"><button data-a="pt-tmp" data-id="'+c.cid+'">Donner</button></div></div>'+
+    '<div class="hpsec tmp"><label for="tmp-'+c.cid+'">PV temporaires</label><div><input type="number" min="0" inputmode="numeric" id="tmp-'+c.cid+'" placeholder="0"><button data-a="pt-tmp" data-id="'+c.cid+'">Donner</button><button data-a="pt-aid" data-id="'+c.cid+'" title="Aide (ou effet semblable) : ajoute ce nombre aux PV max ET aux PV actuels, jusqu\'à la fin du combat">➕ PV max</button></div>'+(c.aid?'<span class="desc">Aide : +'+c.aid+' PV max jusqu\'à la fin du combat</span>':'')+'</div>'+
     (c.kind!=="pj"&&c.pv>0?'<button class="ptdel ptflee" data-a="pt-flee" data-id="'+c.cid+'" title="Il quitte le combat sans mourir ; un ennemi qui fuit rapporte quand même son XP au groupe">🏃 S\'enfuit</button>':'')+
     '<button class="ptdel" data-a="pt-del" data-id="'+c.cid+'">Retirer</button></div>'+(hist||'')+'</li>';
   return h;
@@ -15328,10 +15330,11 @@ async function partyAction(a,id,b,e){
     const miss=P.liste.filter(x=>x.kind==="pj"&&(x.init===""||x.init==null)).map(x=>x.nom);if(miss.length)ui.ptAlert="Initiative à saisir pour : "+miss.join(", ")+".";}
   else if(a==="pt-next"){ptNext(1);}
   else if(a==="pt-prev"){ptNext(-1);}
-  else if(a==="pt-end"){ptLog("Fin du combat après "+P.round+" round"+(P.round>1?"s":"")+".");ptStats().rounds+=(P.round||0);P.round=0;P.cur=null;}
+  else if(a==="pt-end"){ptLog("Fin du combat après "+P.round+" round"+(P.round>1?"s":"")+".");P.liste.forEach(x=>{const n=+x.aid||0;if(!n)return;x.pvMax=Math.max(0,(+x.pvMax||0)-n);x.pv=Math.min(+x.pv||0,x.pvMax);delete x.aid;ptLog(x.nom+" : la fin du combat retire les "+n+" PV max d'Aide.");});ptStats().rounds+=(P.round||0);P.round=0;P.cur=null;}
   else if(a==="pt-copyrep"){try{await navigator.clipboard.writeText(ptReport(q));ui.ptAlert="Rapport du DM copié.";}catch(err){ui.ptAlert="Copie impossible ici : sélectionne le texte à la main.";}ch=false;}
   else if(a==="pt-dmg"&&c){ptDamage(c,amt("dmg"));}
   else if(a==="pt-heal"&&c){ptHeal(c,amt("heal"));}
+  else if(a==="pt-aid"&&c){const n=amt("tmp");if(n>0){c.aid=(+c.aid||0)+n;c.pvMax=(+c.pvMax||0)+n;c.pv=(+c.pv||0)+n;ptLog(c.nom+" : +"+n+" PV max et PV (Aide), jusqu'à la fin du combat.");}}
   else if(a==="pt-tmp"&&c){const n=amt("tmp");if(n>0){c.tmp=Math.max(c.tmp||0,n);ptLog(c.nom+" gagne "+n+" PV temporaires.");}}
   // S'enfuit : quitte le combat sans mourir. Ennemi : son XP va quand même au groupe (règle 5.5e) ; allié : rien. Son jeton quitte la carte comme à 0 PV.
   else if(a==="pt-flee"&&c&&c.kind!=="pj"&&c.pv>0){const foe=c.camp!=="allie";if(foe){const st=ptStats(),m=monstres.find(x=>x.id===c.ref),k=m?m.nom:c.nom;st.vaincus[k]=st.vaincus[k]||{n:0,xp:0};st.vaincus[k].n++;st.vaincus[k].xp+=(+c.xp||0);ptTally("v",k,c.xp);}
