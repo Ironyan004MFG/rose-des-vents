@@ -253,6 +253,17 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .gslist{list-style:none;margin:10px 0;padding:0;max-width:760px}.gslist li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line,#d9c9a0)}.gslist .gn{flex:1;min-width:0}.gslist .gd{display:block;font-size:13.5px;color:var(--on-board-muted)}.gslist .gp{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.gslist .gact{display:flex;gap:4px}
 .gsrank{font-size:12px;color:var(--on-board-muted);white-space:nowrap}.gs .gslist .mini{color:#f6ecd0;border-color:rgba(246,236,208,.45);background:transparent}.gs .gslist .mini.gold{background:#d8b45e;color:#1b140c}.gs .toast{color:#bfe3b4;font-style:normal}.gslist li.gsconf{background:#efe4c6;color:#2a2118;border-radius:6px;padding:8px 10px;flex-wrap:wrap}.gs .gslist li.gsconf .mini{color:#2a2118;border-color:#8a7a60}.gs .gslist li.gsconf .mini.gold{background:#d8b45e}.gslist li.gsconf label{display:flex;flex-direction:column;font-size:13px}
 .gssell,.gsadd form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:14px 0;max-width:760px}.gssell h3{width:100%;margin:0}.gssell .desc{width:100%;margin:0}.gssell label,.gsadd label{display:flex;flex-direction:column;font-size:13px}.gssell .toast{width:100%}.gsadd{margin-top:12px}
+.wikibody .croquis{float:right;width:44%;max-width:360px;margin:6px 0 12px 18px}
+.wikibody .croquis.cq-l{float:left;margin:6px 18px 12px 0}
+.wikibody .croquis img{display:block;width:100%;height:auto;border-radius:4px}
+.gazette .wikibody .croquis img{mix-blend-mode:multiply;border-radius:0}
+.wikibody .croquis figcaption{font-style:italic;font-size:.85em;text-align:center;opacity:.8;margin-top:2px}
+.gzart .wikibody,.newsitem .wikibody{display:flow-root}
+.gzart .wikibody blockquote,.newsitem .wikibody blockquote{clear:both}
+.gzart:not(.lead) .wikibody .croquis{width:56%}
+@media (max-width:560px){.wikibody .croquis,.wikibody .croquis.cq-l{float:none;width:80%;margin:8px auto}}
+.nwcqrow{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:6px 0}
+.nwcqrow img{width:84px;height:84px;object-fit:contain;background:#fff;border-radius:4px}
 .gslist li.mpcard{display:block}
 .mpcard .mphead{display:flex;align-items:flex-start;gap:10px}
 .mpctr{margin:6px 0 0;padding:6px 10px;border:1px solid #d8b45e;border-radius:6px}
@@ -1768,7 +1779,7 @@ function listen(){
   },onErr);
   onSnap(query(collection(db,"compendium"),where("masque","==",false)),snap=>{compPublic=snap.docs.map(d=>Object.assign({id:d.id},d.data()));loaded.c=true;render();},onErr);
   onSnap(collection(db,"boutique"),snap=>{gsAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
-  onSnap(collection(db,"marche"),snap=>{mpAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();setTimeout(()=>{try{mpTick();}catch(e){}},1500);},e=>console.error(e));
+  onSnap(collection(db,"marchePrive"),snap=>{mpAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();setTimeout(()=>{try{mpTick();}catch(e){}},1500);},e=>console.error(e));
   onSnap(collection(db,"statsQuetes"),snap=>{qsAll={};snap.docs.forEach(d=>{qsAll[d.id]=d.data();});render();},()=>{});
   onSnap(collection(db,"nouvelles"),snap=>{nouvelles=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
   onSnap(collection(db,"planif"),snap=>{planifs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
@@ -2952,12 +2963,17 @@ function newsFor(bid){return nouvelles.filter(n=>!bid||n.region===bid||(bid&&n.r
 function tms(t){return t&&t.toMillis?t.toMillis():0;}
 function newsChars(n){const l=(n.aventuriers||[]).map(id=>aventuriers.find(a=>a.id===id)).filter(Boolean);
   return l.length?'<p class="nchars">'+l.map(a=>'<a class="nchar" href="#perso-'+esc(a.id)+'">'+(a.image?'<img src="'+esc(a.image)+'" alt="">':'')+esc(a.nom)+'</a>').join("")+'</p>':'';}
-function newsArticle(n){return '<article class="newsitem"><div class="ntop"><span class="creg">'+esc(regionName(n.region))+'</span><span class="jd">'+esc(fmtDate(n.date))+'</span></div><h3>'+esc(n.titre)+'</h3><div class="wikibody">'+md(n.contenu)+'</div>'+newsChars(n)+'</article>';}
+// Croquis de l'auteur (dessins à la plume) glissés dans l'article : p = après quel paragraphe (0 = avant le premier)
+function newsBody(n){const C=(n.croquis||[]).filter(c=>c&&/^data:image\/(webp|png|jpeg);base64,/.test(String(c.img||"")));if(!C.length)return md(n.contenu);
+  const P=String(n.contenu||"").split(/\n\s*\n/),out=[],at=k=>Math.max(0,Math.min(P.length,Math.floor(+C[k].p||0)));
+  C.forEach((c,k)=>{if(at(k)===0)out.push("@@CQ"+k+"@@");});P.forEach((x,i)=>{out.push(x);C.forEach((c,k)=>{if(at(k)===i+1)out.push("@@CQ"+k+"@@");});});
+  return md(out.join("\n\n")).replace(/<p>@@CQ(\d+)@@<\/p>/g,(m,k)=>{const c=C[+k];if(!c)return "";return '<figure class="croquis '+(+k%2?'cq-l':'cq-r')+'"><img src="'+esc(c.img)+'" alt="'+esc(c.leg||"Croquis de l'auteur")+'" loading="lazy">'+(c.leg?'<figcaption>'+esc(c.leg)+'</figcaption>':'')+'</figure>';});}
+function newsArticle(n){return '<article class="newsitem"><div class="ntop"><span class="creg">'+esc(regionName(n.region))+'</span><span class="jd">'+esc(fmtDate(n.date))+'</span></div><h3>'+esc(n.titre)+'</h3><div class="wikibody">'+newsBody(n)+'</div>'+newsChars(n)+'</article>';}
 function newsList(list){return '<div class="news">'+list.map(newsArticle).join("")+'</div>';}
 function gazette(){const l=nouvelles.slice().sort((a,b)=>tms(b.date)-tms(a.date));if(!l.length&&!isAdmin)return "";
   const lim=ui.gazAll?l:l.slice(0,5);
   return '<section class="gazette" aria-labelledby="gz-t"><div class="gzhead"><span class="gzkick">Oyez, oyez !</span><h2 id="gz-t">Le Crieur de la Sword Coast</h2><span class="gzsub">Les nouvelles criées sur les places, de Luskan à Baldur\'s Gate</span></div>'+
-    (l.length?'<div class="gzcols">'+lim.map((n,i)=>'<article class="gzart'+(i===0?' lead':'')+'"><div class="ntop"><span class="creg">'+esc(regionName(n.region))+'</span><span class="jd">'+esc(fmtDate(n.date))+'</span></div><h3>'+esc(n.titre)+'</h3><div class="wikibody">'+md(n.contenu)+'</div>'+newsChars(n)+'</article>').join("")+'</div>'+
+    (l.length?'<div class="gzcols">'+lim.map((n,i)=>'<article class="gzart'+(i===0?' lead':'')+'"><div class="ntop"><span class="creg">'+esc(regionName(n.region))+'</span><span class="jd">'+esc(fmtDate(n.date))+'</span></div><h3>'+esc(n.titre)+'</h3><div class="wikibody">'+newsBody(n)+'</div>'+newsChars(n)+'</article>').join("")+'</div>'+
       (l.length>5?'<p class="gzmore"><button class="btn ghost" data-a="gaz-all">'+(ui.gazAll?'Moins de nouvelles':'Toutes les nouvelles ('+l.length+')')+'</button></p>':''):'<p class="desc">Aucune nouvelle pour l\'instant. Publie la première depuis l\'Espace DM.</p>')+'</section>';}
 function sheetNews(aid){const l=nouvelles.filter(n=>(n.aventuriers||[]).indexOf(aid)>=0).sort((a,b)=>tms(b.date)-tms(a.date));
   return l.length?'<h3>Dans les nouvelles</h3>'+newsList(l):'';}
@@ -2972,12 +2988,26 @@ function draftFromQuest(q){const r=q.rapport||{},b=office(q.bureau),parts=(r.par
   const titre={reussite:"Exploit à "+(b?b.nom:"la côte")+" : "+q.titre,partielle:"Demi-victoire à "+(b?b.nom:"la côte")+" : "+q.titre,echec:"Revers à "+(b?b.nom:"la côte")+" : "+q.titre}[r.resultat]||q.titre;
   return {titre:titre.slice(0,120),region:q.bureau,quete:q.id,aventuriers:parts.map(x=>x.aventurier).filter(Boolean),
     contenu:(intro+corps+(r.resume?"\n\nSelon les témoins : *"+r.resume+"*":"")+"\n\nQue l'on se le dise !").slice(0,5000)};}
+function nwCqInit(n){if(ui.nwCqFor!==ui.newsEdit){ui.nwCqFor=ui.newsEdit;ui.nwCq=((n&&n.croquis)||[]).map(c=>Object.assign({},c));}return ui.nwCq;}
+function nwCqRead(){(ui.nwCq||[]).forEach((c,k)=>{const l=document.getElementById("nwcq-l-"+k),p=document.getElementById("nwcq-p-"+k);if(l)c.leg=l.value.slice(0,120);if(p)c.p=Math.max(0,Math.floor(+p.value||0));});}
+function nwCqBox(n){const C=nwCqInit(n);
+  return '<fieldset class="wide pick nwcq"><legend>Croquis de l\'auteur (dessins à la plume, 3 au plus)</legend><p class="hint">Un dessin sur fond blanc : il se fond dans le parchemin, comme si le crieur l\'avait griffonné. « Après le paragraphe » : 0 = tout en haut.</p>'+
+    C.map((c,k)=>'<div class="nwcqrow"><img src="'+esc(c.img)+'" alt=""><label for="nwcq-l-'+k+'">Légende<input id="nwcq-l-'+k+'" maxlength="120" value="'+esc(c.leg||"")+'"></label><label for="nwcq-p-'+k+'">Après le paragraphe<input id="nwcq-p-'+k+'" type="number" min="0" max="40" value="'+esc(c.p==null?2:c.p)+'"></label><button class="mini" type="button" data-a="nwcq-del" data-v="'+k+'">Retirer</button></div>').join("")+
+    (C.length<3?'<label for="nwcq-add">Ajouter un croquis<input id="nwcq-add" type="file" accept="image/png,image/jpeg,image/webp"></label>':'')+'</fieldset>';}
+async function nwCqAdd(inp){const f=inp.files&&inp.files[0];if(!f)return;nwCqRead();
+  try{const url=URL.createObjectURL(f),im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url;});
+    const k=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);
+    const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(url);
+    let d=cv.toDataURL("image/webp",0.75);if(d.length>280000)d=cv.toDataURL("image/webp",0.55);if(d.length>280000){ui.newsMsg="Ce dessin est trop lourd, même compressé.";render();return;}
+    (ui.nwCq=ui.nwCq||[]).push({img:d,leg:"",p:Math.min(3,1+ui.nwCq.length*3)});}
+  catch(e){console.error(e);}render();}
 function newsForm(n){n=n||{titre:"",contenu:"",region:"cote",aventuriers:[]};
   return '<form class="form dmform" id="newsform"><h2>'+(ui.newsEdit==="new"?'Crier une nouvelle':'Modifier la nouvelle')+'</h2>'+
     '<label class="wide" for="nw-titre">Titre<input id="nw-titre" required maxlength="120" value="'+esc(n.titre)+'" placeholder="Ex. Des héros sauvent le moulin de Phandalin !"></label>'+
     '<label for="nw-reg">Région<select id="nw-reg"><option value="cote">Toute la Sword Coast</option>'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(n.region===b.id?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label>'+
     '<label class="wide" for="nw-texte">Article <span class="tip">Écris-le comme un crieur public ! **gras**, *italique*</span><textarea id="nw-texte" rows="6" maxlength="5000">'+esc(n.contenu)+'</textarea></label>'+
     (n.quete?'<p class="hint wide">Brouillon tiré du rapport de « '+esc((questById(n.quete)||{}).titre||"")+' ». Retouche-le à ta guise.</p>':'')+
+    nwCqBox(n)+
     '<fieldset class="wide pick"><legend>Aventuriers mentionnés (l\'article apparaît sur leur fiche)</legend>'+charPicker("nwc",n.aventuriers)+'</fieldset>'+
     '<div class="actions wide"><button class="btn gold" type="submit">Publier</button><button class="btn ghost" type="button" data-a="news-cancel">Annuler</button></div></form>';}
 function boardNews(bid){if(!nouvelles.length)return "";const l=nouvelles.filter(n=>n.region===bid).sort((a,b)=>tms(b.date)-tms(a.date)).slice(0,3);
@@ -4758,10 +4788,10 @@ function mpRoll(x,s){const r1=mpRand(x.id+"|"+s+"|c")*100;if(r1<MP_RIEN)return {
   if(mpRand(x.id+"|"+s+"|a")*100<mpAchat(r))return {k:"achat",q,po:base};
   const pct=MP_NEGO[Math.min(3,Math.floor(mpRand(x.id+"|"+s+"|n")*4))];return {k:"contre",q,pct,po:Math.max(1,Math.floor(base*(100-pct)/100))};}
 // Vente d'une partie du lot (q sur qte) pour po : soit tout part (la vente devient « vendu »), soit le reste reste en vente et une fiche « vendu » garde la trace
-function mpSold(tx,x,q,po,log,extra){const ref=doc(db,"marche",x.id),Q=Math.max(1,Math.floor(+x.qte||1));q=Math.min(Q,Math.max(1,q));
+function mpSold(tx,x,q,po,log,extra){const ref=doc(db,"marchePrive",x.id),Q=Math.max(1,Math.floor(+x.qte||1));q=Math.min(Q,Math.max(1,q));
   if(q>=Q){tx.update(ref,Object.assign({statut:"vendu",acheteur:"un client",prixFinal:po,venduMs:Date.now(),contre:null,log,majLe:serverTimestamp()},extra||{}));return;}
   const vr=Math.max(1,(+x.valeur||1)-Math.floor((+x.valeur||0)*q/Q)),pr=Math.max(1,Math.min(vr,(+x.prix||1)-Math.floor((+x.prix||0)*q/Q)));
-  tx.set(doc(collection(db,"marche")),{aid:x.aid,uid:x.uid,vendeur:x.vendeur||"",nom:x.nom,qte:q,valeur:Math.max(po,Math.floor((+x.valeur||0)*q/Q)||1),prix:po,desc:"",item:Object.assign({},x.item||{},{qte:q}),statut:"vendu",acheteur:"un client",prixFinal:po,venduMs:Date.now(),contre:null,log:[],ms:Date.now(),majLe:serverTimestamp()});
+  tx.set(doc(collection(db,"marchePrive")),{aid:x.aid,uid:x.uid,vendeur:x.vendeur||"",nom:x.nom,qte:q,valeur:Math.max(po,Math.floor((+x.valeur||0)*q/Q)||1),prix:po,desc:"",item:Object.assign({},x.item||{},{qte:q}),statut:"vendu",acheteur:"un client",prixFinal:po,venduMs:Date.now(),contre:null,log:[],ms:Date.now(),majLe:serverTimestamp()});
   tx.update(ref,Object.assign({qte:Q-q,valeur:vr,prix:pr,item:Object.assign({},x.item||{},{qte:Q-q}),contre:null,log,majLe:serverTimestamp()},extra||{}));}
 function mpOpen(){return mpAll.filter(x=>x.statut==="ouvert").sort((a,b)=>(b.ms||0)-(a.ms||0));}
 function mpPending(){if(!user||user.isAnonymous)return 0;const dm=ui.dm&&isAdmin;return mpOpen().filter(x=>x.contre&&(dm||x.uid===user.uid)).length;}
@@ -4816,7 +4846,7 @@ function mpPay(tx,x,po,F,s){const ref=doc(db,"feuilles",x.aid);
 function mpLog(x,l){return (x.log||[]).concat([l]).slice(-12);}
 const MP_BUSY=new Set();
 async function mpProcess(id){if(MP_BUSY.has(id))return;MP_BUSY.add(id);
-  try{await runTransaction(db,async tx=>{const ref=doc(db,"marche",id),sn=await tx.get(ref);if(!sn.exists())return;const x=Object.assign({id},sn.data()),cur=mpSlotOf(Date.now());
+  try{await runTransaction(db,async tx=>{const ref=doc(db,"marchePrive",id),sn=await tx.get(ref);if(!sn.exists())return;const x=Object.assign({id},sn.data()),cur=mpSlotOf(Date.now());
       if(x.statut!=="ouvert"||x.contre||(+x.vu||0)>=cur)return;const self=user&&user.uid===x.uid;let F=null;if(self){const fs=await tx.get(doc(db,"feuilles",x.aid));F=fs.exists()?fs.data():{};}
       let log=x.log||[],res=null,s=Math.max((+x.vu||0)+1,cur-59);
       for(;s<=cur;s++){const o=mpRoll(x,s);if(o.k==="rien")continue;res=o;break;}
@@ -4841,23 +4871,23 @@ async function mpAction(a,id,v){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymo
       let j=inv.findIndex((y,k)=>k===it.i&&String(y.n)===String(it.n));if(j<0)j=inv.findIndex(y=>String(y.n)===String(it.n));if(j<0)throw new Error("« "+it.n+" » n'est plus dans l'inventaire.");
       const item=mpItemCopy(inv[j],q),left=Math.floor(+inv[j].qte||1)-q;if(left>0)inv[j]=Object.assign({},inv[j],{qte:left});else inv.splice(j,1);
       const bt=writeBatch(db);bt.set(doc(db,"feuilles",aid),{proprietaire:A.proprietaire,inv,majLe:serverTimestamp()},{merge:true});
-      bt.set(doc(collection(db,"marche")),{aid,uid:A.proprietaire,vendeur:String(A.nom).slice(0,60),nom:item.n,qte:q,valeur:val,prix,desc,item,statut:"ouvert",contre:null,vu:mpSlotOf(Date.now()),log:[],ms:Date.now(),majLe:serverTimestamp()});await bt.commit();});
+      bt.set(doc(collection(db,"marchePrive")),{aid,uid:A.proprietaire,vendeur:String(A.nom).slice(0,60),nom:item.n,qte:q,valeur:val,prix,desc,item,statut:"ouvert",contre:null,vu:mpSlotOf(Date.now()),log:[],ms:Date.now(),majLe:serverTimestamp()});await bt.commit();});
     ui.mpBusy=false;if(ok){ui.mpMsg="✓ « "+esc(it.n)+" » est en vente pour "+gsFmt(prix)+". Premiers clients dans "+mpNextIn()+".";ui.mpOpenForm=false;ui.mpD="";mpLoad(aid);}return true;}
   const x0=mpAll.find(y=>y.id===id);if(!x0||!(dm||x0.uid===me))return true;
-  if(a==="gs-mp-clear"){await run("Marché privé",()=>deleteDoc(doc(db,"marche",id)));return true;}
+  if(a==="gs-mp-clear"){await run("Marché privé",()=>deleteDoc(doc(db,"marchePrive",id)));return true;}
   if(a==="gs-mp-price"){const p=Math.floor(+mpVal("mpe-p-"+id)||0);if(!(p>=1))return true;if(p>(+x0.valeur||0)){ui.mpMsg="Personne n'achètera plus cher que la valeur réelle ("+gsFmt(x0.valeur)+").";return true;}
-    await run("Marché privé",()=>updateDoc(doc(db,"marche",id),{prix:p,majLe:serverTimestamp()}));return true;}
-  if(a==="gs-mp-ref"){await run("Marché privé",()=>runTransaction(db,async tx=>{const ref=doc(db,"marche",id),sn=await tx.get(ref);if(!sn.exists())return;const x=Object.assign({id},sn.data());if(x.statut!=="ouvert"||!x.contre)return;
+    await run("Marché privé",()=>updateDoc(doc(db,"marchePrive",id),{prix:p,majLe:serverTimestamp()}));return true;}
+  if(a==="gs-mp-ref"){await run("Marché privé",()=>runTransaction(db,async tx=>{const ref=doc(db,"marchePrive",id),sn=await tx.get(ref);if(!sn.exists())return;const x=Object.assign({id},sn.data());if(x.statut!=="ouvert"||!x.contre)return;
       tx.update(ref,{contre:null,vu:mpSlotOf(Date.now()),log:mpLog(x,"Contre-offre de "+x.contre.po+" po refusée : l'objet reste en vente."),majLe:serverTimestamp()});}));
     ui.mpMsg="Contre-offre refusée : « "+esc(x0.nom)+" » reste en vente. Prochains clients dans "+mpNextIn()+".";return true;}
-  if(a==="gs-mp-acc"){let po=0;await run("Vente",()=>runTransaction(db,async tx=>{const ref=doc(db,"marche",id),sn=await tx.get(ref);if(!sn.exists())throw new Error("Cette vente n'existe plus.");const x=Object.assign({id},sn.data());
+  if(a==="gs-mp-acc"){let po=0;await run("Vente",()=>runTransaction(db,async tx=>{const ref=doc(db,"marchePrive",id),sn=await tx.get(ref);if(!sn.exists())throw new Error("Cette vente n'existe plus.");const x=Object.assign({id},sn.data());
       if(x.statut!=="ouvert"||!x.contre)throw new Error("Cette contre-offre n'est plus là.");let F=null;if(user&&user.uid===x.uid){const fs=await tx.get(doc(db,"feuilles",x.aid));F=fs.exists()?fs.data():{};}
       po=Math.floor(+x.contre.po);const q=Math.floor(+x.contre.q||+x.qte||1);mpPay(tx,x,po,F);mpSold(tx,x,q,po,mpLog(x,"Contre-offre de "+po+" po"+((+x.qte||1)>1?" pour "+q+" sur "+Math.floor(+x.qte):"")+" acceptée."),{vu:mpSlotOf(Date.now())});}));
     if(po)ui.mpMsg="✓ Vendu ! "+gsFmt(po)+" pour "+esc(x0.vendeur||"")+(me===x0.uid?", dans ta bourse.":" (dans son butin à ranger).");return true;}
-  if(a==="gs-mp-wd"){await run("Marché privé",async()=>{const sn=await getDoc(doc(db,"marche",id));if(!sn.exists())return;const x=Object.assign({id},sn.data());if(x.statut!=="ouvert")throw new Error("Cette vente est déjà conclue.");
+  if(a==="gs-mp-wd"){await run("Marché privé",async()=>{const sn=await getDoc(doc(db,"marchePrive",id));if(!sn.exists())return;const x=Object.assign({id},sn.data());if(x.statut!=="ouvert")throw new Error("Cette vente est déjà conclue.");
       const fs=await getDoc(doc(db,"feuilles",x.aid)),F=fs.exists()?fs.data():{},inv=(F.inv||[]).slice(),it=Object.assign({},x.item||{n:x.nom,qte:x.qte});
       const same=inv.find(y=>String(y.n||"").trim()===String(it.n||"").trim()&&!y.lec&&!it.lec);if(same)same.qte=Math.floor(+same.qte||1)+Math.floor(+it.qte||1);else inv.push(it);
-      const bt=writeBatch(db);bt.set(doc(db,"feuilles",x.aid),{proprietaire:x.uid,inv,majLe:serverTimestamp()},{merge:true});bt.delete(doc(db,"marche",id));await bt.commit();
+      const bt=writeBatch(db);bt.set(doc(db,"feuilles",x.aid),{proprietaire:x.uid,inv,majLe:serverTimestamp()},{merge:true});bt.delete(doc(db,"marchePrive",id));await bt.commit();
       ui.mpMsg="« "+esc(x.nom)+" » est retiré de la vente et revient dans l'inventaire de "+esc(x.vendeur||"")+".";});return true;}
   return true;}
 
@@ -16060,7 +16090,8 @@ document.addEventListener("click",async e=>{
   else if(a==="crieur-cancel"){await run("Demande annulée",()=>updateDoc(doc(db,"prive","crieur"),new FieldPath("demandes",id),deleteField()));return;}
   else if(a==="crieur-read"){ui.dmTab="evol";ui.newsEdit="crieur:"+id;}
   else if(a==="news-edit"){ui.newsEdit=id;}
-  else if(a==="news-cancel"){ui.newsEdit=null;}
+  else if(a==="news-cancel"){ui.newsEdit=null;ui.nwCqFor=null;}
+  else if(a==="nwcq-del"){nwCqRead();(ui.nwCq||[]).splice(+b.getAttribute("data-v"),1);}
   else if(a==="news-del"){ui.confirmNews=id;}
   else if(a==="news-del-no"){ui.confirmNews=null;}
   else if(a==="news-del-yes"){ui.confirmNews=null;await run("Nouvelle retirée",()=>deleteDoc(doc(db,"nouvelles",id)));return;}
@@ -16141,6 +16172,7 @@ document.addEventListener("change",e=>{
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="sv"){ui.gsMsg="";gsSellLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpw"){ui.mpMsg="";mpLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpp"){mpPInput(e.target);return;}
+  if(e.target.id==="nwcq-add"){nwCqAdd(e.target);return;}
   if(e.target.getAttribute&&/^mp[iqv]$/.test(e.target.getAttribute("data-gs")||"")){const g=e.target.getAttribute("data-gs");ui.mpD=mpVal("mp-d");if(g==="mpi"){ui.mpSel=+e.target.value;ui.mpQ=1;ui.mpP="";ui.mpV=null;}else if(g==="mpq"){ui.mpQ=+e.target.value;ui.mpP="";ui.mpV=null;}else if(g==="mpv"){ui.mpV=e.target.value;ui.mpP="";}else ui.mpP=e.target.value;render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="q"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};ui.gsSel[i]=+e.target.value||1;setTimeout(render,0);return;}
@@ -16361,6 +16393,7 @@ document.addEventListener("submit",async e=>{
     const cur=isNew?null:nouvelles.find(n=>n.id===ed);const id=isNew?doc(collection(db,"nouvelles")).id:ed;
     const chars=[];document.querySelectorAll("#newsform input[data-nwc]").forEach(c=>{if(c.checked)chars.push(c.getAttribute("data-nwc"));});
     const d={titre,region:v("nw-reg")||"cote",contenu:((document.getElementById("nw-texte")||{}).value||"").slice(0,5000),aventuriers:chars,quete:isCr?ed.slice(7):isFrom?ed.slice(5):((cur&&cur.quete)||"")};
+    nwCqRead();d.croquis=(ui.nwCq||[]).slice(0,3).map(c=>({img:c.img,leg:String(c.leg||"").slice(0,120),p:Math.max(0,Math.floor(+c.p||0))}));ui.nwCqFor=null;
     if(isNew)d.date=serverTimestamp();ui.newsEdit=null;
     await run("Nouvelle publiée",()=>setDoc(doc(db,"nouvelles",id),d,{merge:true}));
     if(isFrom&&crieur){const qid=d.quete;if(((crieur.demandes||{})[qid])||((crieur.brouillons||{})[qid]))await updateDoc(doc(db,"prive","crieur"),new FieldPath("demandes",qid),deleteField(),new FieldPath("brouillons",qid),deleteField()).catch(()=>{});}
