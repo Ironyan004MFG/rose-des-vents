@@ -1,0 +1,21 @@
+# Marché privé : passage des clients sans que personne n'ait l'appli ouverte.
+# Roule chaque heure (minuit et midi à Toronto changent avec l'heure d'été) ; rien n'est fait hors des nouveaux passages.
+name: marche
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+concurrency: marche
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Passage des clients
+        env:
+          RDV_PASSWORD: ${{ secrets.RDV_PASSWORD }}
+        run: python3 tools/marche_tick.py
