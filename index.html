@@ -2524,6 +2524,11 @@ function feuCalcs(a,F){const pb=feuPb(a),m={};FEU_CAR.forEach(c=>{m[c[0]]=feuMod
   FEU_CAR.forEach(c=>{R.sauv[c[0]]=m[c[0]]+(F.sauv[c[0]]?pb:0);});
   FEU_COMP.forEach(c=>{const lv=+F.comp[c[0]]||0;R.comp[c[0]]=m[c[1]]+(lv===2?2*pb:lv===1?pb:0);});
   R.init=m.dex;R.pp=10+R.comp.Perception;const sc=F.sorts.car;R.dd=sc&&m[sc]!=null?8+pb+m[sc]:null;R.att=sc&&m[sc]!=null?pb+m[sc]:null;return R;}
+// Crescendo (Don d'Aurora) : jusqu'à 5 chansons dans la fiche, une cochée = celle qui joue quand le Crescendo est actif en combat
+function feuCrMusBox(F){if(!(((F.sorts||{}).liste)||[]).some(x=>x&&x.don&&/^crescendo/i.test(x.n||"")))return "";const M=F.crMus||{},L=M.s||[],a=+M.a||0;
+  let h='<section class="feubox"><h3>🎻 Musique du Crescendo</h3><p class="desc">Jusqu\'à 5 chansons : coche celle qui joue quand ton Crescendo est actif en combat. Le lien doit mener directement à un fichier audio (mp3). Le plus simple : envoie le fichier au DM, il l\'ajoute à l\'app et te donne le lien. Sans lien, c\'est « L\'Archet de la bataille ».</p><input type="hidden" data-f="crMus.a" value="'+a+'">';
+  for(let i=0;i<5;i++){const x=L[i]||{};h+='<div class="feustats"><label class="ptchk"><input type="checkbox" data-a="feu-crm" data-v="'+i+'"'+(a===i?' checked':'')+'><span>Active</span></label><label class="feustat">Titre '+feuIn("crMus.s."+i+".n",x.n||"",' maxlength="60"')+'</label><label class="feustat">Lien '+feuIn("crMus.s."+i+".u",x.u||"",' maxlength="400" placeholder="https://…/chanson.mp3"')+'</label></div>';}
+  return h+'</section>';}
 function feuIn(f,v,attrs){return '<input data-f="'+f+'" value="'+esc(v==null?"":v)+'"'+(attrs||"")+'>';}
 // Notes d'un sort : zone de texte qui grandit avec le contenu (portée, dégâts, effets à plus haut niveau…)
 function feuNoteSort(f,v){v=String(v||"");const r=Math.min(12,Math.max(1,v.split("\n").reduce((a,l)=>a+Math.max(1,Math.ceil(l.length/42)),0)));return '<textarea class="fsnote" data-f="'+f+'" rows="'+r+'" maxlength="4000" aria-label="Notes" placeholder="Portée, dégâts, à plus haut niveau…">'+esc(v)+'</textarea>';}
@@ -2729,7 +2734,7 @@ function feuView(id){feuRollCss();
   // traits
   h+='<section class="feubox feu2"><h3>Traits et capacités</h3><label>Capacités de classe'+feuTa("traits.classe",F.traits.classe,6)+'</label><label>Traits d\'espèce'+feuTa("traits.espece",F.traits.espece,4)+'</label><label>Dons'+feuTa("traits.dons",F.traits.dons,4)+'</label>'+
     '<fieldset class="feumaitr"><legend>Maîtrises</legend><label>Armures'+feuIn("maitr.armures",F.maitr.armures,' maxlength="200"')+'</label><label>Armes'+feuIn("maitr.armes",F.maitr.armes,' maxlength="200"')+'</label><label>Outils'+feuIn("maitr.outils",F.maitr.outils,' maxlength="200"')+'</label><label>Langues'+feuIn("maitr.langues",F.maitr.langues,' maxlength="200"')+'</label></fieldset></section>';
-  h+=feuFormesBox(a,F);
+  h+=feuFormesBox(a,F);h+=feuCrMusBox(F);
   // sorts
   const S=F.sorts;h+='<section class="feubox"><h3>Sorts</h3><div class="feustats"><label class="feustat">Caractéristique d\'incantation<select data-f="sorts.car"><option value="">—</option>'+FEU_CAR.filter(c=>c[0]!=="for"&&c[0]!=="dex"&&c[0]!=="con").map(c=>'<option value="'+c[0]+'"'+(S.car===c[0]?' selected':'')+'>'+c[2]+'</option>').join("")+'</select></label>'+
     '<div class="feustat"><span>DD des sorts</span><strong data-calc="dd">'+(R.dd==null?"—":R.dd)+'</strong></div><div class="feustat"><span>Attaque de sort</span><strong data-calc="att">'+(R.att==null?"—":feuSg(R.att))+'</strong></div></div>';
@@ -2765,6 +2770,7 @@ function feuClean(F){const n=(v,lo,hi)=>{if(v===""||v==null)return "";v=Math.rou
     armes:(F.armes||[]).slice(0,30).map(w=>({n:s(w.n,60),att:s(w.att,20),deg:s(w.deg,40),notes:s(w.notes,120)})),
     traits:{espece:s(F.traits.espece,8000),classe:s(F.traits.classe,8000),dons:s(F.traits.dons,8000)},maitr:{armures:s(F.maitr.armures,200),armes:s(F.maitr.armes,200),outils:s(F.maitr.outils,200),langues:s(F.maitr.langues,200)},
     sorts:{car:["int","sag","cha"].indexOf(F.sorts.car)>=0?F.sorts.car:"",empl:{},liste:(F.sorts.liste||[]).slice(0,150).map(x=>{const o={niv:n(x.niv,0,9)||0,n:s(x.n,60),prep:!!x.prep,notes:s(x.notes,4000)};if(FEU_JETK.indexOf(x.jet)>0)o.jet=x.jet;if(x.eff&&(x.eff==="txt"||PT_COND[x.eff]))o.eff=x.eff;if(x.eff==="txt"&&x.efx)o.efx=s(x.efx,80);const d=n(x.dur,0,999);if(d)o.dur=d;if(x.conc)o.conc=true;if(x.don)o.don=true;return o;})},
+    ...(F.crMus&&((F.crMus.s||[]).some(x=>x&&(x.n||x.u)))?{crMus:{s:(F.crMus.s||[]).slice(0,5).map(x=>({n:s((x||{}).n,60),u:s((x||{}).u,400)})),a:n(F.crMus.a,0,4)||0}}:{}),
     ...((F.formes&&((+F.formes.max||0)>0||(F.formes.liste||[]).length))?{formes:(()=>{const Fo=F.formes,mx=n(Fo.max,0,9)||0;return {max:mx,u:Array.from({length:mx},(_,j)=>!!(Fo.u||[])[j]),liste:(Fo.liste||[]).slice(0,30).map(x=>{const o={id:s(x.id,20),n:s(x.n,60),fp:s(x.fp,6),ca:n(x.ca,0,30),pv:s(x.pv,12),vit:s(x.vit,40),notes:s(x.notes,300),prep:!!x.prep};{const nm=n(x.nmin,0,20);if(nm)o.nmin=nm;}[2,3].forEach(k=>{const Q=x["p"+k];if(Q&&typeof Q==="object"){const q={},at=(Q.att||[]).slice(0,6).map(w=>({n:s(w.n,40),att:s(w.att,20),deg:s(w.deg,60)})).filter(w=>w.n||w.att||w.deg);if(at.length)q.att=at;if(Q.cap)q.cap=s(Q.cap,1500);if(Object.keys(q).length)o["p"+k]=q;}});const S=x.sb;if(S&&typeof S==="object"){const b={};FS_CAR.forEach(c=>{const v=n(S[c[0]],1,30);if(v!=="")b[c[0]]=v;});if(S.sens)b.sens=s(S.sens,120);if(S.cap)b.cap=s(S.cap,2000);if(S.txt)b.txt=s(S.txt,3000);const at=(S.att||[]).slice(0,6).map(w=>({n:s(w.n,40),att:s(w.att,20),deg:s(w.deg,60)})).filter(w=>w.n||w.att||w.deg);if(at.length)b.att=at;if(Object.keys(b).length)o.sb=b;}return o;})};})()}:{}),
     equip:s(F.equip,8000),bourse:{},notes:s(F.notes,8000),
     inv:(F.inv||[]).slice(0,200).map(x=>{const o={n:s(x.n,120),qte:n(x.qte,0,999),valeur:Math.max(0,Math.round((+x.valeur||0)*100)/100),notes:s(x.notes,160)};if(o.qte==="")o.qte=1;['rar','quete','src','bid','lec'].forEach(k=>{if(x[k])o[k]=s(x[k],160);});if(x.type&&INV_TYPES.some(t=>t[0]===x.type))o.type=x.type;if(x.eq&&FEU_EQL[x.eq])o.eq=x.eq;return o;}),absorbes:(F.absorbes||[]).slice(-600).map(x=>s(x,80)),...(F.don?{don:donClean(F.don)}:{})};
@@ -13064,7 +13070,7 @@ function sonStop(n,fade){if(!n||n.dead)return;n.dead=true;if(!SON.ctx)return;con
 // Applique l'état voulu (idempotent : appelé à chaque mise à jour de l'écran)
 function sonSync(S){S=S||{};SON.want=S;if(!SON_LIB){sonLib();if(SON_LIBP)SON_LIBP.then(()=>sonSync(SON.want));return;}const c=sonCtx();if(!c)return;
   const v=S.v==null?0.8:Math.max(0,Math.min(1,+S.v));if(Math.abs(SON.master.gain.value-v)>0.01)SON.master.gain.setTargetAtTime(v,c.currentTime,0.1);
-  const crId=S.cr?((SON_LIB.find(x=>x.type==="crescendo")||{}).id||""):"";
+  let crId=S.cr?((SON_LIB.find(x=>x.type==="crescendo")||{}).id||""):"";if(typeof S.cr==="string"&&S.cr){const cid="crx:"+S.cr;if(!SON_LIB.some(x=>x.id===cid))SON_LIB.push({id:cid,nom:"Crescendo",type:"crescendo-x",f:S.cr,vol:0.9});crId=cid;}
   if(crId&&(!SON.cr||SON.cr.id!==crId)){sonStop(SON.cr,0.5);SON.cr=sonStart(crId,sonVolOf(crId),1.2,true);}else if(!crId&&SON.cr){sonStop(SON.cr,2);SON.cr=null;}
   const duck=SON.cr?0.25:1,mid=S.m&&S.m.id||"";
   if(mid!==(SON.m&&SON.m.id||"")){sonStop(SON.m,2.5);SON.m=mid?sonStart(mid,sonVolOf(mid)*duck,2.5,true):null;}else if(SON.m&&duck!==SON.duck)sonVol(SON.m,sonVolOf(mid)*duck,1.2);SON.duck=duck;
@@ -13095,7 +13101,7 @@ function sonAuto(){const P=ui.pt,c=P&&ecCard(),E=P&&ecP();if(!c)return {m:"",t:{
   if(cb)m=sonFirst(["combat"])||m;
   Object.keys(t).forEach(k=>{if(!sonHasId(k))delete t[k];});return {m,t};}
 function sonCtxKey(){const P=ui.pt,c=P&&ecCard();return (c?c.id:"")+"|"+(P&&P.combat&&P.combat.phase==="combat"?"cb":"");}
-function sonPub(){const P=ui.pt,S=sonSt(),cbNow=!!(P&&P.combat&&P.combat.phase==="combat"),cr=S.crAuto!==false&&cbNow&&(P.liste||[]).some(x=>ptCrescOn(x)&&x.pv>0);
+function sonPub(){const P=ui.pt,S=sonSt(),cbNow=!!(P&&P.combat&&P.combat.phase==="combat"),crB=S.crAuto!==false&&cbNow?(P.liste||[]).find(x=>ptCrescOn(x)&&x.pv>0):null,cr=crB?ptCrMusUrl(crB)||true:false;
   if(S.lastCb&&!cbNow&&sonHasId("victoire"))S.fx={id:"victoire",ms:Date.now()};S.lastCb=cbNow;
   let m=S.m||null,t=S.t||{};if(S.auto!==false&&S.manKey!==sonCtxKey()){const A=sonAuto();m=A.m?{id:A.m}:null;t=A.t;}
   return {m,t,v:S.v==null?0.8:S.v,fx:S.fx||null,cr};}
@@ -13299,6 +13305,7 @@ function ptTourNow(P){const c=P&&P.combat&&P.combat.phase==="combat"?ptC(P.cur):
 // Crescendo (Don d'Aurora) : +2 aux attaques, dégâts et soins de qui porte l'effet (pas la concentration de la barde elle-même)
 // une réaction par round : ceux dont la case « Réaction » est cochée (elle se décoche au début de leur tour)
 function ptRxUsed(){return ((ui.pt&&ui.pt.liste)||[]).filter(c=>c.tr&&c.tr.r).map(c=>c.cid).slice(0,40);}
+function ptCrMusUrl(x){const d=x&&x.ref&&ptFeus[x.ref],M=d&&d.crMus,L=(M&&M.s)||[],e=L[+((M||{}).a)||0];const u=e&&String(e.u||"").trim();return u&&/^https?:\/\/|^audio\//i.test(u)?u:"";}
 function ptCrescOn(x){return !!(x&&(x.effets||[]).some(e=>e.conc&&/^crescendo/i.test(e.nom||"")));}
 function ptCrescTok(x){const E=ui.pt&&ui.pt.ecran,c=E&&(E.cartes||[]).find(k=>k.id===E.active);if(!c||!x)return null;const nk=ptNorm(x.nom).trim();return (c.tokens||[]).find(t=>x.kind==="pj"?t.k==="pj"&&ptNorm(t.n).trim()===nk:t.cid===x.cid)||null;}
 function ptCrescProf(x){const a=x&&x.ref&&aventuriers.find(v=>v.id===x.ref),lv=(a&&charLevel(a))||1;return 2+Math.floor((lv-1)/4);}
@@ -15728,6 +15735,7 @@ document.addEventListener("click",async e=>{
     const q=Math.max(1,+x.qte||1);if(q>1)x.qte=q-1;else ui.feu.inv.splice(i,1);ui.feuErr="";feuSaveSoon();render();const st=document.getElementById("feusave");if(st)st.textContent="💰 "+[po?po+" po":"",pa?pa+" pa":"",pc?pc+" pc":""].filter(Boolean).join(" ")+" ajoutés à ta bourse.";return;}
   else if(a==="feu-virt"){try{localStorage.setItem("rdv-desvirt",tbDesV()?"0":"1");}catch(e2){}render();return;}
   else if(a==="tb-bon"){const k=b.getAttribute("data-v")||"";ui.tbBon=ui.tbBon||{};ui.tbBon[k]=!ui.tbBon[k];tbBonSync();return;}
+  else if(a==="feu-crm"){const i=+b.getAttribute("data-v")||0,h=document.querySelector('#feuform [data-f="crMus.a"]');if(h)h.value=String(i);document.querySelectorAll('#feuform [data-a="feu-crm"]').forEach(x=>{x.checked=(+x.getAttribute("data-v")||0)===i;});feuRead();feuSaveSoon();return;}
   else if(a==="feu-adv"){ui.feuAdv=b.getAttribute("data-v")||"";document.querySelectorAll('#feuform [data-a="feu-adv"]').forEach(x=>{const on=(x.getAttribute("data-v")||"")===ui.feuAdv;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});return;}
   else if(a==="feu-add"||a==="feu-del"){if(!ui.feu)return;feuRead();const k=b.getAttribute("data-k");if(k==="formes.liste"){ui.feu.formes=ui.feu.formes||{max:0,u:[],liste:[]};ui.feu.formes.liste=ui.feu.formes.liste||[];}const L=k==="armes"?(ui.feu.armes=ui.feu.armes||[]):k==="inv"?(ui.feu.inv=ui.feu.inv||[]):k==="formes.liste"?ui.feu.formes.liste:(ui.feu.sorts.liste=ui.feu.sorts.liste||[]);
     if(a==="feu-add")L.push(k==="formes.liste"?{id:ptUid(),n:"",fp:"",ca:"",pv:"",vit:"",notes:""}:k==="armes"?{n:"",att:"",deg:"",notes:""}:k==="inv"?{n:"",qte:1,valeur:"",notes:""}:{niv:1,n:"",prep:false,notes:""});else L.splice(+b.getAttribute("data-v"),1);feuSaveSoon();render();const ins=document.querySelectorAll('#feuform [data-f^="'+k+'."]');if(a==="feu-add"&&ins.length){const r=ins[ins.length-1].closest("tr");const f=r&&r.querySelector('input:not([type=number]):not([type=checkbox])');if(f)f.focus();}return;}
