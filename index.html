@@ -13715,7 +13715,7 @@ function diceFromState(r,st){if(!r||!st||r.mode==="dm")return;if(r.diceClr==null
 // DM : ajoute un jet à la liste publiée, le montre sur sa carte et l'inscrit au journal
 function diceDmAdd(R){ui.diceRolls=(ui.diceRolls||[]).concat([R]).slice(-6);const r=ecRenderers["ec-dm"];if(r){DICE_SEEN.add("dm|"+R.id);diceShowIn(r.cv,R);}try{if(ui.pt)ptLog("🎲 "+diceTxt(R));}catch(e){console.error(e);}try{ptSave();}catch(e){}try{ecPush(true);}catch(e){console.error(e);}
   /* le journal et l'historique se mettent à jour tout de suite (les dés sont dans une couche à part : le redessin ne les efface pas) */try{render();}catch(e){console.error(e);}}
-// En combat, les dés du DM montent en haut de la colonne du combat (sous Tour suivant), au lieu du bas de l'onglet Écran
+// En combat, les dés du DM montent tout en haut de la colonne du combat (au-dessus de la rencontre et du round), au lieu du bas de l'onglet Écran
 function ptDiceTop(){const P=ui.pt;return !!(P&&P.combat&&P.combat.phase==="combat");}
 function diceBar(pre){const f=((ui.diceSel||{})[pre]||{}).f||"";return '<div class="dicebar"><strong>🎲 Dés</strong>'+diceColBox()+DICE_T.map(t=>'<button class="btn sm dq" data-a="'+pre+'-add" data-v="'+t+'" title="Ajouter un d'+t+'">d'+t+'</button>').join("")+'<label class="sr" for="'+pre+'-f">Formule</label><input id="'+pre+'-f" maxlength="40" placeholder="ex. 2d6+1d4+3" value="'+esc(f)+'" autocomplete="off">'+(pre==="tb-dice"?tbBonBox():"")+'<button class="btn sm gold" data-a="'+pre+'-go">Lancer</button><button class="btn sm" data-a="'+pre+'-clr" title="'+(pre==="pt-ec-dice"?'Enlève les dés de la carte, partout (télé et joueurs)':'Enlève les dés de ton écran')+'">✖ Enlever les dés</button></div>';}
 // Table de dés hors partie (#des) : chacun lance pour soi, sur son appareil ; rien n'est envoyé aux autres
@@ -15003,8 +15003,8 @@ function ptCombatCol(q){
     return h;
   }
   const cur=ptC(P.cur),sel=ui.ptSel&&ui.ptSel!==P.cur?ptC(ui.ptSel):null;
-  h+='<div class="ptphase"><span class="ptlbl">Rencontre</span><strong>'+esc(C.nom)+'</strong><span class="ptround sm"><span>Round</span><strong>'+P.round+'</strong></span></div>';
-  h+=ptFoesUp()?'<div class="ptbar"><button class="btn ghost" data-a="pt-prev">◀ Précédent</button><button class="btn gold" data-a="pt-next">Tour suivant ▶</button><button class="btn ghost" data-a="pt-close">Clore la rencontre</button><button class="btn ghost" data-a="pt-reinit" title="Revenir à l\'étape de l\'initiative : nouveau jet pour les monstres, et les joueurs sont invités à redonner la leur. Les PV et les états restent.">↺ Relancer l\'initiative</button></div>':'<div class="ptvictory"><span>🏁 Plus aucun ennemi debout.</span><button class="btn gold" data-a="pt-close">Clore la rencontre</button></div>';if(ptDiceTop())h+=diceBar("pt-ec-dice");
+  if(ptDiceTop())h+=diceBar("pt-ec-dice");h+='<div class="ptphase"><span class="ptlbl">Rencontre</span><strong>'+esc(C.nom)+'</strong><span class="ptround sm"><span>Round</span><strong>'+P.round+'</strong></span></div>';
+  h+=ptFoesUp()?'<div class="ptbar"><button class="btn ghost" data-a="pt-prev">◀ Précédent</button><button class="btn gold" data-a="pt-next">Tour suivant ▶</button><button class="btn ghost" data-a="pt-close">Clore la rencontre</button><button class="btn ghost" data-a="pt-reinit" title="Revenir à l\'étape de l\'initiative : nouveau jet pour les monstres, et les joueurs sont invités à redonner la leur. Les PV et les états restent.">↺ Relancer l\'initiative</button></div>':'<div class="ptvictory"><span>🏁 Plus aucun ennemi debout.</span><button class="btn gold" data-a="pt-close">Clore la rencontre</button></div>';
   h+=ptSauvPanel(P);
   h+=P.liste.filter(x=>x.kind==="pj"||x.inv).map(ptActCard).join("");
   if(cur)h+='<div class="ptturncard"><div class="ptlbl">C\'est le tour de</div><ol class="ptlist">'+ptRow(cur,ptTourHist(P))+'</ol></div>';
