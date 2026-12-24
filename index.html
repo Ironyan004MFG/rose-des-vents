@@ -8051,9 +8051,12 @@ function burFisher(x,f,s,TT,i){if(!FISH.complete||!FISH.naturalWidth)return;cons
 function statBureau(x,g,s,c){if(!(TOP90&&g.e>0&&!ecLowMemSafe()))return statBureauRaw(x,g,s,c);
   const c0=Object.assign({},c,{etage:0});let g0=null;try{g0=ecGenGeo(c0);}catch(e){}if(!g0)return statBureauRaw(x,g,s,c);
   statBureauRaw(x,g0,s,c0);const cv=x.canvas,top0=cv._can,off=document.createElement("canvas");off.width=cv.width;off.height=cv.height;const o2=off.getContext("2d");o2.setTransform(x.getTransform());
-  statBureauRaw(o2,g,s,c);cv._can=top0;
+  statBureauRaw(o2,g,s,c);const top1=off._can;cv._can=top0;
   const W=c.w,H=c.h,{ox,oy,pw,ph}=g,r0=g.r0||g0.rows,out=v=>v==null||BUR_OUT.indexOf(v)>=0;
-  x.save();x.beginPath();for(let py=0;py<ph;py++)for(let px=0;px<pw;px++){if(out((r0[py]||"")[px])&&out((g.rows[py]||"")[px]))continue;x.rect((px+ox)*s,(py+oy)*s,s,s);}x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(off,0,0);x.restore();
+  const inner=q=>{q.beginPath();for(let py=0;py<ph;py++)for(let px=0;px<pw;px++){if(out((r0[py]||"")[px])&&out((g.rows[py]||"")[px]))continue;q.rect((px+ox)*s,(py+oy)*s,s,s);}};
+  x.save();inner(x);x.clip();x.setTransform(1,0,0,1,0,0);x.drawImage(off,0,0);x.restore();
+  /* couche du dessus (toits) : celle du rez, sauf sur l'intérieur affiché, où l'on met celle de l'étage (sinon le toit de la maison recouvre son intérieur) */
+  if(top0){const tz=top0.getContext("2d");tz.save();tz.setTransform(x.getTransform());inner(tz);tz.clip();tz.setTransform(1,0,0,1,0,0);tz.clearRect(0,0,top0.width,top0.height);if(top1)tz.drawImage(top1,0,0);tz.restore();}
   g._lay=g0._lay;g._layP=null;g.houses=g0.houses;g.hcache=g0.hcache;g.props=g0.props;}
 function statBureauRaw(x,g,s,c){if(TOP90&&g.furn)v34Fix(g);const B=EC_BUR[g.bid],SA=ecSaison(),R=ecRng(ecSeed(c.seed+"o"+g.e)),W=c.w,H=c.h,{ox,oy,pw,ph}=g;
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),tAt=(X,Y,rows)=>rows[cl(Y-oy,0,ph-1)][cl(X-ox,0,pw-1)];
