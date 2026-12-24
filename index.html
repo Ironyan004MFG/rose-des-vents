@@ -253,6 +253,14 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .gslist{list-style:none;margin:10px 0;padding:0;max-width:760px}.gslist li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line,#d9c9a0)}.gslist .gn{flex:1;min-width:0}.gslist .gd{display:block;font-size:13.5px;color:var(--on-board-muted)}.gslist .gp{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.gslist .gact{display:flex;gap:4px}
 .gsrank{font-size:12px;color:var(--on-board-muted);white-space:nowrap}.gs .gslist .mini{color:#f6ecd0;border-color:rgba(246,236,208,.45);background:transparent}.gs .gslist .mini.gold{background:#d8b45e;color:#1b140c}.gs .toast{color:#bfe3b4;font-style:normal}.gslist li.gsconf{background:#efe4c6;color:#2a2118;border-radius:6px;padding:8px 10px;flex-wrap:wrap}.gs .gslist li.gsconf .mini{color:#2a2118;border-color:#8a7a60}.gs .gslist li.gsconf .mini.gold{background:#d8b45e}.gslist li.gsconf label{display:flex;flex-direction:column;font-size:13px}
 .gssell,.gsadd form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:14px 0;max-width:760px}.gssell h3{width:100%;margin:0}.gssell .desc{width:100%;margin:0}.gssell label,.gsadd label{display:flex;flex-direction:column;font-size:13px}.gssell .toast{width:100%}.gsadd{margin-top:12px}
+.dtbox .dtbal{font-size:1.15em;margin:2px 0 6px}
+.dtbox .dtact{margin:8px 0;border-top:1px solid rgba(216,180,94,.25);padding-top:6px}
+.dtbox .dtact>summary{cursor:pointer;font-weight:600}
+.dtbox .dtcel{margin:6px 0 2px}
+.dtbox .dtband ul{margin:4px 0 6px;padding-left:18px}
+.dtbox .dtband li{margin:2px 0}
+.dtbox .warn{color:#f0a080}
+.dtbox .dtdm{border-top:1px dashed rgba(216,180,94,.35);padding-top:8px}
 .wikibody .croquis{float:right;width:44%;max-width:360px;margin:6px 0 12px 18px}
 .wikibody .croquis.cq-l{float:left;margin:6px 18px 12px 0}
 .wikibody .croquis img{display:block;width:100%;height:auto;border-radius:4px}
@@ -1795,6 +1803,7 @@ function listenPrivate(on){
   setTimeout(planCleanup,6000);
   getDoc(doc(db,"config","version")).then(sn=>{const v=sn.exists()?String(sn.data().v||""):"";if(!v||v<APP_V)return setDoc(doc(db,"config","version"),{v:APP_V,ms:Date.now()});if(v>APP_V)verBanner();}).catch(()=>{});
   const err=e=>console.error(e);
+  privUnsubs.push(onSnap(collection(db,"dtNoto"),snap=>{setTimeout(()=>dtNotoApply(snap.docs),2500);},err));
   privUnsubs.push(onSnap(collection(db,"points"),snap=>{const m={};const nm={};const mm={},rm={},nv={};snap.docs.forEach(d=>{m[d.id]=(d.data().parRegion)||{};nm[d.id]=(d.data().notoriete)||{};if(typeof d.data().merite==="number")mm[d.id]=d.data().merite;if(typeof d.data().remises==="number")rm[d.id]=d.data().remises;if(typeof d.data().niveauVu==="number")nv[d.id]=d.data().niveauVu;});pointsMap=m;notoMap=nm;meritMap=mm;remisesMap=rm;niveauVuMap=nv;render();},err));
   privUnsubs.push(onSnap(query(collection(db,"journal"),orderBy("date","desc"),limit(60)),snap=>{journal=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
   privUnsubs.push(onSnap(doc(db,"prive","renommee"),snap=>{priv=snap.exists()?snap.data():null;render();},err));
@@ -2790,7 +2799,7 @@ function feuView(id){feuRollCss();
     '<label>Autres notes d\'équipement'+feuTa("equip",F.equip,4,"Armure portée, ce qui est sur le cheval, ce qui est resté à l\'auberge…")+'</label></section>';
   // compagnons
   if((a.compagnons||[]).length)h+='<section class="feubox sheetcompv"><h3>Compagnons</h3><ul>'+a.compagnons.map(c=>'<li>'+(c.token?'<img src="'+esc(c.token)+'" alt="" width="48" height="48">':'<span class="sctok ph" aria-hidden="true">'+(EC_INV[c.t]||EC_INV.autre).i+'</span>')+'<span><strong>'+esc(c.n||"")+'</strong><span class="desc">'+esc((EC_INV[c.t]||EC_INV.autre).l)+(c.ca!=null&&c.ca!==""?' · CA '+esc(c.ca):'')+(c.pv?' · PV '+esc(c.pv):'')+'</span>'+(c.st?feuCompJets(c):'')+(c.st?'<details class="scstv"><summary>Bloc de stats</summary><div class="wikibody">'+esc(c.st).replace(/\n/g,"<br>")+'</div></details>':'')+'</span></li>').join("")+'</ul><p class="desc">Ils se gèrent dans « Modifier le profil » de la fiche publique.</p></section>';
-  h+=donView(F,dm);
+  h+=donView(F,dm);h+=dtBox(a,F,dm);
   h+='<section class="feubox"><h3>Notes</h3>'+feuTa("notes",F.notes,6,"Ce que ton personnage veut retenir : noms, indices, dettes, promesses…")+'</section>';
   h+='<div class="actions"><a class="btn ghost" href="#perso-'+esc(a.id)+'">← Fiche publique</a></div>';
   return h+'</form>'+feuLecModal();
@@ -4767,6 +4776,128 @@ async function gsAction(a,id,v){
     await run("Trésor de la Rose",async()=>{const bt=writeBatch(db);bt.delete(doc(db,"boutique",id));bt.set(doc(db,"points",av.id),{remises:(remisesMap[av.id]||0)+1},{merge:true});
       bt.set(doc(collection(db,"journal")),{aventurier:av.id,nom:av.nom,bureau:"",points:0,notoriete:0,raison:"Trésor de la Rose : "+x.nom+" (1 étoile)",quete:"",date:serverTimestamp()});await bt.commit();});return true;}
   return false;}
+
+/* ---------- Temps libre (downtime) : compteur de jours, fabrication (règles 5.5e) et spectacles ----------
+   Jours gagnés : quand le calendrier avance à la fin d'une quête (config/calendrier.avances), chaque personnage gagne ces jours,
+   sauf les jours de la mission pour ceux qui y étaient. + 7 jours de bienvenue + ajustements du DM (feuille.dt.bonus).
+   Jours dépensés : feuille.dt.spent (journal dans feuille.dt.log). La fiche ne réécrit jamais dt ni celeb (hors feuClean). */
+const DT_BIENVENUE=7;
+const DT_SCROLL=[[1,15],[1,25],[3,100],[5,150],[10,1000],[25,1500],[40,10000],[50,12500],[60,15000],[120,50000]]; // niv. 0 à 9 : [jours, po] (Livre du joueur 2024)
+const DT_MAGIC={classique:[5,50,1,"commun"],inhabituel:[10,200,3,"peu commun"],rare:[50,2000,6,"rare"],epique:[125,20000,11,"très rare"],legendaire:[250,100000,17,"légendaire"]}; // [jours, po, niveau min, nom] (Guide du maître 2024)
+const DT_CONSO=/potion|parchemin|élixir|elixir|huile|poussière|munition|flèche|carreau|bille|grenade/i;
+// Célébrité (spectacles) : paliers, multiplicateur du cachet, et l'ensemble avec lequel le personnage joue
+const DT_CELEB=[{s:0,t:"Musicienne de rue",m:1,g:"Au coin des places, l'étui ouvert devant soi."},
+  {s:10,t:"Artiste locale",m:2,g:"Les aubergistes la réclament : on joue dans les tavernes."},
+  {s:30,t:"Vedette régionale",m:3,g:"Les grandes salles et les salons des notables."},
+  {s:70,t:"Star de la Côte des Épées",m:5,g:"On la fait venir de ville en ville, avec chariot et costumes."},
+  {s:150,t:"Légende de Faerûn",m:10,g:"Salles combles, nobles et têtes couronnées. Les bardes chantent ses chansons."}];
+const DT_SHOW=[[25,6,4],[20,4,3],[15,2,2],[10,1,1]]; // résultat ≥ x : y d6 po (× multiplicateur), +z célébrité, notoriété : 1 (10-19) ou 2 (20+)
+// Le groupe : des musiciens tirés au hasard rejoignent le personnage (bonne prestation ou nouveau palier). Chaque membre augmente le cachet.
+const DT_BAND_MAX=12,DT_BAND_BONUS=0.2; // +20 % du multiplicateur par membre
+const DT_BAND={
+  race:[["humain","humaine"],["nain","naine"],["elfe","elfe"],["halfelin","halfeline"],["gnome","gnome"],["demi-orc","demi-orque"],["tieffelin","tieffeline"],["drakéide","drakéide"],["goliath","goliath"],["tortle","tortle"],["gobelin","gobeline"],["kenku","kenku"],["tabaxi","tabaxi"],["firbolg","firbolg"],["aarakocra","aarakocra"],["forgelier","forgelière"],["demi-elfe","demi-elfe"],["triton","tritonne"]],
+  disc:[["chant",["soprano","baryton","basse profonde","chant de gorge","yodel","voix de fausset","chœurs"]],
+    ["instrument",["luth","violon","flûte","cornemuse","tambour","harpe","vielle à roue","cor de chasse","lyre","tambourin","hautbois","orgue portatif","cistre","cloches","triangle","trompe en corne de bélier","contrebasse","cithare","cymbales","sacqueboute"]],
+    ["danse",["danse des sabres","claquettes naines","danse du ventre","danse des rubans","gigue endiablée","danse acrobatique"]],
+    ["spectacle",["jonglerie","crachage de feu","mime","contes","marionnettes","acrobaties","tours de passe-passe","dressage de rats savants"]]],
+  look:["une moustache gigantesque","un cache-œil (et une vue parfaite des deux yeux)","un chapeau à plumes démesuré","des tatouages de notes de musique partout","une éternelle chemise de nuit","une barbe tressée de clochettes","des lunettes rondes trop petites","un costume rapiécé de cent couleurs","une crête teinte en violet","une cape de velours mitée","des bottes à talons démesurés","un sourire où il manque une dent sur deux","des bijoux qui cliquettent à chaque pas","un maquillage de scène jamais retiré"],
+  trait:["fond en larmes à chaque fin de chanson","jure avoir joué devant un dragon","ne parle qu'en rimes","se dispute avec tout le monde sur le tempo","a le trac, mais seulement avant","mange pendant les répétitions","se prétend de sang royal","improvise des solos de dix minutes","connaît toutes les tavernes de la côte","a un faible pour chaque aubergiste","compose des chansons sur ses propres pieds","se dit porte-bonheur"],
+  nom:{humain:["Aldo","Berthe","Corentin","Dalia","Ernest","Fanchon","Gaspard","Hortense","Isidore","Jeanne"],nain:["Brokk","Durna","Grimli","Helga","Thrain","Vonna","Borin","Kilda"],elfe:["Aelar","Liriel","Thamior","Naivara","Ivellios","Sariel","Faen","Elandra"],
+    halfelin:["Pip","Rosie","Milo","Pervenche","Bilbon","Cora","Tobbin","Lavande"],gnome:["Fizzwick","Nyx","Bimpnottin","Orla","Zook","Tink","Glim","Pockle"],"demi-orc":["Grosh","Mara","Thokk","Ugra","Krusk","Volen"],
+    tieffelin:["Méchant","Lueur","Tourment","Espoir","Zariel","Kallista","Damakos","Nemeia"],drakéide:["Arjhan","Sora","Kriv","Nala","Torinn","Biri"],goliath:["Gae-Al","Kuori","Thotham","Manneo"],tortle:["Gonta","Sheel","Ubo","Quee"],
+    gobelin:["Snik","Bloop","Grizz","Nub","Pikk","Zaza"],kenku:["Clic-Clac","Gong","Tintin","Grincement"],tabaxi:["Plume-Dorée","Nuit-de-Lune","Trois-Pattes","Ronron"],firbolg:["Mousse","Sève","Grand-Chêne"],aarakocra:["Kriiik","Aile-Bleue","Pipeau"],
+    forgelier:["Cadence","Métronome","Soufflet","Rouage"],"demi-elfe":["Lyra","Tamsin","Corwin","Mireille"],triton:["Corail","Marée","Ondin","Perle"]},
+  surn:["la Fausse-Note","Cœur-de-Bronze","des Trois-Tavernes","Grosse-Voix","Pied-Léger","l'Infatigable","Sans-Rythme","Mille-Chansons","le Magnifique","Tambour-Battant","la Rumeur","Belle-Corde"]};
+function dtPick(L){return L[Math.floor(Math.random()*L.length)];}
+function dtRecrue(){const r=dtPick(DT_BAND.race),f=Math.random()<0.5,d=dtPick(DT_BAND.disc),spec=dtPick(d[1]),noms=DT_BAND.nom[r[0]]||DT_BAND.nom.humain;
+  return {nom:(dtPick(noms)+" "+dtPick(DT_BAND.surn)).slice(0,60),race:f?r[1]:r[0],f:f?1:0,disc:d[0],spec,look:dtPick(DT_BAND.look),trait:dtPick(DT_BAND.trait)};}
+function dtRecrueTxt(m){return ({instrument:"instrument : ",chant:"chant : ",danse:"danse : ",spectacle:"spectacle : "}[m.disc]||"")+m.spec;}
+function dtMult(F){const C=dtCel(F),n=((F&&F.celeb||{}).band||[]).length;return Math.round(C.c.m*(1+DT_BAND_BONUS*n)*100)/100;}
+function dtMs(v){return v&&v.toMillis?v.toMillis():typeof v==="number"?v:(Date.parse(v)||0);}
+function dtGain(a){const A=(calDoc&&calDoc.avances)||[],c0=dtMs(a.creeLe);let g=DT_BIENVENUE;A.forEach(x=>{if(c0&&x.ms&&x.ms<c0)return;g+=Math.max(0,(+x.tot||0)-((x.parts||[]).indexOf(a.id)>=0?(+x.dj||0):0));});return g;}
+function dtBal(a,F){const D=(F&&F.dt)||{};return Math.round((dtGain(a)+(+D.bonus||0)-(+D.spent||0))*100)/100;}
+function dtCel(F){const p=+(((F&&F.celeb)||{}).pts)||0;let k=0;DT_CELEB.forEach((c,i)=>{if(p>=c.s)k=i;});return {p,k,c:DT_CELEB[k],n:DT_CELEB[k+1]||null};}
+function dtFmtJ(j){j=Math.round(j*100)/100;return j+" jour"+(Math.abs(j)>=2?"s":"");}
+// Ce qu'on fabrique, selon le choix : {n, qte, j (jours), cp (coût en pc), item, min (niveau requis), err}
+function dtCraftPlan(a){const t=ui.dtT||"objet",q=Math.max(1,Math.min(99,Math.floor(+ui.dtQ||1)));
+  if(t==="potion")return {n:"Potion de soins",qte:q,j:q,cp:q*2500,item:{n:"Potion de soins",qte:q,valeur:50,type:"conso"},note:"Avec le matériel d'herboriste : 1 jour et 25 po par potion."};
+  if(t==="parchemin"){const lv=Math.max(0,Math.min(9,Math.floor(+ui.dtLv||0))),T=DT_SCROLL[lv],nom=String(ui.dtSp||"").trim().slice(0,60);
+    return {n:"Parchemin de sort"+(nom?" : "+nom:" (niv. "+lv+")"),qte:q,j:T[0]*q,cp:T[1]*100*q,item:{n:"Parchemin de sort : "+(nom||"sort de niveau "+lv),qte:q,valeur:T[1]*2,type:"conso",notes:"Niveau "+lv},err:nom?"":"Indique le sort (tu dois le connaître ou l'avoir préparé).",note:"Niveau "+lv+" : "+T[0]+" jour"+(T[0]>1?"s":"")+" et "+T[1]+" po par parchemin."};}
+  if(t==="magie"){const m=SHOP_MAGIC.find(x=>x[0]===ui.dtMg)||SHOP_MAGIC[0],R=DT_MAGIC[m[2]]||DT_MAGIC.classique,co=DT_CONSO.test(m[0]),j=Math.ceil(R[0]*(co?0.5:1))*q,po=R[1]*(co?0.5:1)*q;
+    return {n:m[0],qte:q,j,cp:po*100,min:R[2],item:{n:m[0],qte:q,valeur:m[1],rar:m[2],type:"magique"},note:"Objet "+R[3]+(co?" consommable (moitié du temps et du coût)":"")+" : niveau "+R[2]+" minimum, et les outils ou le sort qui conviennent."};}
+  const it=SHOP_ITEMS.find(x=>x[0]===ui.dtIt)||SHOP_ITEMS.find(x=>x[1]>=1&&x[4]!=="s"),pr=+it[1]||0,j=Math.max(1,Math.ceil(pr*q/10)),cp=Math.floor(pr*q*100/2);
+  return {n:it[0],qte:q,j,cp,item:{n:it[0],qte:q,valeur:pr},note:"Matériaux : la moitié du prix ; 1 jour de travail par tranche de 10 po du prix. Il faut la maîtrise de l'outil."};}
+function dtBandView(F,dm,a){const Ce=F.celeb||{},L=Ce.band||[];if(!L.length)return '<p class="desc">🎼 Pour l\'instant, tu joues seule. Une très bonne prestation attirera peut-être quelqu\'un…</p>';
+  return '<div class="dtband"><p><strong>🎼 '+esc(Ce.groupe||"Ton groupe")+'</strong> ('+L.length+' membre'+(L.length>1?'s':'')+' · +'+Math.round(DT_BAND_BONUS*L.length*100)+' % au cachet)</p><ul>'+L.map((m,i)=>'<li><strong>'+esc(m.nom)+'</strong>, '+esc(m.race)+' · '+esc(dtRecrueTxt(m))+'<span class="desc"> · '+esc(m.look)+' ; '+esc(m.trait)+'</span>'+(dm?' <button class="mini" type="button" data-a="dt-band-del" data-id="'+esc(a.id)+'" data-v="'+i+'" aria-label="Retirer '+esc(m.nom)+' du groupe">✕</button>':'')+'</li>').join("")+'</ul></div>';}
+function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(a),lvl=charLevel(a)||1;
+  let h='<section class="feubox dtbox" id="dtbox"><h3>⏳ Temps libre</h3><p class="dtbal"><strong>'+dtFmtJ(bal)+'</strong> de temps libre</p>'+
+    '<p class="desc">Chaque fois que la Guilde boucle une quête, le temps passe : tout le monde gagne ces jours, sauf ceux qui étaient en mission (moins les jours de la mission). Dépense-les ici.</p>';
+  if(ui.dtMsg)h+='<p class="toast" role="status">'+ui.dtMsg+'</p>';
+  // Fabriquer
+  const T=[["objet","Objet"],["potion","Potion de soins"],["parchemin","Parchemin de sort"],["magie","Objet magique"]];
+  h+='<details class="dtact"'+(ui.dtOpen==="craft"?' open':'')+'><summary data-a="dt-open" data-v="craft">🔨 Fabriquer</summary><div class="tbtourb">'+T.map(x=>'<button class="btn sm'+((ui.dtT||"objet")===x[0]?' on':'')+'" type="button" data-a="dt-t" data-v="'+x[0]+'" aria-pressed="'+((ui.dtT||"objet")===x[0])+'">'+x[1]+'</button>').join("")+'</div><div class="mpform">';
+  const t=ui.dtT||"objet";
+  if(t==="objet")h+='<label for="dt-it">Objet<select id="dt-it" data-dt="it">'+SHOP_ITEMS.filter(x=>x[1]>=1&&x[4]!=="s").map(x=>'<option'+(x[0]===P.n?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'</select></label>';
+  if(t==="parchemin")h+='<label for="dt-lv">Niveau<select id="dt-lv" data-dt="lv">'+DT_SCROLL.map((x,i)=>'<option value="'+i+'"'+(i===(+ui.dtLv||0)?' selected':'')+'>'+(i?'Niveau '+i:'Sort mineur')+'</option>').join("")+'</select></label><label for="dt-sp">Sort<input id="dt-sp" data-dt="sp" maxlength="60" value="'+esc(ui.dtSp||"")+'"></label>';
+  if(t==="magie")h+='<label for="dt-mg">Objet magique<select id="dt-mg" data-dt="mg">'+SHOP_MAGIC.map(x=>'<option'+(x[0]===P.n?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'</select></label>';
+  h+='<label for="dt-q">Quantité<input id="dt-q" data-dt="q" type="number" min="1" max="99" step="1" value="'+P.qte+'"></label></div>';
+  const over=P.j>bal,low=P.min&&lvl<P.min;
+  h+='<p class="desc">'+esc(P.note)+'</p><p><strong>'+esc(P.n)+(P.qte>1?' ×'+P.qte:'')+'</strong> : '+dtFmtJ(P.j)+' et '+gsFmt(P.cp/100)+' de matériaux.</p>'+
+    (low?'<p class="desc warn">Il faut être niveau '+P.min+' pour fabriquer cet objet.</p>':over?'<p class="desc warn">Pas assez de temps libre.</p>':P.err?'<p class="desc warn">'+esc(P.err)+'</p>':'')+
+    '<button class="btn gold sm" type="button" data-a="dt-craft" data-id="'+esc(a.id)+'"'+(over||low||P.err||ui.dtBusy?' disabled':'')+'>Fabriquer</button></details>';
+  // Spectacle
+  const B=(F.comp||{})["Représentation"];
+  h+='<details class="dtact"'+(ui.dtOpen==="show"?' open':'')+'><summary data-a="dt-open" data-v="show">🎻 Se produire en spectacle</summary>'+
+    '<p class="dtcel"><strong>'+esc(C.c.t)+'</strong> · célébrité '+C.p+(C.n?' / '+C.n.s+' pour « '+esc(C.n.t)+' »':'')+' · cachet ×'+dtMult(F)+'</p><p class="desc">'+esc(C.c.g)+'</p>'+
+    dtBandView(F,dm,a)+
+    '<p class="desc">1 jour. Tu lances Charisme (Représentation)'+(B?'':' (sans maîtrise, ce sera dur)')+'. Cachet selon le résultat : 10 à 14 = 1d6 po, 15 à 19 = 2d6, 20 à 24 = 4d6, 25 et plus = 6d6, multiplié par ta célébrité et ton groupe (+20 % par membre). Une prestation de 20 ou plus peut attirer une recrue, et chaque nouveau palier en amène une. Un bon spectacle te fait connaître dans la région où tu joues (jusqu\'à « Connu » ; au-delà, il faut des quêtes).</p>'+
+    '<div class="mpform"><label for="dt-reg">Où ?<select id="dt-reg" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===(ui.dtReg||"waterdeep")?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label>'+
+    '<button class="btn gold sm" type="button" data-a="dt-show" data-id="'+esc(a.id)+'"'+(bal<1||ui.dtBusy?' disabled':'')+'>🎲 Monter sur scène</button></div></details>';
+  // Journal
+  const L=(D.log||[]).slice().reverse();
+  if(L.length)h+='<details class="dtact"><summary>Journal du temps libre</summary><ul class="mplog">'+L.map(x=>'<li>'+new Date(x.ms||0).toLocaleDateString("fr-CA",{day:"numeric",month:"short"})+' · '+esc(x.t||"")+' ('+(x.j<0?'+'+dtFmtJ(-x.j):'−'+dtFmtJ(x.j))+')</li>').join("")+'</ul></details>';
+  if(dm)h+='<div class="mpform dtdm"><label for="dt-adj">DM : ajouter ou retirer des jours<input id="dt-adj" type="number" step="0.5" min="-365" max="365" value="0"></label><label for="dt-grp">Nom du groupe (spectacles)<input id="dt-grp" maxlength="60" value="'+esc((F.celeb||{}).groupe||"")+'"></label><button class="btn sm" type="button" data-a="dt-adj" data-id="'+esc(a.id)+'">Enregistrer</button></div>';
+  return h+'</section>';}
+// Écrit une activité dans la feuille : vérifie le solde sur une lecture fraîche, applique fn(F) (bourse, inv, celeb), journalise
+async function dtDo(a,jours,label,fn){if(feuId===a.id&&feuDirty)await feuSaveNow();const ref=doc(db,"feuilles",a.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{};
+  if(jours>0&&dtBal(a,F)<jours-1e-9)throw new Error("Pas assez de temps libre ("+dtFmtJ(dtBal(a,F))+").");
+  const patch=fn(F)||{},D=Object.assign({},F.dt||{});D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
+  await setDoc(ref,Object.assign({proprietaire:a.proprietaire||"",dt:D,majLe:serverTimestamp()},patch),{merge:true});
+  if(ui.feu&&feuId===a.id){Object.assign(ui.feu,patch);ui.feu.dt=D;}}
+async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventuriers.find(x=>x.id===id),v=b.getAttribute("data-v");ui.dtMsg="";
+  if(a==="dt-open"){ui.dtOpen=ui.dtOpen===v?"":v;return;}
+  if(a==="dt-t"){ui.dtT=v;ui.dtQ=1;return;}
+  if(!A)return;const dm=ui.dm&&isAdmin;if(!dm&&!(user&&A.proprietaire===user.uid))return;
+  if(a==="dt-adj"){if(!dm)return;const n=+((document.getElementById("dt-adj")||{}).value)||0,g=String((document.getElementById("dt-grp")||{}).value||"").trim().slice(0,60);
+    await run("Temps libre",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},D=Object.assign({},F.dt||{}),Ce=Object.assign({},F.celeb||{});
+      if(n){D.bonus=Math.round(((+D.bonus||0)+n)*100)/100;D.log=(D.log||[]).concat([{t:"Ajustement du DM",j:-n,ms:Date.now()}]).slice(-30);}Ce.groupe=g;
+      await setDoc(ref,{proprietaire:A.proprietaire||"",dt:D,celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id){ui.feu.dt=D;ui.feu.celeb=Ce;}ui.dtMsg="✓ Enregistré.";});return;}
+  if(a==="dt-band-del"){if(!dm)return;await run("Groupe",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},Ce=Object.assign({},F.celeb||{}),L=(Ce.band||[]).slice();L.splice(+v,1);Ce.band=L;
+      await setDoc(ref,{proprietaire:A.proprietaire||"",celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id)ui.feu.celeb=Ce;});return;}
+  if(a==="dt-craft"){const P=dtCraftPlan(A);if(P.err||(P.min&&(charLevel(A)||1)<P.min))return;ui.dtBusy=true;
+    await run("Fabrication",()=>dtDo(A,P.j,"Fabriqué : "+P.n+(P.qte>1?" ×"+P.qte:""),F=>{const b=bourseDebit(F.bourse,P.cp);if(!b)throw new Error("Pas assez d'argent pour les matériaux ("+gsFmt(P.cp/100)+").");
+      const inv=(F.inv||[]).slice(),it=Object.assign({notes:"Fabriqué par "+A.nom},P.item),same=inv.find(y=>String(y.n||"").trim()===it.n&&!y.lec&&!y.coins);if(same)same.qte=(Math.floor(+same.qte||1))+it.qte;else inv.push(it);return {bourse:b,inv};}))
+      .then(ok=>{if(ok)ui.dtMsg="✓ "+esc(P.n)+(P.qte>1?" ×"+P.qte:"")+" fabriqué"+(P.qte>1?"s":"")+" : dans ton inventaire. −"+dtFmtJ(P.j)+", −"+gsFmt(P.cp/100)+".";});
+    ui.dtBusy=false;return;}
+  if(a==="dt-show"){const F0=(ui.feu&&feuId===A.id)?ui.feu:{};if(dtBal(A,F0)<1){ui.dtMsg="Pas assez de temps libre.";return;}
+    const bon=(()=>{try{return feuCalcs(A,ui.feu&&feuId===A.id?ui.feu:feuBlank()).comp["Représentation"]||0;}catch(e){return 0;}})(),reg=ui.dtReg||"waterdeep",rn=(bureaux.find(x=>x.id===reg)||{}).nom||reg;
+    const R=diceD20(bon,A.nom,"#d8b45e",ui.feuAdv||"","Représentation (spectacle)");ui.feuAdv="";if(!R)return;try{tbBonApply(R);}catch(e){}R.ms=Date.now();
+    const C=dtCel(F0),T=DT_SHOW.find(x=>R.tot>=x[0]);let po=0;if(T){for(let i=0;i<T[1];i++)po+=1+Math.floor(Math.random()*6);po=Math.round(po*dtMult(F0));}const cel=T?T[2]:0,nn=T?(R.tot>=20?2:1):0;
+    const extra=T?'🎻 '+esc(rn)+' : cachet '+po+' po · +'+cel+' célébrité':'🎻 '+esc(rn)+' : public froid, rien dans l\'étui ce soir.';try{feuShare(R,A.id,extra);}catch(e){}
+    ui.dtBusy=true;
+    const ok=await run("Spectacle",()=>dtDo(A,1,"Spectacle à "+rn+" ("+R.tot+") : "+(T?po+" po, +"+cel+" célébrité":"rien"),F=>{const Ce=Object.assign({},F.celeb||{});const k0=dtCel(F).k;Ce.pts=(+Ce.pts||0)+cel;Ce.n=(+Ce.n||0)+1;
+      const o={celeb:Ce};if(po)o.bourse=bourseCredit(F.bourse,po*100);ui.dtUp=dtCel({celeb:Ce}).k>k0?dtCel({celeb:Ce}).c:null;
+      const band=(Ce.band||[]).slice(),ch=ui.dtUp?1:R.tot>=25?0.5:R.tot>=20?0.25:0;ui.dtNew=null;
+      if(band.length<DT_BAND_MAX&&Math.random()<ch){ui.dtNew=dtRecrue();band.push(ui.dtNew);Ce.band=band;}return o;}));
+    if(ok&&nn&&user)setDoc(doc(collection(db,"dtNoto")),{aid:A.id,uid:A.proprietaire||user.uid,bid:reg,n:nn,ms:Date.now()}).catch(e=>console.warn("notoriété du spectacle",e));
+    if(ok)ui.dtMsg=(T?"🎻 Bravo ! "+po+" po dans ta bourse, +"+cel+" célébrité.":"🎻 Public froid ce soir. Il y aura d'autres scènes.")+(ui.dtUp?" 🌟 Nouveau palier : <strong>"+esc(ui.dtUp.t)+"</strong> ! "+esc(ui.dtUp.g):"")+(ui.dtNew?" 🎉 Après le spectacle, quelqu'un t'attend en coulisses : <strong>"+esc(ui.dtNew.nom)+"</strong>, "+esc(ui.dtNew.race)+", "+esc(dtRecrueTxt(ui.dtNew))+", avec "+esc(ui.dtNew.look)+". "+(ui.dtNew.f?"Elle":"Il")+" veut rejoindre ton groupe !":"");
+    ui.dtBusy=false;return;}}
+// Notoriété gagnée en spectacle : déposée par le joueur dans dtNoto, appliquée par l'appli du DM (plafond « Connu »)
+const DT_NOTO_DONE=new Set();
+function dtNotoApply(docs){if(!isAdmin)return;docs.forEach(d=>{const x=d.data(),id=d.id;if(DT_NOTO_DONE.has(id))return;const a=aventuriers.find(y=>y.id===x.aid);if(!a||!pointsMap)return;DT_NOTO_DONE.add(id);
+  const n0=ptsN(a,x.bid),cap=Math.max(0,seuilN(4)-1-n0),n=Math.max(0,Math.min(+x.n||0,cap)),bt=writeBatch(db);
+  if(n>0){addPoints(bt,a,x.bid,0,n);bt.set(doc(collection(db,"journal")),{aventurier:a.id,nom:a.nom,bureau:x.bid,points:0,notoriete:n,raison:"Spectacle",quete:"",date:serverTimestamp()});}
+  bt.delete(doc(db,"dtNoto",id));bt.commit().catch(e=>{console.warn("dtNoto",e);DT_NOTO_DONE.delete(id);});});}
 
 /* ---------- Marché privé : les aventuriers vendent ce qu'ils ont fabriqué en downtime ----------
    L'objet quitte l'inventaire ; le vendeur vise un prix, jamais plus que la valeur réelle. Toutes les 12 h (minuit et midi, heure de Toronto),
@@ -15907,6 +16038,7 @@ document.addEventListener("click",async e=>{
   else if(a==="feu-givec-ok"){const f=document.getElementById("feuform");await feuGiveCoinsOk(f?f.getAttribute("data-id"):feuId);return;}
   else if(a==="feu-give-ok"){const f=document.getElementById("feuform");await feuGiveOk(f?f.getAttribute("data-id"):feuId);return;}
   else if(a==="feu-del"&&b.getAttribute("data-arm")!=="1"){const o=b.textContent,os=b.getAttribute("style")||"";b.setAttribute("data-arm","1");b.textContent="Supprimer ?";b.setAttribute("style","background:#9b2b1e;color:#fff;border-color:#9b2b1e;white-space:nowrap");setTimeout(()=>{if(b.isConnected&&b.getAttribute("data-arm")==="1"){b.removeAttribute("data-arm");b.textContent=o;b.setAttribute("style",os);}},3500);return;}
+  else if(a.indexOf("dt-")===0){if(b.tagName==="SUMMARY")e.preventDefault();await dtAction(a,b);render();return;}
   else if(a==="feu-roll"){feuRoll(b);return;}
   else if(a==="feu-croll"){feuCRoll(b);return;}
   else if(a==="chrome-restart"){const msg=ok=>{let t=document.getElementById("feu-roll-t");if(!t){t=document.createElement("div");t.id="feu-roll-t";t.setAttribute("role","status");document.body.appendChild(t);}t.innerHTML='<strong>🔄 '+(ok?'chrome://restart est copié':'Redémarrer Chrome')+'</strong><div class="desc" style="font-size:13px">Clique dans la barre d\'adresse (Ctrl+L), '+(ok?'colle (Ctrl+V)':'tape <code>chrome://restart</code>')+', puis Entrée. Chrome se relance avec tes onglets ; l\'écran des joueurs reste affiché pendant ce temps. Une page web ne peut pas redémarrer Chrome elle-même.</div>';clearTimeout(t._h);t._h=setTimeout(()=>t.remove(),12000);};try{navigator.clipboard.writeText("chrome://restart").then(()=>msg(true),()=>msg(false));}catch(e2){msg(false);}return;}
@@ -16159,7 +16291,7 @@ document.addEventListener("change",e=>{
     if(!slot){F.inv[i].eq="";ui.feuEqAsk=null;feuSaveSoon();setTimeout(render,0);return;}
     const blk=feuEqBlock(F,i,slot);if(blk){ui.feuEqAsk=null;ui.feuEqMsg=blk;setTimeout(render,0);return;}ui.feuEqMsg="";
     const conf=feuEqConf(F,i,slot);if(conf.length){ui.feuEqAsk={i,slot,conf};}else{feuEqSet(F,i,slot,[]);ui.feuEqAsk=null;feuSaveSoon();}setTimeout(render,0);return;}
-  if(e.target.closest&&e.target.closest("#feuform")){feuRead();feuCalcUpd();
+  if(e.target.closest&&e.target.closest("#feuform")&&!e.target.closest(".dtbox")){feuRead();feuCalcUpd();
     // PV et CA comptent pendant le combat : enregistrés dès qu'on valide le champ (le DM les voit tout de suite), le reste attend la pause de frappe
     if(/^(pv\.|ca$)/.test(e.target.getAttribute("data-f")||""))feuSaveNow();else feuSaveSoon();if(e.target.getAttribute("data-rr"))setTimeout(render,0);return;}
   if(e.target.id==="lg-src"&&ui.lootGen){const G=ui.lootGen,v=e.target.value,P=ui.pt;if(!v)return;
@@ -16173,6 +16305,7 @@ document.addEventListener("change",e=>{
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpw"){ui.mpMsg="";mpLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpp"){mpPInput(e.target);return;}
   if(e.target.id==="nwcq-add"){nwCqAdd(e.target);return;}
+  {const g=e.target.getAttribute&&e.target.getAttribute("data-dt");if(g){const v=e.target.value;ui.dtMsg="";if(g==="it")ui.dtIt=v;else if(g==="lv")ui.dtLv=v;else if(g==="sp")ui.dtSp=v;else if(g==="mg")ui.dtMg=v;else if(g==="q")ui.dtQ=v;else if(g==="reg")ui.dtReg=v;render();return;}}
   if(e.target.getAttribute&&/^mp[iqv]$/.test(e.target.getAttribute("data-gs")||"")){const g=e.target.getAttribute("data-gs");ui.mpD=mpVal("mp-d");if(g==="mpi"){ui.mpSel=+e.target.value;ui.mpQ=1;ui.mpP="";ui.mpV=null;}else if(g==="mpq"){ui.mpQ=+e.target.value;ui.mpP="";ui.mpV=null;}else if(g==="mpv"){ui.mpV=e.target.value;ui.mpP="";}else ui.mpP=e.target.value;render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="q"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};ui.gsSel[i]=+e.target.value||1;setTimeout(render,0);return;}
@@ -16210,7 +16343,7 @@ document.addEventListener("change",e=>{
   }
 });
 document.addEventListener("input",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("fsnote")&&!CSS.supports("field-sizing","content")){t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,480)+"px";}});
-document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("data-sc")==="n"){const c=(ui.sheetComp||[])[+e.target.getAttribute("data-i")];if(c)c.n=e.target.value;return;}if(e.target.closest&&e.target.closest("#feuform")&&e.target.type!=="checkbox"&&e.target.tagName!=="SELECT"&&!e.target.getAttribute("data-rr")){feuRead();feuCalcUpd();feuSaveSoon();return;}{const sa=e.target.getAttribute&&e.target.getAttribute("data-a");if(sa==="son-v"||sa==="son-tv"){const S=sonSt();if(sa==="son-v")S.v=+e.target.value;else{if(S.manKey!==sonCtxKey()){const cur=sonPub();S.m=cur.m;S.t=Object.assign({},cur.t);S.manKey=sonCtxKey();}S.t=S.t||{};S.t[e.target.getAttribute("data-v")]=+e.target.value;}sonDm(true);return;}}if(e.target.id==="pt-find"){ui.ptFind=e.target.value;render();return;}if(e.target.id==="lg-find"&&ui.lootGen){ui.lootGen.find=e.target.value;render();return;}if(e.target.id==="ec-find"){ui.ecFind=e.target.value;render();return;}if(e.target.id==="pt-objq"){ui.ptObjQ=e.target.value;render();return;}if(e.target.id==="pt-cq"){ui.ptCq=e.target.value;render();return;}if(e.target.id==="man-q"){ui.manQ=e.target.value;const pos=e.target.selectionStart;render();const el=document.getElementById("man-q");if(el){el.focus();try{el.setSelectionRange(pos,pos);}catch(x){}}return;}
+document.addEventListener("input",e=>{if(e.target.getAttribute&&e.target.getAttribute("data-sc")==="n"){const c=(ui.sheetComp||[])[+e.target.getAttribute("data-i")];if(c)c.n=e.target.value;return;}if(e.target.closest&&e.target.closest("#feuform")&&!e.target.closest(".dtbox")&&e.target.type!=="checkbox"&&e.target.tagName!=="SELECT"&&!e.target.getAttribute("data-rr")){feuRead();feuCalcUpd();feuSaveSoon();return;}{const sa=e.target.getAttribute&&e.target.getAttribute("data-a");if(sa==="son-v"||sa==="son-tv"){const S=sonSt();if(sa==="son-v")S.v=+e.target.value;else{if(S.manKey!==sonCtxKey()){const cur=sonPub();S.m=cur.m;S.t=Object.assign({},cur.t);S.manKey=sonCtxKey();}S.t=S.t||{};S.t[e.target.getAttribute("data-v")]=+e.target.value;}sonDm(true);return;}}if(e.target.id==="pt-find"){ui.ptFind=e.target.value;render();return;}if(e.target.id==="lg-find"&&ui.lootGen){ui.lootGen.find=e.target.value;render();return;}if(e.target.id==="ec-find"){ui.ecFind=e.target.value;render();return;}if(e.target.id==="pt-objq"){ui.ptObjQ=e.target.value;render();return;}if(e.target.id==="pt-cq"){ui.ptCq=e.target.value;render();return;}if(e.target.id==="man-q"){ui.manQ=e.target.value;const pos=e.target.selectionStart;render();const el=document.getElementById("man-q");if(el){el.focus();try{el.setSelectionRange(pos,pos);}catch(x){}}return;}
   if(e.target.id==="pa-aguerri"){ui.party.aguerri=e.target.checked;try{localStorage.setItem("rdv-aguerri",e.target.checked?"1":"");}catch(x){}render();return;}
   if(e.target.id==="pa-nb"||e.target.id==="pa-niv"){ui.party[e.target.id==="pa-nb"?"nb":"niv"]=e.target.value;if(e.target.value){const id=e.target.id;render();const el=document.getElementById(id);if(el){el.focus();}}return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-ml")!=null){syncML();return;}
@@ -16357,7 +16490,7 @@ document.addEventListener("submit",async e=>{
         bureaux.forEach(b=>{if(b.id===q.bureau)return;const d=Math.hypot((b.x||0)-(B0.x||0),(b.y||0)-(B0.y||0)),f=d<=BOUCHE_DIST?BOUCHE_PRES:BOUCHE_LOIN,add=Math.round(n*f*10)/10;if(add>0){addPoints(bt,a,b.id,0,add);tot+=add;}});
         if(tot>0)bt.set(doc(collection(db,"journal")),{aventurier:a.id,nom:a.nom,bureau:"",points:0,notoriete:0,raison:"Bouche-à-oreille : la nouvelle de « "+q.titre+" » se répand (+"+Math.round(n*BOUCHE_PRES*10)/10+" de notoriété chez les voisins, +"+Math.round(n*BOUCHE_LOIN*10)/10+" au loin)",quete:q.id,date:serverTimestamp()});});
       Object.keys(seen).forEach(id=>{const a=aventuriers.find(y=>y.id===id);if(a)gQuestEnd(bt,a,q,C.rapport.resultat);});
-      {const T=scTrajet(q),dj=C.jours!=null?C.jours:T.a+scDuree(q)+T.r;if(dj>0){const n=calAdd(calNow(),dj*calMult());bt.set(doc(db,"config","calendrier"),{an:n.an,j:n.j,mult:calMult(),majLe:serverTimestamp()},{merge:true});}}
+      {const T=scTrajet(q),dj=C.jours!=null?C.jours:T.a+scDuree(q)+T.r;if(dj>0){const n=calAdd(calNow(),dj*calMult());bt.set(doc(db,"config","calendrier"),{an:n.an,j:n.j,mult:calMult(),majLe:serverTimestamp(),avances:arrayUnion({q:q.id,dj,tot:dj*calMult(),parts:C.parts.map(x=>x.aventurier).filter(Boolean),ms:Date.now()})},{merge:true});}}
       {const sh=xpShare(ptXpTotal(q.id)+(+C.xpBonus||0),C.parts.length),done={};
         C.parts.forEach(x=>{const a=x.aventurier&&aventuriers.find(y=>y.id===x.aventurier);if(!a||done[a.id])return;done[a.id]=1;
           const bp=+x.xpPerso||0,dj=(a.xpLog||[]).filter(e=>e.q===q.id&&e.avance).reduce((t,e)=>t+(+e.xp||0),0),sx=Math.max(0,sh-dj);if(!sx&&!bp)return;const x0=charXp(a),x1=x0+sx+bp,l0=levelOf(x0),l1=levelOf(x1);

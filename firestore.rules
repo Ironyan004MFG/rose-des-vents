@@ -22,7 +22,9 @@ service cloud.firestore {
     function validFeuille(d) {
       return d.keys().hasOnly(['proprietaire', 'sousclasse', 'historique', 'car', 'sauv', 'comp', 'pv', 'dv', 'mort', 'ca', 'vitesse',
                                'taille', 'inspi', 'armes', 'traits', 'maitr', 'sorts', 'equip', 'bourse', 'notes', 'majLe',
-                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don', 'crMus'])
+                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don', 'crMus', 'dt', 'celeb'])
+        && (!('dt' in d) || (d.dt is map && d.dt.size() <= 4 && (!('log' in d.dt) || (d.dt.log is list && d.dt.log.size() <= 30))))
+        && (!('celeb' in d) || (d.celeb is map && d.celeb.size() <= 6 && (!('band' in d.celeb) || (d.celeb.band is list && d.celeb.band.size() <= 12))))
         && (!('crMus' in d) || (d.crMus is map && d.crMus.size() <= 2 && (!('s' in d.crMus) || (d.crMus.s is list && d.crMus.s.size() <= 5))))
         && (!('don' in d) || (d.don is map && d.don.size() <= 2 && (!('c' in d.don) || (d.don.c is list && d.don.c.size() <= 52))))
         && d.proprietaire is string
@@ -622,6 +624,16 @@ service cloud.firestore {
         && d.item is map && d.item.size() <= 10
         && (!('contre' in d) || d.contre == null || (d.contre is map && d.contre.size() <= 4))
         && (!('log' in d) || (d.log is list && d.log.size() <= 12));
+    }
+    // Temps libre : notoriété gagnée en spectacle, déposée par le joueur ; l'appli du DM l'applique (plafond « Connu ») puis l'efface
+    match /dtNoto/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'bid', 'n', 'ms'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 2
+        && request.resource.data.bid is string && request.resource.data.bid.size() <= 40
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
     }
     match /marchePrive/{id} {
       allow read: if true;
