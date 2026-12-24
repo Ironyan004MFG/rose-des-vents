@@ -608,6 +608,31 @@ service cloud.firestore {
         && (!('vendeur' in request.resource.data) || str(request.resource.data.vendeur, 0, 60));
       allow delete: if isAdmin();
     }
+    // Marché privé : un aventurier met en vente un objet qu'il a fabriqué, à un prix visé jamais plus haut que sa valeur réelle.
+    // Les clients (tirage toutes les 12 h, fait par l'appli du vendeur ou du DM) achètent ou font une contre-offre ; le vendeur répond.
+    function marcheOk(d) {
+      return d.keys().hasOnly(['aid', 'uid', 'vendeur', 'nom', 'qte', 'valeur', 'prix', 'desc', 'item', 'statut', 'contre', 'vu', 'log', 'acheteur', 'prixFinal', 'venduMs', 'ms', 'majLe'])
+        && d.aid is string && d.uid is string
+        && str(d.nom, 1, 120) && optStr(d, 'vendeur', 60) && optStr(d, 'desc', 300) && optStr(d, 'acheteur', 60)
+        && d.qte is int && d.qte >= 1 && d.qte <= 9999
+        && d.valeur is number && d.valeur >= 1 && d.valeur <= 10000000
+        && d.prix is number && d.prix >= 1 && d.prix <= d.valeur
+        && d.statut in ['ouvert', 'vendu']
+        && d.item is map && d.item.size() <= 10
+        && (!('contre' in d) || d.contre == null || (d.contre is map && d.contre.size() <= 4))
+        && (!('log' in d) || (d.log is list && d.log.size() <= 12));
+    }
+    match /marche/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || (realAccount() && marcheOk(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
+      allow update: if isAdmin() || (realAccount() && marcheOk(request.resource.data)
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid && request.resource.data.aid == resource.data.aid
+        && request.resource.data.valeur == resource.data.valeur);
+      allow delete: if isAdmin() || (realAccount() && resource.data.uid == request.auth.uid);
+    }
     // ---------- Table virtuelle : l'écran de table, pour les inscrits qui jouent à distance ----------
     // Le DM publie la carte (seulement ce que le groupe voit) et pose les figurines ; chaque joueur ne peut que déplacer la sienne.
     match /table/{qid} {
