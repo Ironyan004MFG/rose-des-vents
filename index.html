@@ -253,6 +253,19 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .gslist{list-style:none;margin:10px 0;padding:0;max-width:760px}.gslist li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line,#d9c9a0)}.gslist .gn{flex:1;min-width:0}.gslist .gd{display:block;font-size:13.5px;color:var(--on-board-muted)}.gslist .gp{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}.gslist .gact{display:flex;gap:4px}
 .gsrank{font-size:12px;color:var(--on-board-muted);white-space:nowrap}.gs .gslist .mini{color:#f6ecd0;border-color:rgba(246,236,208,.45);background:transparent}.gs .gslist .mini.gold{background:#d8b45e;color:#1b140c}.gs .toast{color:#bfe3b4;font-style:normal}.gslist li.gsconf{background:#efe4c6;color:#2a2118;border-radius:6px;padding:8px 10px;flex-wrap:wrap}.gs .gslist li.gsconf .mini{color:#2a2118;border-color:#8a7a60}.gs .gslist li.gsconf .mini.gold{background:#d8b45e}.gslist li.gsconf label{display:flex;flex-direction:column;font-size:13px}
 .gssell,.gsadd form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:14px 0;max-width:760px}.gssell h3{width:100%;margin:0}.gssell .desc{width:100%;margin:0}.gssell label,.gsadd label{display:flex;flex-direction:column;font-size:13px}.gssell .toast{width:100%}.gsadd{margin-top:12px}
+.gslist li.mpcard{display:block}
+.mpcard .mphead{display:flex;align-items:flex-start;gap:10px}
+.mpoffers{list-style:none;margin:6px 0 0;padding:0}
+.gslist .mpoffers li{border:0;padding:4px 0;flex-wrap:wrap}
+.mpoffers li>span{flex:1;min-width:200px}
+.mpact{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-top:6px}
+.mpinl{display:flex;flex-direction:column;font-size:12.5px}
+.mpinl input,.mpinl select{max-width:180px}
+.mpinl input[type=number]{max-width:110px}
+.mpmine{margin:6px 0 0;font-size:14px}
+.mpform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0;max-width:760px}
+.mpform>.desc{flex-basis:100%;margin:0}
+.mpform label{display:flex;flex-direction:column;font-size:13px}
 .mklink{margin:4px 0 10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mkhead{margin:8px 0}.mkwho{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:8px 0}.mkwho label{display:flex;flex-direction:column;font-size:13px}.mkchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.mkshops{display:grid;gap:4px}.mkshop .mksum{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;font-size:16px;padding:2px 0}.mkshop .mksum:focus-visible{outline:2px solid var(--gold,#d8b45e);outline-offset:2px}.mkshop .mksum::before{content:"▸ ";opacity:.6}.mkshop.open .mksum::before{content:"▾ "}.mkshop{background:#f3e8cc;color:#2a2118;border-color:#cdb98a;margin:0;padding:10px 14px}.mkshop .desc,.mkshop .muted{color:#6b5a44}.mkshop .feun{width:54px;height:28px;padding:2px 6px;font-size:13.5px;box-sizing:border-box}.mkshop .mini{white-space:nowrap}.mkqph{display:inline-block;width:54px;flex:none}.mkshop .shopinv li{padding:4px 0}.mksell{margin-top:8px;border-top:1px dashed var(--parch-3,#d9c9a0);padding-top:6px}.mksell>summary{cursor:pointer;font-weight:600}.mksellinv{list-style:none;margin:6px 0;padding:0}.mksellinv li{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid rgba(0,0,0,.08);font-size:14.5px}.mksellinv .sn{flex:1;min-width:0}
 .shopgen{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:8px}.shopgen label{display:flex;flex-direction:column;font-size:13px}
 details.shop{border:1px solid var(--parch-3,#d9c9a0);border-radius:8px;padding:8px 12px;margin:10px 0;background:rgba(255,255,255,.25)}details.shop>summary{cursor:pointer;font-size:16px}
@@ -1522,7 +1535,7 @@ const DEFAULT_SCALE = [
 /* ---------- state ---------- */
 let evoPriv=null;
 let faveurs=[],EC_BEGS=[];
-let fsBureaux = [], bureaux = SEED.bureaux.slice(), quetes = [], inscriptions = [], aventuriers = [], scaleDoc = null, wikiPages = [], journal = [], rangs = [], pointsMap = {}, notoMap = {}, meritMap = {}, remisesMap = {}, niveauVuMap = {}, shopCfg = null, gsAll = [], relations = [], priv = null, privUnsubs = [], compPublic = [], compAll = [], planifs = [], nouvelles = [], notesDm = [], evols = [], monde = null, dossiers = {}, factions = [], parties = [], modules = [], butins = [], crieur = null, pnjs = [], objets = [], monstres = [], rencontres = [], scenarios = {};
+let fsBureaux = [], bureaux = SEED.bureaux.slice(), quetes = [], inscriptions = [], aventuriers = [], scaleDoc = null, wikiPages = [], journal = [], rangs = [], pointsMap = {}, notoMap = {}, meritMap = {}, remisesMap = {}, niveauVuMap = {}, shopCfg = null, gsAll = [], mpAll = [], relations = [], priv = null, privUnsubs = [], compPublic = [], compAll = [], planifs = [], nouvelles = [], notesDm = [], evols = [], monde = null, dossiers = {}, factions = [], parties = [], modules = [], butins = [], crieur = null, pnjs = [], objets = [], monstres = [], rencontres = [], scenarios = {};
 const loaded = {b:false, q:false, i:false, a:false, w:false, c:false};
 let user = null, isAdmin = false, adminChecked = false;
 let net = {state:"connexion", msg:""};
@@ -1756,6 +1769,7 @@ function listen(){
   },onErr);
   onSnap(query(collection(db,"compendium"),where("masque","==",false)),snap=>{compPublic=snap.docs.map(d=>Object.assign({id:d.id},d.data()));loaded.c=true;render();},onErr);
   onSnap(collection(db,"boutique"),snap=>{gsAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
+  onSnap(collection(db,"marche"),snap=>{mpAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},e=>console.error(e));
   onSnap(collection(db,"statsQuetes"),snap=>{qsAll={};snap.docs.forEach(d=>{qsAll[d.id]=d.data();});render();},()=>{});
   onSnap(collection(db,"nouvelles"),snap=>{nouvelles=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
   onSnap(collection(db,"planif"),snap=>{planifs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
@@ -1940,7 +1954,7 @@ function mapView(){
   h+='</div><div class="offgrid links">';
   h+='<a class="office regl" href="#compendium"><span class="nm">Compendium<span class="tag">PNJ, créatures, lieux, indices…</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#aventuriers"><span class="nm">Les aventuriers de la Guilde<span class="tag">La galerie des personnages</span></span><span aria-hidden="true">→</span></a>';
-  h+='<a class="office regl" href="#boutique"><span class="nm">Boutique de la Guilde<span class="tag">Intendance, services, dépôt, Trésor de la Rose</span></span><span aria-hidden="true">→</span></a>';
+  h+='<a class="office regl" href="#boutique"><span class="nm">Boutique de la Guilde<span class="tag">Intendance, services, dépôt, marché privé, Trésor de la Rose</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#personnages"><span class="nm">Mes personnages<span class="tag">Ta fiche d\'aventurier</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#chroniques"><span class="nm">Chroniques de la Guilde<span class="tag">Les missions en cours et accomplies</span></span><span aria-hidden="true">→</span></a>';
   h+='<a class="office regl" href="#des"><span class="nm">Table de dés<span class="tag">Rouler des dés hors partie</span></span><span aria-hidden="true">→</span></a>';
@@ -3365,6 +3379,7 @@ function todoItems(){
     if(nx)it.push({k:"guilde",t:'<strong>'+esc(a.nom)+'</strong> ('+esc(GRANK_LBL[grank(a)])+') est éligible à l\'<strong>examen '+esc(GRANK_LBL[nx])+'</strong>. Crée une quête de type Examen, de rang '+esc(GRANK_LBL[nx])+', ou demande-la à Claude.',act:sl});
     const due=stars(a)-(remisesMap[a.id]||0);if(due>0)it.push({k:"guilde",t:'<strong>'+esc(a.nom)+'</strong> a gagné '+(due>1?due+' étoiles':'une étoile')+' de Mithril : récompense à remettre.',act:'<button class="mini" data-a="star-given" data-id="'+esc(a.id)+'">Récompense remise</button>'+sl});
     if(grank(a)==="mithral"&&stars(a)>=STAR_MAX)it.push({k:"guilde",t:'<strong>'+esc(a.nom)+'</strong> a ses 3 étoiles : un acte héroïque peut lui ouvrir le <strong>Conseil de la Rose</strong>.',act:sl});});
+  mpOpen().filter(x=>!(x.offres||{}).dm).forEach(x=>it.push({k:"guilde",t:'<strong>Marché privé</strong> : '+esc(x.vendeur||"un aventurier")+' vend <strong>'+esc(x.nom)+(+x.qte>1?' ×'+Math.floor(+x.qte):'')+'</strong> pour '+gsFmt(x.prix)+(mpOffers(x).length?' ('+mpOffers(x).length+' offre'+(mpOffers(x).length>1?'s':'')+' de joueurs)':'')+'.',act:'<button class="mini" data-a="gs-mp-go">Voir</button>'}));
   /* « Groupes à former » retiré du À traiter : on le voit déjà dans Expéditions */
   quetes.filter(q=>q.statut==="encours"&&q.rapportBrouillon&&q.rapportBrouillon.resume).forEach(q=>it.push({k:"report",t:'<strong>'+esc(q.titre)+'</strong> : rapport reçu de '+esc(q.rapportBrouillon.auteur||"un joueur"),act:'<a class="mini" href="#'+esc(q.bureau)+'" data-a="goto-quest" data-id="'+esc(q.id)+'">Terminer</a>'}));
   quetes.filter(q=>(q.statut==="terminee"||q.statut==="archivee")&&q.rapportBrouillon&&q.rapportBrouillon.resume&&q.rapport&&q.rapportBrouillon.resume!==q.rapport.resume).forEach(q=>it.push({k:"report",t:'<strong>'+esc(q.titre)+'</strong> : rapport de mission reçu de '+esc(q.rapportBrouillon.auteur||"un joueur")+'<details class="crrep"><summary>Lire</summary><div class="wikibody">'+esc(q.rapportBrouillon.resume).replace(/\n/g,"<br>")+'</div></details>',act:'<button class="mini" data-a="report-publish" data-id="'+esc(q.id)+'">Publier dans les Chroniques</button>'}));
@@ -3897,7 +3912,7 @@ function render(){
   const b=ui.office&&!reg?office(ui.office):null;
   let h='<div class="wrap'+(!ui.office?' home':'')+'">';
   h+='<header><a class="homelogo" href="#carte" aria-label="Accueil : la carte" title="Accueil"><svg width="72" height="72" viewBox="-110 -110 220 220" aria-hidden="true"><circle r="80" fill="none" stroke="#d8b45e" stroke-width="3" opacity=".6"></circle>'+rose(104,'#0e1b20')+'</svg></a>';
-  h+='<div class="head-txt"><span class="eyebrow">Grande Guilde de la Rose des Vents · West Marches</span><h1>'+(pty?'Mode Partie':dz?'Table de dés':vtr?'Vitrine de dés':mini?'La Mini Guilde':dms?'Espace DM':mkp?'Boutiques de '+esc(mkb?mkb.nom:''):gsh?'Boutique de la Guilde':comp||compE?'Compendium de la Guilde':gal?'Les aventuriers de la Guilde':mes?'Mes personnages':perso?(feuP?'Fiche joueur':'Fiche de personnage'):rap?'Rapport de quête':btp?'Butin de la quête':qst?'Statistiques de quête':chr?'Chroniques de la Guilde':exp?'Expéditions':wk?'Wiki de la Guilde':reg?'Registre de renommée':b?'Babillard des quêtes':'Les comptoirs de la Guilde')+'</h1><span class="sub">'+(mini?'Les petites quêtes de Pax, à Waterdeep':dms?'Le bureau secret du Maître de la Guilde':mkp?'Emplettes de downtime : boutiques et marchands ambulants':gsh?'Intendance, services, dépôt et Trésor de la Rose':comp||compE?'Le savoir partagé des aventuriers':gal?'Tous les membres inscrits au registre':mes?'Tes aventuriers sur la Sword Coast':perso?'Registre de la Guilde de la Rose des Vents':chr?'Les missions en cours et accomplies par les aventuriers':exp?'Les groupes qui se forment sur la Sword Coast':wk?'Les règles maison de la campagne':reg?'Comment la Sword Coast voit ses aventuriers':b?'Comptoir de '+esc(b.nom)+(b.siege?' · Siège de la Guilde':''):'Un comptoir dans chaque grande ville de la Sword Coast')+'</span></div>'+dmPill()+statusPill()+'</header>';
+  h+='<div class="head-txt"><span class="eyebrow">Grande Guilde de la Rose des Vents · West Marches</span><h1>'+(pty?'Mode Partie':dz?'Table de dés':vtr?'Vitrine de dés':mini?'La Mini Guilde':dms?'Espace DM':mkp?'Boutiques de '+esc(mkb?mkb.nom:''):gsh?'Boutique de la Guilde':comp||compE?'Compendium de la Guilde':gal?'Les aventuriers de la Guilde':mes?'Mes personnages':perso?(feuP?'Fiche joueur':'Fiche de personnage'):rap?'Rapport de quête':btp?'Butin de la quête':qst?'Statistiques de quête':chr?'Chroniques de la Guilde':exp?'Expéditions':wk?'Wiki de la Guilde':reg?'Registre de renommée':b?'Babillard des quêtes':'Les comptoirs de la Guilde')+'</h1><span class="sub">'+(mini?'Les petites quêtes de Pax, à Waterdeep':dms?'Le bureau secret du Maître de la Guilde':mkp?'Emplettes de downtime : boutiques et marchands ambulants':gsh?'Intendance, services, dépôt, marché privé et Trésor de la Rose':comp||compE?'Le savoir partagé des aventuriers':gal?'Tous les membres inscrits au registre':mes?'Tes aventuriers sur la Sword Coast':perso?'Registre de la Guilde de la Rose des Vents':chr?'Les missions en cours et accomplies par les aventuriers':exp?'Les groupes qui se forment sur la Sword Coast':wk?'Les règles maison de la campagne':reg?'Comment la Sword Coast voit ses aventuriers':b?'Comptoir de '+esc(b.nom)+(b.siege?' · Siège de la Guilde':''):'Un comptoir dans chaque grande ville de la Sword Coast')+'</span></div>'+dmPill()+statusPill()+'</header>';
   if(pty){const pq=ptQuest();h+=pq&&pq.libre?'<a class="back" href="#dm"><span aria-hidden="true">←</span> Cartes de l\'Espace DM</a>':'<a class="back" href="#'+(pq?esc(pq.bureau):'carte')+'"><span aria-hidden="true">←</span> Retour au babillard</a>';}
   else if(mini)h+='<a class="back" href="#dm"><span aria-hidden="true">←</span> Espace DM</a>';
   else if(mkp&&mkb)h+='<a class="back" href="#'+esc(mkb.id)+'"><span aria-hidden="true">←</span> Comptoir de '+esc(mkb.nom)+'</a>';
@@ -4587,7 +4602,7 @@ async function shopAction(a,id,b,v,q){const P=ui.pt;P.boutiques=P.boutiques||[];
 
 /* ---------- Boutique de la Guilde (hors quête) : un menu d'objets et de prix ; le DM fait les ventes lui-même ---------- */
 const GS_SECS=[["intendance","Intendance","Fournitures de mission. La Guilde réapprovisionne sans cesse."],["services","Services","Location et protection pour les membres."],
-  ["depot","Dépôt","Trésors revendus par les aventuriers. Chaque objet est unique : vendu, il disparaît."],["tresor","Trésor de la Rose","Récompenses hors-normes des Mithril : 1 étoile chacune. Uniques."]];
+  ["depot","Dépôt","Trésors revendus par les aventuriers. Chaque objet est unique : vendu, il disparaît."],["prive","Marché privé","Les créations des aventuriers, fabriquées pendant leur downtime."],["tresor","Trésor de la Rose","Récompenses hors-normes des Mithril : 1 étoile chacune. Uniques."]];
 const GS_DISC={bois:0,cuivre:5,fer:10,argent:15,or:20,mithral:25,rose:25};
 const GS_RANKMIN={inhabituel:"fer",rare:"argent",epique:"or",legendaire:"mithral"};
 const GS_SEED=[
@@ -4654,7 +4669,8 @@ function cartAct(a,id){const C=cartLoad(),c=C.find(x=>x.id===id),x=gsAll.find(y=
   else if(a==="cart-del"&&c)C.splice(C.indexOf(c),1);else if(a==="cart-clear")C.length=0;cartSave();}
 function gsView(){
   const sec=GS_SECS.some(s=>s[0]===ui.gsSec)?ui.gsSec:"intendance",S=GS_SECS.find(s=>s[0]===sec),dm=ui.dm&&isAdmin,L=gsItems(sec);
-  let h=cartBox()+'<div class="chips gstabs" role="tablist" aria-label="Comptoirs de la boutique">'+GS_SECS.map(s=>'<button class="chip" role="tab" data-a="gs-sec" data-v="'+s[0]+'" aria-selected="'+(s[0]===sec)+'" aria-pressed="'+(s[0]===sec)+'">'+s[1]+'</button>').join("")+'</div>';
+  let h=cartBox()+'<div class="chips gstabs" role="tablist" aria-label="Comptoirs de la boutique">'+GS_SECS.map(s=>{const n=s[0]==="prive"?mpPending():0;return '<button class="chip" role="tab" data-a="gs-sec" data-v="'+s[0]+'" aria-selected="'+(s[0]===sec)+'" aria-pressed="'+(s[0]===sec)+'">'+s[1]+(n?'<span class="n warn" aria-label="'+n+' à voir">'+n+'</span>':'')+'</button>';}).join("")+'</div>';
+  if(sec==="prive")return h+'<section class="gs"><h2>'+esc(S[1])+'</h2><p class="hint">'+esc(S[2])+'</p>'+mpView()+'</section>';
   h+='<section class="gs"><h2>'+esc(S[1])+'</h2><p class="hint">'+esc(S[2])+' Ajoute des articles au panier, puis achète avec la bourse de ton personnage.</p>';
   if(sec==="intendance"){const mine=myChars();h+='<p class="gsdisc"><strong>Rabais membre selon le rang :</strong> '+GRANKS.filter(k=>k!=="rose").map(k=>esc(GRANK_LBL[k])+' '+(GS_DISC[k]?'−'+GS_DISC[k]+' %':'0 %')).join(" · ")+'</p>'+
     (mine.length?'<p class="gsdisc">'+mine.map(a=>esc(a.nom)+' ('+esc(GRANK_LBL[grank(a)])+') : <strong>'+(GS_DISC[grank(a)]?'−'+GS_DISC[grank(a)]+' %':'pas de rabais')+'</strong>').join(" · ")+'</p>':'');}
@@ -4712,8 +4728,9 @@ async function gsSellSubmit(){const dm=ui.dm&&isAdmin,S=ui.gsSellF,aid=S&&S.aid,
 function gsGrantForm(x){const el=ranked().filter(a=>grank(a)==="mithral"||grank(a)==="rose").filter(a=>stars(a)-(remisesMap[a.id]||0)>0);
   return el.length?'<label for="gs-g">Accorder « '+esc(x.nom)+' » à<select id="gs-g">'+el.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nom)+' ('+(stars(a)-(remisesMap[a.id]||0))+' étoile'+(stars(a)-(remisesMap[a.id]||0)>1?'s':'')+' disponible'+(stars(a)-(remisesMap[a.id]||0)>1?'s':'')+')</option>').join("")+'</select></label><button class="mini gold" data-a="gs-grantyes" data-id="'+esc(x.id)+'">Accorder (1 étoile)</button><button class="mini" data-a="gs-no">Annuler</button>'
     :'<span>Aucun Mithril n\'a d\'étoile disponible.</span><button class="mini" data-a="gs-no">OK</button>';}
-async function gsAction(a,id){
+async function gsAction(a,id,v){
   if(a==="gs-sec"){return false;}
+  if(a.indexOf("gs-mp-")===0)return mpAction(a,id,v);
   if(a==="gs-seed"){await run("Catalogue",async()=>{const bt=writeBatch(db);GS_SEED.forEach((x,i)=>bt.set(doc(collection(db,"boutique")),{section:x[0],nom:x[1],prix:x[2],desc:x[3],ordre:i,creeLe:serverTimestamp()}));await bt.commit();});return true;}
   if(a==="gs-del"||a==="gs-sold"||a==="gs-grant"){ui.gsConfirm=id;return true;}
   if(a==="gs-no"){ui.gsConfirm=null;return true;}
@@ -4722,6 +4739,110 @@ async function gsAction(a,id){
     await run("Trésor de la Rose",async()=>{const bt=writeBatch(db);bt.delete(doc(db,"boutique",id));bt.set(doc(db,"points",av.id),{remises:(remisesMap[av.id]||0)+1},{merge:true});
       bt.set(doc(collection(db,"journal")),{aventurier:av.id,nom:av.nom,bureau:"",points:0,notoriete:0,raison:"Trésor de la Rose : "+x.nom+" (1 étoile)",quete:"",date:serverTimestamp()});await bt.commit();});return true;}
   return false;}
+
+/* ---------- Marché privé : les aventuriers vendent ce qu'ils ont fabriqué en downtime ----------
+   Le vendeur retire l'objet de son inventaire et fixe son prix. Le DM vend au prix demandé (la Guilde paie) ou fait une contre-offre
+   au nom d'un acheteur ; un autre aventurier peut aussi faire une offre : son argent est réservé (retiré de sa bourse) jusqu'à la réponse.
+   Le vendeur accepte ou refuse. Livraison de l'objet et remboursements : par les « transferts », comme les dons entre joueurs. */
+function mpOpen(){return mpAll.filter(x=>x.statut==="ouvert").sort((a,b)=>(b.ms||0)-(a.ms||0));}
+function mpOffers(x){const O=x.offres||{};return Object.keys(O).map(k=>Object.assign({k},O[k])).filter(o=>+o.po>0).sort((a,b)=>(b.po||0)-(a.po||0));}
+// Offres en attente sur les ventes du joueur (ou, pour le DM, ventes sans réponse de sa part)
+function mpPending(){if(!user||user.isAnonymous)return 0;if(ui.dm&&isAdmin)return mpOpen().filter(x=>!(x.offres||{}).dm).length;return mpOpen().filter(x=>x.uid===user.uid&&mpOffers(x).length).length;}
+function mpSellers(){return ui.dm&&isAdmin?aventuriers.filter(a=>!a.pnj&&a.proprietaire).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr")):myChars();}
+function mpLoad(aid){ui.mpF=null;if(!aid){render();return;}ui.mpF={aid,load:true};render();
+  getDoc(doc(db,"feuilles",aid)).then(sn=>{if(!ui.mpF||ui.mpF.aid!==aid)return;const F=sn.exists()?sn.data():{};ui.mpF={aid,inv:(F.inv||[]).map((x,i)=>Object.assign({i},x)).filter(x=>String(x.n||"").trim()&&!x.coins&&!gsQuestItem(x))};render();})
+    .catch(e=>{console.error(e);ui.mpF={aid,inv:[],err:errText(e)};render();});}
+function mpItemCopy(it,q){const o={n:String(it.n||"Objet").slice(0,120),qte:q,valeur:+it.valeur||0,notes:String(it.notes||"").slice(0,160),rar:String(it.rar||"").slice(0,20),quete:String(it.quete||"").slice(0,60),type:invType(it)};if(it.lec)o.lec=String(it.lec).slice(0,80);return o;}
+function mpSellForm(){const B=mpSellers();if(!B.length)return user&&!user.isAnonymous?'<p class="desc">Crée d\'abord ton personnage pour vendre au Marché privé.</p>':'<p class="desc">Connecte-toi pour vendre ou faire une offre.</p>';
+  if(!ui.mpF&&B.length===1&&!(ui.dm&&isAdmin))setTimeout(()=>{if(!ui.mpF)mpLoad(B[0].id);},0);
+  const F=ui.mpF,aid=F?F.aid:"";
+  if(!ui.mpOpenForm)return '<p class="gsadd"><button class="btn gold sm" data-a="gs-mp-form" aria-expanded="false">🏷️ Mettre un objet en vente</button></p>';
+  let h='<div class="gsadd mpsell"><button class="btn ghost sm" data-a="gs-mp-form" aria-expanded="true">Fermer</button><div class="mpform"><p class="desc">L\'objet quitte ton inventaire pendant la vente. Tu peux le retirer à tout moment : il te revient.</p>'+
+    (B.length>1||ui.dm&&isAdmin?'<label for="mp-w">Vendeur<select id="mp-w" data-gs="mpw"><option value="">— Choisir —</option>'+B.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===aid?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'<span>Pour <strong>'+esc(B[0].nom)+'</strong></span>');
+  if(F&&F.load)h+='<p class="desc">Lecture de l\'inventaire…</p>';
+  else if(F&&F.inv){if(!F.inv.length)h+='<p class="desc">Rien à vendre dans cet inventaire.</p>';
+    else h+='<label for="mp-i">Objet<select id="mp-i">'+F.inv.map(x=>'<option value="'+x.i+'">'+esc(x.n)+(+x.qte>1?' (×'+Math.floor(+x.qte)+')':'')+'</option>').join("")+'</select></label>'+
+      '<label for="mp-q">Quantité<input id="mp-q" type="number" min="1" max="999" step="1" value="1"></label>'+
+      '<label for="mp-p">Prix demandé pour le lot (po)<input id="mp-p" type="number" min="1" max="1000000" step="1" required></label>'+
+      '<label for="mp-d">Description (facultatif)<input id="mp-d" maxlength="300" placeholder="Ce que fait l\'objet, sa qualité…"></label>'+
+      '<button class="btn gold sm" data-a="gs-mp-list"'+(ui.mpBusy?' disabled':'')+'>Mettre en vente</button>';}
+  return h+(F&&F.err?'<p class="toast" role="status">'+esc(F.err)+'</p>':'')+'</div></div>';}
+function mpCard(x){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymous?user.uid:"",own=me&&x.uid===me,O=mpOffers(x),mine=me&&!own?(x.offres||{})[me]:null,B=myChars();
+  let h='<li class="mpcard"><div class="mphead"><span class="gn"><strong>'+esc(x.nom)+(+x.qte>1?' ×'+Math.floor(+x.qte):'')+'</strong>'+(x.item&&x.item.rar&&RAR[x.item.rar]?' <span class="rar r-'+x.item.rar+'">'+esc(RAR[x.item.rar][1])+'</span>':'')+
+    '<span class="gd">Fabriqué et vendu par <strong>'+esc(x.vendeur||"un aventurier")+'</strong></span>'+(x.desc?'<span class="gd">'+esc(x.desc)+'</span>':'')+'</span><span class="gp">'+gsFmt(x.prix)+'</span></div>';
+  if(O.length&&(own||dm))h+='<ul class="mpoffers">'+O.map(o=>'<li><span>'+(o.dm?'🤝 Contre-offre de <strong>'+esc(o.nom||"un acheteur")+'</strong>':'💰 Offre de <strong>'+esc(o.nom||"un aventurier")+'</strong>')+' : <strong>'+gsFmt(o.po)+'</strong></span>'+
+    '<button class="mini gold" data-a="gs-mp-acc" data-id="'+esc(x.id)+'" data-v="'+esc(o.k)+'">Accepter</button><button class="mini" data-a="gs-mp-ref" data-id="'+esc(x.id)+'" data-v="'+esc(o.k)+'">Refuser</button></li>').join("")+'</ul>';
+  else if(O.length)h+='<p class="desc">'+O.length+' offre'+(O.length>1?'s':'')+' en attente.</p>';
+  if(own||dm){h+='<div class="mpact">'+(dm?'<button class="mini gold" data-a="gs-mp-sell" data-id="'+esc(x.id)+'">✓ Vendre au prix demandé ('+gsFmt(x.prix)+')</button>':'')+
+      '<label class="mpinl">Prix<input id="mpe-p-'+esc(x.id)+'" type="number" min="1" max="1000000" step="1" value="'+esc(x.prix)+'" aria-label="Nouveau prix de '+esc(x.nom)+'"></label><button class="mini" data-a="gs-mp-price" data-id="'+esc(x.id)+'">Changer le prix</button>'+
+      '<button class="mini" data-a="gs-mp-wd" data-id="'+esc(x.id)+'">Retirer de la vente</button></div>';
+    if(dm)h+='<div class="mpact"><label class="mpinl">Acheteur<input id="mpc-n-'+esc(x.id)+'" maxlength="60" placeholder="Un collectionneur de Neverwinter" value="'+esc(((x.offres||{}).dm||{}).nom||"")+'"></label><label class="mpinl">Offre (po)<input id="mpc-p-'+esc(x.id)+'" type="number" min="1" max="1000000" step="1" value="'+esc(((x.offres||{}).dm||{}).po||"")+'"></label><button class="mini" data-a="gs-mp-ctr" data-id="'+esc(x.id)+'">🤝 Faire une contre-offre</button></div>';}
+  if(me&&!own&&!dm){if(mine)h+='<p class="mpmine">Ton offre : <strong>'+gsFmt(mine.po)+'</strong> ('+esc(mine.nom||"")+'). L\'argent est réservé : il te revient si l\'offre est refusée. <button class="mini" data-a="gs-mp-cancel" data-id="'+esc(x.id)+'">Retirer mon offre</button></p>';
+    else if(B.length)h+='<div class="mpact">'+(B.length>1?'<label class="mpinl">Acheteur<select id="mpo-w-'+esc(x.id)+'">'+B.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nom)+'</option>').join("")+'</select></label>':'')+
+      '<label class="mpinl">Offre (po)<input id="mpo-p-'+esc(x.id)+'" type="number" min="1" max="1000000" step="1" value="'+esc(x.prix)+'"></label><button class="mini gold" data-a="gs-mp-offer" data-id="'+esc(x.id)+'"'+(ui.mpBusy?' disabled':'')+'>💰 Faire une offre</button></div>';}
+  return h+'</li>';}
+function mpView(){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymous?user.uid:"",L=mpOpen(),done=mpAll.filter(x=>x.statut==="vendu"&&(dm||x.uid===me)).sort((a,b)=>(b.venduMs||0)-(a.venduMs||0));
+  let h='<p class="gsdisc">Le vendeur fixe son prix. Le Maître de la Guilde achète au prix demandé, ou un acheteur fait une offre : c\'est au vendeur de l\'accepter ou non. Faire une offre réserve l\'argent dans ta bourse jusqu\'à la réponse ; l\'objet acheté arrive dans ton inventaire.</p>'+mpSellForm();
+  if(ui.mpMsg)h+='<p class="toast" role="status">'+ui.mpMsg+'</p>';
+  h+=L.length?'<ul class="gslist mplist">'+L.map(mpCard).join("")+'</ul>':'<p class="empty">Aucun objet en vente pour l\'instant.</p>';
+  if(done.length)h+='<details class="gsadd"><summary>'+(dm?'Ventes conclues':'Tes ventes conclues')+' ('+done.length+')</summary><ul class="gslist">'+done.map(x=>'<li><span class="gn"><strong>'+esc(x.nom)+(+x.qte>1?' ×'+Math.floor(+x.qte):'')+'</strong><span class="gd">'+(dm?esc(x.vendeur||"")+' → ':'Vendu à ')+esc(x.acheteur||"un acheteur")+'</span></span><span class="gp">'+gsFmt(x.prixFinal)+'</span><button class="mini" data-a="gs-mp-clear" data-id="'+esc(x.id)+'" aria-label="Effacer cette vente de la liste">✕</button></li>').join("")+'</ul></details>';
+  return h;}
+// Remboursement d'une offre (argent réservé) : un transfert de pièces du vendeur vers l'acheteur
+function mpRefund(bt,x,k,o,why){bt.set(doc(collection(db,"transferts")),{de:x.aid,deNom:(String(x.vendeur||"")+" (Marché privé)").slice(0,80),a:o.aid,aNom:String(o.nom||"").slice(0,80),deUid:x.uid,aUid:k,
+  item:{n:(why+" : « "+x.nom+" »").slice(0,120),qte:1,valeur:0,coins:{po:Math.floor(+o.po)}},ms:Date.now()});}
+async function mpFresh(id){const sn=await getDoc(doc(db,"marche",id));if(!sn.exists())throw new Error("Cette vente n'existe plus.");const x=Object.assign({id},sn.data());if(x.statut!=="ouvert")throw new Error("Cette vente est déjà conclue.");return x;}
+function mpVal(id){return String((document.getElementById(id)||{}).value||"").trim();}
+async function mpAction(a,id,v){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymous?user.uid:"";ui.mpMsg="";
+  if(a==="gs-mp-form"){ui.mpOpenForm=!ui.mpOpenForm;return true;}
+  if(a==="gs-mp-go"){ui.gsSec="prive";location.hash="#boutique";return true;}
+  if(a==="gs-mp-list"){const aid=ui.mpF&&ui.mpF.aid,A=aventuriers.find(y=>y.id===aid);if(!A||!(dm||A.proprietaire===me))return true;
+    const i=+mpVal("mp-i"),it=(ui.mpF.inv||[]).find(y=>y.i===i),prix=Math.floor(+mpVal("mp-p")||0),desc=mpVal("mp-d").slice(0,300);
+    if(!it){ui.mpMsg="Choisis l'objet à vendre.";return true;}if(!(prix>=1)){ui.mpMsg="Indique ton prix (en po).";return true;}
+    const q=Math.max(1,Math.min(Math.floor(+it.qte||1),Math.floor(+mpVal("mp-q")||1)));ui.mpBusy=true;
+    const ok=await run("Marché privé",async()=>{const sn=await getDoc(doc(db,"feuilles",aid)),F=sn.exists()?sn.data():{},inv=(F.inv||[]).slice();
+      let j=inv.findIndex((y,k)=>k===it.i&&String(y.n)===String(it.n));if(j<0)j=inv.findIndex(y=>String(y.n)===String(it.n));if(j<0)throw new Error("« "+it.n+" » n'est plus dans l'inventaire.");
+      const item=mpItemCopy(inv[j],q),left=Math.floor(+inv[j].qte||1)-q;if(left>0)inv[j]=Object.assign({},inv[j],{qte:left});else inv.splice(j,1);
+      const bt=writeBatch(db);bt.set(doc(db,"feuilles",aid),{proprietaire:A.proprietaire,inv,majLe:serverTimestamp()},{merge:true});
+      bt.set(doc(collection(db,"marche")),{aid,uid:A.proprietaire,vendeur:String(A.nom).slice(0,60),nom:item.n,qte:q,prix,desc,item,statut:"ouvert",offres:{},ms:Date.now(),majLe:serverTimestamp()});await bt.commit();});
+    ui.mpBusy=false;if(ok){ui.mpMsg="✓ « "+esc(it.n)+" » est en vente pour "+gsFmt(prix)+".";ui.mpOpenForm=false;mpLoad(aid);}return true;}
+  const x0=mpAll.find(y=>y.id===id);if(!x0)return true;
+  if(a==="gs-mp-clear"){if(dm||x0.uid===me)await run("Marché privé",()=>deleteDoc(doc(db,"marche",id)));return true;}
+  if(a==="gs-mp-offer"){const B=myChars(),A=B.find(y=>y.id===(mpVal("mpo-w-"+id)||(B[0]||{}).id)),po=Math.floor(+mpVal("mpo-p-"+id)||0);if(!A||x0.uid===me)return true;
+    if(!(po>=1)){ui.mpMsg="Indique ton offre (en po).";return true;}ui.mpBusy=true;
+    await run("Offre",async()=>{const x=await mpFresh(id);if((x.offres||{})[me])throw new Error("Tu as déjà une offre sur cet objet.");
+      const sn=await getDoc(doc(db,"feuilles",A.id)),F=sn.exists()?sn.data():{},b=bourseDebit(F.bourse,po*100);
+      if(!b){ui.mpMsg="Pas assez d'argent dans la bourse de "+esc(A.nom)+" pour offrir "+gsFmt(po)+".";return;}
+      const bt=writeBatch(db);bt.set(doc(db,"feuilles",A.id),{proprietaire:A.proprietaire,bourse:b,majLe:serverTimestamp()},{merge:true});
+      bt.update(doc(db,"marche",id),{["offres."+me]:{aid:A.id,nom:String(A.nom).slice(0,60),po,ms:Date.now()},majLe:serverTimestamp()});await bt.commit();
+      ui.mpMsg="✓ Offre de "+gsFmt(po)+" envoyée à "+esc(x.vendeur||"le vendeur")+". "+gsFmt(po)+" sont réservées dans la bourse de "+esc(A.nom)+".";});
+    ui.mpBusy=false;return true;}
+  if(a==="gs-mp-cancel"){const o=(x0.offres||{})[me],A=o&&aventuriers.find(y=>y.id===o.aid);if(!o||!A)return true;
+    await run("Offre",async()=>{const x=await mpFresh(id),oo=(x.offres||{})[me];if(!oo)throw new Error("Ton offre n'est plus là (le vendeur a peut-être déjà répondu).");
+      const sn=await getDoc(doc(db,"feuilles",A.id)),F=sn.exists()?sn.data():{},bt=writeBatch(db);
+      bt.set(doc(db,"feuilles",A.id),{proprietaire:A.proprietaire,bourse:bourseCredit(F.bourse,Math.floor(+oo.po)*100),majLe:serverTimestamp()},{merge:true});
+      bt.update(doc(db,"marche",id),{["offres."+me]:deleteField(),majLe:serverTimestamp()});await bt.commit();ui.mpMsg="Offre retirée : "+gsFmt(oo.po)+" reviennent dans la bourse de "+esc(A.nom)+".";});return true;}
+  if(!(dm||x0.uid===me))return true;
+  if(a==="gs-mp-price"){const p=Math.floor(+mpVal("mpe-p-"+id)||0);if(p>=1)await run("Marché privé",()=>updateDoc(doc(db,"marche",id),{prix:p,majLe:serverTimestamp()}));return true;}
+  if(a==="gs-mp-ctr"){if(!dm)return true;const po=Math.floor(+mpVal("mpc-p-"+id)||0),nom=(mpVal("mpc-n-"+id)||"Un acheteur").slice(0,60);if(!(po>=1)){ui.mpMsg="Indique le montant de la contre-offre.";return true;}
+    await run("Contre-offre",()=>updateDoc(doc(db,"marche",id),{"offres.dm":{dm:true,nom,po,ms:Date.now()},majLe:serverTimestamp()}));ui.mpMsg="✓ Contre-offre de "+gsFmt(po)+" envoyée à "+esc(x0.vendeur||"")+".";return true;}
+  if(a==="gs-mp-ref"){await run("Marché privé",async()=>{const x=await mpFresh(id),o=(x.offres||{})[v];if(!o)return;const bt=writeBatch(db);if(!o.dm)mpRefund(bt,x,v,o,"Offre refusée");
+      bt.update(doc(db,"marche",id),{["offres."+v]:deleteField(),majLe:serverTimestamp()});await bt.commit();});return true;}
+  if(a==="gs-mp-wd"){const A=aventuriers.find(y=>y.id===x0.aid);
+    await run("Marché privé",async()=>{const x=await mpFresh(id),sn=await getDoc(doc(db,"feuilles",x.aid)),F=sn.exists()?sn.data():{},inv=(F.inv||[]).slice(),it=Object.assign({},x.item||{n:x.nom,qte:x.qte});
+      const same=inv.find(y=>String(y.n||"").trim()===String(it.n||"").trim()&&!y.lec&&!it.lec);if(same)same.qte=Math.floor(+same.qte||1)+Math.floor(+it.qte||1);else inv.push(it);
+      const bt=writeBatch(db);mpOffers(x).forEach(o=>{if(!o.dm)mpRefund(bt,x,o.k,o,"Vente retirée");});
+      bt.set(doc(db,"feuilles",x.aid),{proprietaire:x.uid||(A&&A.proprietaire)||"",inv,majLe:serverTimestamp()},{merge:true});bt.delete(doc(db,"marche",id));await bt.commit();
+      ui.mpMsg="« "+esc(x.nom)+" » est retiré de la vente et revient dans l'inventaire de "+esc(x.vendeur||"")+".";});return true;}
+  if(a==="gs-mp-acc"||a==="gs-mp-sell"){if(a==="gs-mp-sell"&&!dm)return true;
+    await run("Vente",async()=>{const x=await mpFresh(id),k=a==="gs-mp-sell"?"":v,o=k?(x.offres||{})[k]:{dm:true,nom:"la Guilde",po:x.prix};if(!o)throw new Error("Cette offre n'est plus là.");
+      const po=Math.floor(+o.po),sn=await getDoc(doc(db,"feuilles",x.aid)),F=sn.exists()?sn.data():{},bt=writeBatch(db);
+      bt.set(doc(db,"feuilles",x.aid),{proprietaire:x.uid,bourse:bourseCredit(F.bourse,po*100),majLe:serverTimestamp()},{merge:true});
+      if(!o.dm)bt.set(doc(collection(db,"transferts")),{de:x.aid,deNom:String(x.vendeur||"").slice(0,80),a:o.aid,aNom:String(o.nom||"").slice(0,80),deUid:x.uid,aUid:k,
+        item:Object.assign({},x.item||{n:x.nom,qte:x.qte},{notes:("Acheté au Marché privé à "+(x.vendeur||"")+" pour "+po+" po").slice(0,160)}),ms:Date.now()});
+      mpOffers(x).forEach(r=>{if(r.k!==k&&!r.dm)mpRefund(bt,x,r.k,r,"Offre non retenue");});
+      bt.update(doc(db,"marche",id),{statut:"vendu",acheteur:String(o.nom||"un acheteur").slice(0,60),prixFinal:po,offres:{},venduMs:Date.now(),majLe:serverTimestamp()});await bt.commit();
+      ui.mpMsg="✓ Vendu ! "+gsFmt(po)+" entrent dans la bourse de "+esc(x.vendeur||"")+(o.dm?".":" ; « "+esc(x.nom)+" » part vers "+esc(o.nom||"l'acheteur")+".");});return true;}
+  return true;}
 
 /* ---------- Écran de table : carte vivante à vol d'oiseau, brouillard, lumière, jetons ---------- */
 // État partagé avec la télé : document prive/ecran (DM seulement) + BroadcastChannel pour l'instantané dans le même navigateur.
@@ -15688,7 +15809,7 @@ document.addEventListener("click",async e=>{
   if(a.indexOf("mk-")===0){const bid=(ui.office||"").slice(7);if(a==="mk-t"){ui.mkT=b.getAttribute("data-v")||"";render();return;}if(a==="mk-open"){ui.mkOpen=ui.mkOpen||{};ui.mkOpen[id]=!ui.mkOpen[id];render();return;}if(a==="mk-sellopen"){e.preventDefault();ui.mkSell=ui.mkSell===id?"":id;render();return;}if(a==="mk-buy"){mkBuy(bid,id,b.getAttribute("data-v"));return;}if(a==="mk-sell"){mkSell(bid,id,b.getAttribute("data-v"));return;}return;}
   if(a==="cart-buy"){cartBuy();return;}
   if(a.indexOf("cart-")===0){ui.cartMsg="";cartAct(a,id);render();return;}
-  if(a.indexOf("gs-")===0){if(a==="gs-sec"){ui.gsSec=b.getAttribute("data-v");ui.gsConfirm=null;ui.gsMsg="";}else await gsAction(a,id);render();return;}
+  if(a.indexOf("gs-")===0){if(a==="gs-sec"){ui.gsSec=b.getAttribute("data-v");ui.gsConfirm=null;ui.gsMsg="";}else await gsAction(a,id,b.getAttribute("data-v"));render();return;}
   if(a==="filter"){ui.filter=b.getAttribute("data-v");}
   else if(a==="dm"){
     if(ui.dm){ui.dm=false;}
@@ -16000,6 +16121,7 @@ document.addEventListener("change",e=>{
   if(diceKeep(e.target))return;if(e.target.getAttribute&&e.target.getAttribute("data-ec")){ecChange(e.target);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-mk")==="w"){ui.mkW=e.target.value;ui.mkF=null;ui.mkMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="sv"){ui.gsMsg="";gsSellLoad(e.target.value);return;}
+  if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpw"){ui.mpMsg="";mpLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="q"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};ui.gsSel[i]=+e.target.value||1;setTimeout(render,0);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="v"){const i=e.target.getAttribute("data-i");ui.gsVal=ui.gsVal||{};ui.gsVal[i]=e.target.value;setTimeout(render,0);return;}

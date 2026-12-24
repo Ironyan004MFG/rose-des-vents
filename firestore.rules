@@ -608,6 +608,41 @@ service cloud.firestore {
         && (!('vendeur' in request.resource.data) || str(request.resource.data.vendeur, 0, 60));
       allow delete: if isAdmin();
     }
+    // Marché privé : un aventurier met en vente un objet qu'il a fabriqué, à son prix. Le DM achète ou fait une contre-offre ;
+    // un autre joueur peut faire UNE offre (clé = son uid), pour un de ses personnages. Le vendeur accepte, refuse ou retire sa vente.
+    function marcheOk(d) {
+      return d.keys().hasOnly(['aid', 'uid', 'vendeur', 'nom', 'qte', 'prix', 'desc', 'item', 'statut', 'offres', 'acheteur', 'prixFinal', 'venduMs', 'ms', 'majLe'])
+        && d.aid is string && d.uid is string
+        && str(d.nom, 1, 120) && optStr(d, 'vendeur', 60) && optStr(d, 'desc', 300) && optStr(d, 'acheteur', 60)
+        && d.qte is int && d.qte >= 1 && d.qte <= 9999
+        && d.prix is number && d.prix >= 1 && d.prix <= 1000000
+        && d.statut in ['ouvert', 'vendu']
+        && d.item is map && d.item.size() <= 10
+        && d.offres is map && d.offres.size() <= 30;
+    }
+    match /marche/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || (realAccount() && marcheOk(request.resource.data)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.statut == 'ouvert' && request.resource.data.offres.size() == 0
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
+      // le vendeur : tout, sauf changer de vendeur
+      allow update: if isAdmin() || (realAccount() && marcheOk(request.resource.data)
+          && resource.data.uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid && request.resource.data.aid == resource.data.aid)
+        // un acheteur : seulement sa propre offre, tant que la vente est ouverte
+        || (realAccount() && resource.data.statut == 'ouvert' && resource.data.uid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offres', 'majLe'])
+          && request.resource.data.offres is map && request.resource.data.offres.size() <= 30
+          && request.resource.data.offres.diff(resource.data.offres).affectedKeys().hasOnly([request.auth.uid])
+          && (!(request.auth.uid in request.resource.data.offres) || (
+            request.resource.data.offres[request.auth.uid].keys().hasOnly(['aid', 'nom', 'po', 'ms'])
+            && request.resource.data.offres[request.auth.uid].po is int
+            && request.resource.data.offres[request.auth.uid].po >= 1 && request.resource.data.offres[request.auth.uid].po <= 1000000
+            && str(request.resource.data.offres[request.auth.uid].nom, 0, 60)
+            && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.offres[request.auth.uid].aid)).data.proprietaire == request.auth.uid)));
+      allow delete: if isAdmin() || (realAccount() && resource.data.uid == request.auth.uid);
+    }
     // ---------- Table virtuelle : l'écran de table, pour les inscrits qui jouent à distance ----------
     // Le DM publie la carte (seulement ce que le groupe voit) et pose les figurines ; chaque joueur ne peut que déplacer la sienne.
     match /table/{qid} {
