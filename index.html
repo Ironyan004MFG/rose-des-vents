@@ -255,14 +255,13 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .gssell,.gsadd form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:14px 0;max-width:760px}.gssell h3{width:100%;margin:0}.gssell .desc{width:100%;margin:0}.gssell label,.gsadd label{display:flex;flex-direction:column;font-size:13px}.gssell .toast{width:100%}.gsadd{margin-top:12px}
 .gslist li.mpcard{display:block}
 .mpcard .mphead{display:flex;align-items:flex-start;gap:10px}
-.mpoffers{list-style:none;margin:6px 0 0;padding:0}
-.gslist .mpoffers li{border:0;padding:4px 0;flex-wrap:wrap}
-.mpoffers li>span{flex:1;min-width:200px}
+.mpctr{margin:6px 0 0;padding:6px 10px;border:1px solid #d8b45e;border-radius:6px}
+.mplog,.mpodds{margin:4px 0 0;padding-left:18px;font-size:13px;color:var(--on-board-muted)}
+.mpform .warn{color:#f0a080}
 .mpact{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;margin-top:6px}
 .mpinl{display:flex;flex-direction:column;font-size:12.5px}
 .mpinl input,.mpinl select{max-width:180px}
 .mpinl input[type=number]{max-width:110px}
-.mpmine{margin:6px 0 0;font-size:14px}
 .mpform{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:10px 0;max-width:760px}
 .mpform>.desc{flex-basis:100%;margin:0}
 .mpform label{display:flex;flex-direction:column;font-size:13px}
@@ -1455,7 +1454,7 @@ header .pill{margin-left:auto}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, connectAuthEmulator, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, serverTimestamp, FieldPath, increment, query, orderBy, limit, where, getDocs, deleteField, arrayUnion, Bytes } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, getDoc, writeBatch, serverTimestamp, FieldPath, increment, query, orderBy, limit, where, getDocs, deleteField, arrayUnion, Bytes, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 // Version publiée : quand le DM ouvre une version plus récente, les autres appareils voient « Nouvelle version : recharger »
 const APP_V="2026-12-15.1";
@@ -1769,7 +1768,7 @@ function listen(){
   },onErr);
   onSnap(query(collection(db,"compendium"),where("masque","==",false)),snap=>{compPublic=snap.docs.map(d=>Object.assign({id:d.id},d.data()));loaded.c=true;render();},onErr);
   onSnap(collection(db,"boutique"),snap=>{gsAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
-  onSnap(collection(db,"marche"),snap=>{mpAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},e=>console.error(e));
+  onSnap(collection(db,"marche"),snap=>{mpAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();setTimeout(()=>{try{mpTick();}catch(e){}},1500);},e=>console.error(e));
   onSnap(collection(db,"statsQuetes"),snap=>{qsAll={};snap.docs.forEach(d=>{qsAll[d.id]=d.data();});render();},()=>{});
   onSnap(collection(db,"nouvelles"),snap=>{nouvelles=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
   onSnap(collection(db,"planif"),snap=>{planifs=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},onErr);
@@ -3379,7 +3378,6 @@ function todoItems(){
     if(nx)it.push({k:"guilde",t:'<strong>'+esc(a.nom)+'</strong> ('+esc(GRANK_LBL[grank(a)])+') est éligible à l\'<strong>examen '+esc(GRANK_LBL[nx])+'</strong>. Crée une quête de type Examen, de rang '+esc(GRANK_LBL[nx])+', ou demande-la à Claude.',act:sl});
     const due=stars(a)-(remisesMap[a.id]||0);if(due>0)it.push({k:"guilde",t:'<strong>'+esc(a.nom)+'</strong> a gagné '+(due>1?due+' étoiles':'une étoile')+' de Mithril : récompense à remettre.',act:'<button class="mini" data-a="star-given" data-id="'+esc(a.id)+'">Récompense remise</button>'+sl});
     if(grank(a)==="mithral"&&stars(a)>=STAR_MAX)it.push({k:"guilde",t:'<strong>'+esc(a.nom)+'</strong> a ses 3 étoiles : un acte héroïque peut lui ouvrir le <strong>Conseil de la Rose</strong>.',act:sl});});
-  mpOpen().filter(x=>!(x.offres||{}).dm).forEach(x=>it.push({k:"guilde",t:'<strong>Marché privé</strong> : '+esc(x.vendeur||"un aventurier")+' vend <strong>'+esc(x.nom)+(+x.qte>1?' ×'+Math.floor(+x.qte):'')+'</strong> pour '+gsFmt(x.prix)+(mpOffers(x).length?' ('+mpOffers(x).length+' offre'+(mpOffers(x).length>1?'s':'')+' de joueurs)':'')+'.',act:'<button class="mini" data-a="gs-mp-go">Voir</button>'}));
   /* « Groupes à former » retiré du À traiter : on le voit déjà dans Expéditions */
   quetes.filter(q=>q.statut==="encours"&&q.rapportBrouillon&&q.rapportBrouillon.resume).forEach(q=>it.push({k:"report",t:'<strong>'+esc(q.titre)+'</strong> : rapport reçu de '+esc(q.rapportBrouillon.auteur||"un joueur"),act:'<a class="mini" href="#'+esc(q.bureau)+'" data-a="goto-quest" data-id="'+esc(q.id)+'">Terminer</a>'}));
   quetes.filter(q=>(q.statut==="terminee"||q.statut==="archivee")&&q.rapportBrouillon&&q.rapportBrouillon.resume&&q.rapport&&q.rapportBrouillon.resume!==q.rapport.resume).forEach(q=>it.push({k:"report",t:'<strong>'+esc(q.titre)+'</strong> : rapport de mission reçu de '+esc(q.rapportBrouillon.auteur||"un joueur")+'<details class="crrep"><summary>Lire</summary><div class="wikibody">'+esc(q.rapportBrouillon.resume).replace(/\n/g,"<br>")+'</div></details>',act:'<button class="mini" data-a="report-publish" data-id="'+esc(q.id)+'">Publier dans les Chroniques</button>'}));
@@ -4741,107 +4739,126 @@ async function gsAction(a,id,v){
   return false;}
 
 /* ---------- Marché privé : les aventuriers vendent ce qu'ils ont fabriqué en downtime ----------
-   Le vendeur retire l'objet de son inventaire et fixe son prix. Le DM vend au prix demandé (la Guilde paie) ou fait une contre-offre
-   au nom d'un acheteur ; un autre aventurier peut aussi faire une offre : son argent est réservé (retiré de sa bourse) jusqu'à la réponse.
-   Le vendeur accepte ou refuse. Livraison de l'objet et remboursements : par les « transferts », comme les dons entre joueurs. */
+   L'objet quitte l'inventaire ; le vendeur vise un prix, jamais plus que la valeur réelle. Toutes les 12 h (minuit et midi, heure de Toronto),
+   des clients passent : rien, un achat au prix visé ou une contre-offre (−5 à −20 %), gelée jusqu'à la réponse du vendeur.
+   Plus le prix visé est proche de la valeur, moins on achète tout de suite et plus on négocie. Le tirage est fixé par l'objet et l'heure :
+   l'appli du vendeur ou du DM qui passe le fait, une seule fois (transaction). */
+const MP_RIEN=40; // % de passages sans client
+const MP_SEUILS=[[0.6,95],[0.7,85],[0.8,70],[0.9,50],[0.95,30],[1,15]]; // prix visé ≤ x % de la valeur → % d'achat direct quand un client se présente (le reste : négociation)
+const MP_NEGO=[5,10,15,20];
+function mpAchat(r){for(const t of MP_SEUILS)if(r<=t[0]+1e-9)return t[1];return 0;}
+function mpSlotOf(ms){const P={};new Intl.DateTimeFormat("en-CA",{timeZone:"America/Toronto",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hourCycle:"h23"}).formatToParts(new Date(ms)).forEach(p=>{P[p.type]=+p.value;});
+  return Math.round(Date.UTC(P.year,P.month-1,P.day)/864e5)*2+(P.hour>=12?1:0);}
+function mpSlotLbl(s){const d=new Date(Math.floor(s/2)*864e5);return d.toLocaleDateString("fr-CA",{timeZone:"UTC",day:"numeric",month:"short"})+(s%2?", midi":", minuit");}
+function mpNextIn(){const n=Date.now(),c=mpSlotOf(n);let lo=n,hi=n+13*3600e3;while(hi-lo>30000){const m=(lo+hi)/2;if(mpSlotOf(m)===c)lo=m;else hi=m;}const mn=Math.round((hi-n)/60000);return Math.floor(mn/60)+" h "+String(mn%60).padStart(2,"0");}
+function mpRand(key){let h=2166136261;for(let i=0;i<key.length;i++){h^=key.charCodeAt(i);h=Math.imul(h,16777619);}h+=0x6D2B79F5;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;}
+// Ce qui se passe pour la vente x au passage s
+function mpRoll(x,s){const r1=mpRand(x.id+"|"+s+"|c")*100;if(r1<MP_RIEN)return {k:"rien"};
+  const r=Math.min(1,(+x.prix||0)/Math.max(1,+x.valeur||1)),Q=Math.max(1,Math.floor(+x.qte||1)),q=Q>1?1+Math.min(Q-1,Math.floor(mpRand(x.id+"|"+s+"|q")*Q)):1,base=Math.max(1,Math.floor(+x.prix*q/Q));
+  if(mpRand(x.id+"|"+s+"|a")*100<mpAchat(r))return {k:"achat",q,po:base};
+  const pct=MP_NEGO[Math.min(3,Math.floor(mpRand(x.id+"|"+s+"|n")*4))];return {k:"contre",q,pct,po:Math.max(1,Math.floor(base*(100-pct)/100))};}
+// Vente d'une partie du lot (q sur qte) pour po : soit tout part (la vente devient « vendu »), soit le reste reste en vente et une fiche « vendu » garde la trace
+function mpSold(tx,x,q,po,log,extra){const ref=doc(db,"marche",x.id),Q=Math.max(1,Math.floor(+x.qte||1));q=Math.min(Q,Math.max(1,q));
+  if(q>=Q){tx.update(ref,Object.assign({statut:"vendu",acheteur:"un client",prixFinal:po,venduMs:Date.now(),contre:null,log,majLe:serverTimestamp()},extra||{}));return;}
+  const vr=Math.max(1,(+x.valeur||1)-Math.floor((+x.valeur||0)*q/Q)),pr=Math.max(1,Math.min(vr,(+x.prix||1)-Math.floor((+x.prix||0)*q/Q)));
+  tx.set(doc(collection(db,"marche")),{aid:x.aid,uid:x.uid,vendeur:x.vendeur||"",nom:x.nom,qte:q,valeur:Math.max(po,Math.floor((+x.valeur||0)*q/Q)||1),prix:po,desc:"",item:Object.assign({},x.item||{},{qte:q}),statut:"vendu",acheteur:"un client",prixFinal:po,venduMs:Date.now(),contre:null,log:[],ms:Date.now(),majLe:serverTimestamp()});
+  tx.update(ref,Object.assign({qte:Q-q,valeur:vr,prix:pr,item:Object.assign({},x.item||{},{qte:Q-q}),contre:null,log,majLe:serverTimestamp()},extra||{}));}
 function mpOpen(){return mpAll.filter(x=>x.statut==="ouvert").sort((a,b)=>(b.ms||0)-(a.ms||0));}
-function mpOffers(x){const O=x.offres||{};return Object.keys(O).map(k=>Object.assign({k},O[k])).filter(o=>+o.po>0).sort((a,b)=>(b.po||0)-(a.po||0));}
-// Offres en attente sur les ventes du joueur (ou, pour le DM, ventes sans réponse de sa part)
-function mpPending(){if(!user||user.isAnonymous)return 0;if(ui.dm&&isAdmin)return mpOpen().filter(x=>!(x.offres||{}).dm).length;return mpOpen().filter(x=>x.uid===user.uid&&mpOffers(x).length).length;}
+function mpPending(){if(!user||user.isAnonymous)return 0;const dm=ui.dm&&isAdmin;return mpOpen().filter(x=>x.contre&&(dm||x.uid===user.uid)).length;}
 function mpSellers(){return ui.dm&&isAdmin?aventuriers.filter(a=>!a.pnj&&a.proprietaire).sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr")):myChars();}
-function mpLoad(aid){ui.mpF=null;if(!aid){render();return;}ui.mpF={aid,load:true};render();
+function mpLoad(aid){ui.mpF=null;ui.mpSel=null;ui.mpQ=1;ui.mpP="";if(!aid){render();return;}ui.mpF={aid,load:true};render();
   getDoc(doc(db,"feuilles",aid)).then(sn=>{if(!ui.mpF||ui.mpF.aid!==aid)return;const F=sn.exists()?sn.data():{};ui.mpF={aid,inv:(F.inv||[]).map((x,i)=>Object.assign({i},x)).filter(x=>String(x.n||"").trim()&&!x.coins&&!gsQuestItem(x))};render();})
     .catch(e=>{console.error(e);ui.mpF={aid,inv:[],err:errText(e)};render();});}
 function mpItemCopy(it,q){const o={n:String(it.n||"Objet").slice(0,120),qte:q,valeur:+it.valeur||0,notes:String(it.notes||"").slice(0,160),rar:String(it.rar||"").slice(0,20),quete:String(it.quete||"").slice(0,60),type:invType(it)};if(it.lec)o.lec=String(it.lec).slice(0,80);return o;}
-function mpSellForm(){const B=mpSellers();if(!B.length)return user&&!user.isAnonymous?'<p class="desc">Crée d\'abord ton personnage pour vendre au Marché privé.</p>':'<p class="desc">Connecte-toi pour vendre ou faire une offre.</p>';
-  if(!ui.mpF&&B.length===1&&!(ui.dm&&isAdmin))setTimeout(()=>{if(!ui.mpF)mpLoad(B[0].id);},0);
-  const F=ui.mpF,aid=F?F.aid:"";
+function mpCur(){const F=ui.mpF;if(!F||!F.inv||!F.inv.length)return null;const it=F.inv.find(y=>y.i===ui.mpSel)||F.inv[0],qmax=Math.max(1,Math.floor(+it.qte||1)),q=Math.max(1,Math.min(qmax,Math.floor(+ui.mpQ||1)));
+  const dm=ui.dm&&isAdmin,val=dm&&ui.mpV!=null&&ui.mpV!==""?Math.max(0,Math.floor(+ui.mpV)):Math.floor((+it.valeur||0)*q);return {it,qmax,q,val};}
+function mpOddsTxt(p,val){if(!val)return '<span class="warn">Cet objet n\'a pas de valeur dans la fiche : indique-la d\'abord dans l\'inventaire (ou demande au Maître de la Guilde).</span>';
+  if(p>val)return '<span class="warn">Personne n\'achètera plus cher que sa valeur réelle ('+gsFmt(val)+').</span>';if(!(p>=1))return 'Indique ton prix de vente visé.';
+  return 'À '+Math.round(p/val*100)+' % de sa valeur : quand un client se présente, <strong>'+mpAchat(p/val)+' %</strong> de chances qu\'il achète au prix visé, sinon il négocie.';}
+function mpSellForm(){const B=mpSellers(),dm=ui.dm&&isAdmin;if(!B.length)return user&&!user.isAnonymous?'<p class="desc">Crée d\'abord ton personnage pour vendre au Marché privé.</p>':'<p class="desc">Connecte-toi pour vendre au Marché privé.</p>';
   if(!ui.mpOpenForm)return '<p class="gsadd"><button class="btn gold sm" data-a="gs-mp-form" aria-expanded="false">🏷️ Mettre un objet en vente</button></p>';
-  let h='<div class="gsadd mpsell"><button class="btn ghost sm" data-a="gs-mp-form" aria-expanded="true">Fermer</button><div class="mpform"><p class="desc">L\'objet quitte ton inventaire pendant la vente. Tu peux le retirer à tout moment : il te revient.</p>'+
-    (B.length>1||ui.dm&&isAdmin?'<label for="mp-w">Vendeur<select id="mp-w" data-gs="mpw"><option value="">— Choisir —</option>'+B.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===aid?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'<span>Pour <strong>'+esc(B[0].nom)+'</strong></span>');
+  if(!ui.mpF&&B.length===1&&!dm)setTimeout(()=>{if(!ui.mpF)mpLoad(B[0].id);},0);
+  const F=ui.mpF,aid=F?F.aid:"";
+  let h='<div class="gsadd mpsell"><button class="linkbtn" data-a="gs-mp-form" aria-expanded="true">✕ Fermer</button><div class="mpform"><p class="desc">L\'objet quitte ton inventaire pendant la vente ; si tu la retires, il te revient.</p>'+
+    (B.length>1||dm?'<label for="mp-w">Vendeur<select id="mp-w" data-gs="mpw"><option value="">— Choisir —</option>'+B.map(a=>'<option value="'+esc(a.id)+'"'+(a.id===aid?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'<span>Pour <strong>'+esc(B[0].nom)+'</strong></span>');
   if(F&&F.load)h+='<p class="desc">Lecture de l\'inventaire…</p>';
-  else if(F&&F.inv){if(!F.inv.length)h+='<p class="desc">Rien à vendre dans cet inventaire.</p>';
-    else h+='<label for="mp-i">Objet<select id="mp-i">'+F.inv.map(x=>'<option value="'+x.i+'">'+esc(x.n)+(+x.qte>1?' (×'+Math.floor(+x.qte)+')':'')+'</option>').join("")+'</select></label>'+
-      '<label for="mp-q">Quantité<input id="mp-q" type="number" min="1" max="999" step="1" value="1"></label>'+
-      '<label for="mp-p">Prix demandé pour le lot (po)<input id="mp-p" type="number" min="1" max="1000000" step="1" required></label>'+
-      '<label for="mp-d">Description (facultatif)<input id="mp-d" maxlength="300" placeholder="Ce que fait l\'objet, sa qualité…"></label>'+
-      '<button class="btn gold sm" data-a="gs-mp-list"'+(ui.mpBusy?' disabled':'')+'>Mettre en vente</button>';}
+  else if(F&&F.inv){const C=mpCur();if(!C)h+='<p class="desc">Rien à vendre dans cet inventaire.</p>';
+    else{const p=ui.mpP===""||ui.mpP==null?C.val:Math.floor(+ui.mpP);
+      h+='<label for="mp-i">Objet<select id="mp-i" data-gs="mpi">'+F.inv.map(x=>'<option value="'+x.i+'"'+(x.i===C.it.i?' selected':'')+'>'+esc(x.n)+(+x.qte>1?' (×'+Math.floor(+x.qte)+')':'')+'</option>').join("")+'</select></label>'+
+        (C.qmax>1?'<label for="mp-q">Quantité<input id="mp-q" data-gs="mpq" type="number" min="1" max="'+C.qmax+'" step="1" value="'+C.q+'"></label>':'')+
+        '<label for="mp-v">Valeur réelle du lot (po)<input id="mp-v" type="number" value="'+C.val+'"'+(dm?' data-gs="mpv" min="0" step="1"':' readonly')+'></label>'+
+        '<label for="mp-p">Prix de vente visé (po)<input id="mp-p" data-gs="mpp" type="number" min="1" max="'+C.val+'" step="1" value="'+(C.val?p:"")+'"></label>'+
+        '<label for="mp-d">Description (facultatif)<input id="mp-d" maxlength="300" placeholder="Ce que fait l\'objet, sa qualité…" value="'+esc(ui.mpD||"")+'"></label>';
+      h+='<p class="desc" id="mp-odds" role="status">'+mpOddsTxt(p,C.val)+'</p><button class="btn gold sm" id="mp-go" data-a="gs-mp-list"'+(ui.mpBusy||!C.val||!(p>=1)||p>C.val?' disabled':'')+'>Mettre en vente</button>';}}
   return h+(F&&F.err?'<p class="toast" role="status">'+esc(F.err)+'</p>':'')+'</div></div>';}
-function mpCard(x){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymous?user.uid:"",own=me&&x.uid===me,O=mpOffers(x),mine=me&&!own?(x.offres||{})[me]:null,B=myChars();
+function mpCard(x){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymous?user.uid:"",own=me&&x.uid===me,r=Math.min(1,(+x.prix||0)/Math.max(1,+x.valeur||1));
   let h='<li class="mpcard"><div class="mphead"><span class="gn"><strong>'+esc(x.nom)+(+x.qte>1?' ×'+Math.floor(+x.qte):'')+'</strong>'+(x.item&&x.item.rar&&RAR[x.item.rar]?' <span class="rar r-'+x.item.rar+'">'+esc(RAR[x.item.rar][1])+'</span>':'')+
-    '<span class="gd">Fabriqué et vendu par <strong>'+esc(x.vendeur||"un aventurier")+'</strong></span>'+(x.desc?'<span class="gd">'+esc(x.desc)+'</span>':'')+'</span><span class="gp">'+gsFmt(x.prix)+'</span></div>';
-  if(O.length&&(own||dm))h+='<ul class="mpoffers">'+O.map(o=>'<li><span>'+(o.dm?'🤝 Contre-offre de <strong>'+esc(o.nom||"un acheteur")+'</strong>':'💰 Offre de <strong>'+esc(o.nom||"un aventurier")+'</strong>')+' : <strong>'+gsFmt(o.po)+'</strong></span>'+
-    '<button class="mini gold" data-a="gs-mp-acc" data-id="'+esc(x.id)+'" data-v="'+esc(o.k)+'">Accepter</button><button class="mini" data-a="gs-mp-ref" data-id="'+esc(x.id)+'" data-v="'+esc(o.k)+'">Refuser</button></li>').join("")+'</ul>';
-  else if(O.length)h+='<p class="desc">'+O.length+' offre'+(O.length>1?'s':'')+' en attente.</p>';
-  if(own||dm){h+='<div class="mpact">'+(dm?'<button class="mini gold" data-a="gs-mp-sell" data-id="'+esc(x.id)+'">✓ Vendre au prix demandé ('+gsFmt(x.prix)+')</button>':'')+
-      '<label class="mpinl">Prix<input id="mpe-p-'+esc(x.id)+'" type="number" min="1" max="1000000" step="1" value="'+esc(x.prix)+'" aria-label="Nouveau prix de '+esc(x.nom)+'"></label><button class="mini" data-a="gs-mp-price" data-id="'+esc(x.id)+'">Changer le prix</button>'+
-      '<button class="mini" data-a="gs-mp-wd" data-id="'+esc(x.id)+'">Retirer de la vente</button></div>';
-    if(dm)h+='<div class="mpact"><label class="mpinl">Acheteur<input id="mpc-n-'+esc(x.id)+'" maxlength="60" placeholder="Un collectionneur de Neverwinter" value="'+esc(((x.offres||{}).dm||{}).nom||"")+'"></label><label class="mpinl">Offre (po)<input id="mpc-p-'+esc(x.id)+'" type="number" min="1" max="1000000" step="1" value="'+esc(((x.offres||{}).dm||{}).po||"")+'"></label><button class="mini" data-a="gs-mp-ctr" data-id="'+esc(x.id)+'">🤝 Faire une contre-offre</button></div>';}
-  if(me&&!own&&!dm){if(mine)h+='<p class="mpmine">Ton offre : <strong>'+gsFmt(mine.po)+'</strong> ('+esc(mine.nom||"")+'). L\'argent est réservé : il te revient si l\'offre est refusée. <button class="mini" data-a="gs-mp-cancel" data-id="'+esc(x.id)+'">Retirer mon offre</button></p>';
-    else if(B.length)h+='<div class="mpact">'+(B.length>1?'<label class="mpinl">Acheteur<select id="mpo-w-'+esc(x.id)+'">'+B.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.nom)+'</option>').join("")+'</select></label>':'')+
-      '<label class="mpinl">Offre (po)<input id="mpo-p-'+esc(x.id)+'" type="number" min="1" max="1000000" step="1" value="'+esc(x.prix)+'"></label><button class="mini gold" data-a="gs-mp-offer" data-id="'+esc(x.id)+'"'+(ui.mpBusy?' disabled':'')+'>💰 Faire une offre</button></div>';}
+    '<span class="gd">Fabriqué et vendu par <strong>'+esc(x.vendeur||"un aventurier")+'</strong>'+(own||dm?' · valeur réelle '+gsFmt(x.valeur)+' ('+Math.round(r*100)+' %)':'')+'</span>'+(x.desc?'<span class="gd">'+esc(x.desc)+'</span>':'')+'</span><span class="gp">'+gsFmt(x.prix)+'</span></div>';
+  if(x.contre&&(own||dm))h+='<p class="mpctr">🤝 Un client propose <strong>'+gsFmt(x.contre.po)+'</strong>'+((+x.qte||1)>1?' pour <strong>'+Math.floor(+x.contre.q||+x.qte)+'</strong> sur '+Math.floor(+x.qte):'')+' (−'+x.contre.pct+' %). L\'offre attend ta réponse. <button class="mini gold" data-a="gs-mp-acc" data-id="'+esc(x.id)+'">Accepter</button> <button class="mini" data-a="gs-mp-ref" data-id="'+esc(x.id)+'">Refuser</button></p>';
+  else if(x.contre)h+='<p class="desc">Un client négocie…</p>';
+  else if(own||dm)h+='<p class="desc">Prochain passage des clients dans '+mpNextIn()+'.</p>';
+  if(own||dm){const L=(x.log||[]).slice(-4).reverse();if(L.length)h+='<ul class="mplog">'+L.map(l=>'<li>'+esc(l)+'</li>').join("")+'</ul>';
+    h+='<div class="mpact">'+(!x.contre?'<label class="mpinl">Prix visé<input id="mpe-p-'+esc(x.id)+'" type="number" min="1" max="'+esc(x.valeur)+'" step="1" value="'+esc(x.prix)+'" aria-label="Nouveau prix de '+esc(x.nom)+'"></label><button class="mini" data-a="gs-mp-price" data-id="'+esc(x.id)+'">Changer le prix</button>':'')+
+      '<button class="mini" data-a="gs-mp-wd" data-id="'+esc(x.id)+'">Retirer de la vente</button></div>';}
   return h+'</li>';}
 function mpView(){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymous?user.uid:"",L=mpOpen(),done=mpAll.filter(x=>x.statut==="vendu"&&(dm||x.uid===me)).sort((a,b)=>(b.venduMs||0)-(a.venduMs||0));
-  let h='<p class="gsdisc">Le vendeur fixe son prix. Le Maître de la Guilde achète au prix demandé, ou un acheteur fait une offre : c\'est au vendeur de l\'accepter ou non. Faire une offre réserve l\'argent dans ta bourse jusqu\'à la réponse ; l\'objet acheté arrive dans ton inventaire.</p>'+mpSellForm();
+  let h='<p class="gsdisc">Mets un objet en vente et vise un prix, jamais plus que sa valeur réelle. Deux fois par jour (minuit et midi), des clients passent : parfois personne, parfois un achat au prix visé, parfois une contre-offre (−5 à −20 %) qui attend ta réponse. Pour un lot, chaque client en prend une partie au hasard ; le reste reste en vente. Plus tu vises près de la valeur, plus les clients négocient. L\'argent d\'une vente va dans ta bourse.</p>'+
+    '<details class="gsadd"><summary>Les chances</summary><p class="desc">À chaque passage : '+MP_RIEN+' % de chances que personne ne vienne. Si un client vient, il achète au prix visé selon ce tableau ; sinon, il négocie (−5, −10, −15 ou −20 %).</p><ul class="mpodds">'+
+    MP_SEUILS.map((t,i)=>'<li>'+(i?'de '+Math.round(MP_SEUILS[i-1][0]*100+1)+' à ':'jusqu\'à ')+Math.round(t[0]*100)+' % de la valeur : <strong>'+t[1]+' %</strong> d\'achat direct</li>').join("")+'</ul></details>'+mpSellForm();
   if(ui.mpMsg)h+='<p class="toast" role="status">'+ui.mpMsg+'</p>';
   h+=L.length?'<ul class="gslist mplist">'+L.map(mpCard).join("")+'</ul>':'<p class="empty">Aucun objet en vente pour l\'instant.</p>';
-  if(done.length)h+='<details class="gsadd"><summary>'+(dm?'Ventes conclues':'Tes ventes conclues')+' ('+done.length+')</summary><ul class="gslist">'+done.map(x=>'<li><span class="gn"><strong>'+esc(x.nom)+(+x.qte>1?' ×'+Math.floor(+x.qte):'')+'</strong><span class="gd">'+(dm?esc(x.vendeur||"")+' → ':'Vendu à ')+esc(x.acheteur||"un acheteur")+'</span></span><span class="gp">'+gsFmt(x.prixFinal)+'</span><button class="mini" data-a="gs-mp-clear" data-id="'+esc(x.id)+'" aria-label="Effacer cette vente de la liste">✕</button></li>').join("")+'</ul></details>';
+  if(done.length)h+='<details class="gsadd"><summary>'+(dm?'Ventes conclues':'Tes ventes conclues')+' ('+done.length+')</summary><ul class="gslist">'+done.map(x=>'<li><span class="gn"><strong>'+esc(x.nom)+(+x.qte>1?' ×'+Math.floor(+x.qte):'')+'</strong><span class="gd">'+(dm?esc(x.vendeur||"")+' · ':'')+'vendu à '+esc(x.acheteur||"un client")+(x.venduMs?', le '+new Date(x.venduMs).toLocaleDateString("fr-CA",{day:"numeric",month:"short"}):'')+'</span></span><span class="gp">'+gsFmt(x.prixFinal)+'</span><button class="mini" data-a="gs-mp-clear" data-id="'+esc(x.id)+'" aria-label="Effacer cette vente de la liste">✕</button></li>').join("")+'</ul></details>';
   return h;}
-// Remboursement d'une offre (argent réservé) : un transfert de pièces du vendeur vers l'acheteur
-function mpRefund(bt,x,k,o,why){bt.set(doc(collection(db,"transferts")),{de:x.aid,deNom:(String(x.vendeur||"")+" (Marché privé)").slice(0,80),a:o.aid,aNom:String(o.nom||"").slice(0,80),deUid:x.uid,aUid:k,
-  item:{n:(why+" : « "+x.nom+" »").slice(0,120),qte:1,valeur:0,coins:{po:Math.floor(+o.po)}},ms:Date.now()});}
-async function mpFresh(id){const sn=await getDoc(doc(db,"marche",id));if(!sn.exists())throw new Error("Cette vente n'existe plus.");const x=Object.assign({id},sn.data());if(x.statut!=="ouvert")throw new Error("Cette vente est déjà conclue.");return x;}
+// Paiement du vendeur dans une transaction : son appli écrit sa bourse ; celle du DM dépose l'argent comme du butin (recus), rangé par le joueur
+function mpPay(tx,x,po,F,s){const ref=doc(db,"feuilles",x.aid);
+  if(user&&user.uid===x.uid&&F)tx.set(ref,{proprietaire:x.uid,bourse:bourseCredit(F.bourse,po*100),majLe:serverTimestamp()},{merge:true});
+  else tx.set(ref,{proprietaire:x.uid,recus:{["mp-"+x.id+"-"+(s||Date.now())]:{n:("Vente au Marché privé : "+x.nom).slice(0,120),coins:{po},src:"Marché privé",annule:false}}},{merge:true});}
+function mpLog(x,l){return (x.log||[]).concat([l]).slice(-12);}
+const MP_BUSY=new Set();
+async function mpProcess(id){if(MP_BUSY.has(id))return;MP_BUSY.add(id);
+  try{await runTransaction(db,async tx=>{const ref=doc(db,"marche",id),sn=await tx.get(ref);if(!sn.exists())return;const x=Object.assign({id},sn.data()),cur=mpSlotOf(Date.now());
+      if(x.statut!=="ouvert"||x.contre||(+x.vu||0)>=cur)return;const self=user&&user.uid===x.uid;let F=null;if(self){const fs=await tx.get(doc(db,"feuilles",x.aid));F=fs.exists()?fs.data():{};}
+      let log=x.log||[],res=null,s=Math.max((+x.vu||0)+1,cur-59);
+      for(;s<=cur;s++){const o=mpRoll(x,s);if(o.k==="rien")continue;res=o;break;}
+      if(!res){tx.update(ref,{vu:cur,majLe:serverTimestamp()});return;}
+      const lot=(+x.qte||1)>1?" "+res.q+" sur "+Math.floor(+x.qte):"";
+      if(res.k==="achat"){log=log.concat([mpSlotLbl(s)+" : un client achète"+lot+" pour "+res.po+" po."]).slice(-12);mpPay(tx,x,res.po,F,s);mpSold(tx,x,res.q,res.po,log,{vu:s});}
+      else{log=log.concat([mpSlotLbl(s)+" : un client propose "+res.po+" po"+(lot?" pour"+lot:"")+" (−"+res.pct+" %)."]).slice(-12);tx.update(ref,{contre:{po:res.po,pct:res.pct,q:res.q,slot:s},vu:s,log,majLe:serverTimestamp()});}});}
+  catch(e){console.error(e);}finally{MP_BUSY.delete(id);}}
+function mpTick(){if(!user||user.isAnonymous||!mpAll.length)return;const cur=mpSlotOf(Date.now());
+  mpAll.forEach(x=>{if(x.statut==="ouvert"&&!x.contre&&(+x.vu||0)<cur&&(isAdmin||x.uid===user.uid))mpProcess(x.id);});}
+setInterval(()=>{try{mpTick();}catch(e){}},60000);
+function mpPInput(el){ui.mpP=el.value;const C=mpCur(),p=Math.floor(+el.value||0),o=document.getElementById("mp-odds"),g=document.getElementById("mp-go");if(!C)return;if(o)o.innerHTML=mpOddsTxt(p,C.val);if(g)g.disabled=!!ui.mpBusy||!C.val||!(p>=1)||p>C.val;}
 function mpVal(id){return String((document.getElementById(id)||{}).value||"").trim();}
 async function mpAction(a,id,v){const dm=ui.dm&&isAdmin,me=user&&!user.isAnonymous?user.uid:"";ui.mpMsg="";
   if(a==="gs-mp-form"){ui.mpOpenForm=!ui.mpOpenForm;return true;}
-  if(a==="gs-mp-go"){ui.gsSec="prive";location.hash="#boutique";return true;}
-  if(a==="gs-mp-list"){const aid=ui.mpF&&ui.mpF.aid,A=aventuriers.find(y=>y.id===aid);if(!A||!(dm||A.proprietaire===me))return true;
-    const i=+mpVal("mp-i"),it=(ui.mpF.inv||[]).find(y=>y.i===i),prix=Math.floor(+mpVal("mp-p")||0),desc=mpVal("mp-d").slice(0,300);
-    if(!it){ui.mpMsg="Choisis l'objet à vendre.";return true;}if(!(prix>=1)){ui.mpMsg="Indique ton prix (en po).";return true;}
-    const q=Math.max(1,Math.min(Math.floor(+it.qte||1),Math.floor(+mpVal("mp-q")||1)));ui.mpBusy=true;
+  if(a==="gs-mp-list"){const aid=ui.mpF&&ui.mpF.aid,A=aventuriers.find(y=>y.id===aid),C=mpCur();if(!A||!C||!(dm||A.proprietaire===me))return true;
+    const prix=Math.floor(+mpVal("mp-p")||0),desc=mpVal("mp-d").slice(0,300),it=C.it,q=C.q,val=C.val;
+    if(!(val>=1)){ui.mpMsg="Cet objet n'a pas de valeur réelle : indique-la d'abord dans la fiche.";return true;}
+    if(!(prix>=1)){ui.mpMsg="Indique ton prix de vente visé (en po).";return true;}if(prix>val){ui.mpMsg="Personne n'achètera plus cher que la valeur réelle ("+gsFmt(val)+").";return true;}
+    ui.mpBusy=true;
     const ok=await run("Marché privé",async()=>{const sn=await getDoc(doc(db,"feuilles",aid)),F=sn.exists()?sn.data():{},inv=(F.inv||[]).slice();
       let j=inv.findIndex((y,k)=>k===it.i&&String(y.n)===String(it.n));if(j<0)j=inv.findIndex(y=>String(y.n)===String(it.n));if(j<0)throw new Error("« "+it.n+" » n'est plus dans l'inventaire.");
       const item=mpItemCopy(inv[j],q),left=Math.floor(+inv[j].qte||1)-q;if(left>0)inv[j]=Object.assign({},inv[j],{qte:left});else inv.splice(j,1);
       const bt=writeBatch(db);bt.set(doc(db,"feuilles",aid),{proprietaire:A.proprietaire,inv,majLe:serverTimestamp()},{merge:true});
-      bt.set(doc(collection(db,"marche")),{aid,uid:A.proprietaire,vendeur:String(A.nom).slice(0,60),nom:item.n,qte:q,prix,desc,item,statut:"ouvert",offres:{},ms:Date.now(),majLe:serverTimestamp()});await bt.commit();});
-    ui.mpBusy=false;if(ok){ui.mpMsg="✓ « "+esc(it.n)+" » est en vente pour "+gsFmt(prix)+".";ui.mpOpenForm=false;mpLoad(aid);}return true;}
-  const x0=mpAll.find(y=>y.id===id);if(!x0)return true;
-  if(a==="gs-mp-clear"){if(dm||x0.uid===me)await run("Marché privé",()=>deleteDoc(doc(db,"marche",id)));return true;}
-  if(a==="gs-mp-offer"){const B=myChars(),A=B.find(y=>y.id===(mpVal("mpo-w-"+id)||(B[0]||{}).id)),po=Math.floor(+mpVal("mpo-p-"+id)||0);if(!A||x0.uid===me)return true;
-    if(!(po>=1)){ui.mpMsg="Indique ton offre (en po).";return true;}ui.mpBusy=true;
-    await run("Offre",async()=>{const x=await mpFresh(id);if((x.offres||{})[me])throw new Error("Tu as déjà une offre sur cet objet.");
-      const sn=await getDoc(doc(db,"feuilles",A.id)),F=sn.exists()?sn.data():{},b=bourseDebit(F.bourse,po*100);
-      if(!b){ui.mpMsg="Pas assez d'argent dans la bourse de "+esc(A.nom)+" pour offrir "+gsFmt(po)+".";return;}
-      const bt=writeBatch(db);bt.set(doc(db,"feuilles",A.id),{proprietaire:A.proprietaire,bourse:b,majLe:serverTimestamp()},{merge:true});
-      bt.update(doc(db,"marche",id),{["offres."+me]:{aid:A.id,nom:String(A.nom).slice(0,60),po,ms:Date.now()},majLe:serverTimestamp()});await bt.commit();
-      ui.mpMsg="✓ Offre de "+gsFmt(po)+" envoyée à "+esc(x.vendeur||"le vendeur")+". "+gsFmt(po)+" sont réservées dans la bourse de "+esc(A.nom)+".";});
-    ui.mpBusy=false;return true;}
-  if(a==="gs-mp-cancel"){const o=(x0.offres||{})[me],A=o&&aventuriers.find(y=>y.id===o.aid);if(!o||!A)return true;
-    await run("Offre",async()=>{const x=await mpFresh(id),oo=(x.offres||{})[me];if(!oo)throw new Error("Ton offre n'est plus là (le vendeur a peut-être déjà répondu).");
-      const sn=await getDoc(doc(db,"feuilles",A.id)),F=sn.exists()?sn.data():{},bt=writeBatch(db);
-      bt.set(doc(db,"feuilles",A.id),{proprietaire:A.proprietaire,bourse:bourseCredit(F.bourse,Math.floor(+oo.po)*100),majLe:serverTimestamp()},{merge:true});
-      bt.update(doc(db,"marche",id),{["offres."+me]:deleteField(),majLe:serverTimestamp()});await bt.commit();ui.mpMsg="Offre retirée : "+gsFmt(oo.po)+" reviennent dans la bourse de "+esc(A.nom)+".";});return true;}
-  if(!(dm||x0.uid===me))return true;
-  if(a==="gs-mp-price"){const p=Math.floor(+mpVal("mpe-p-"+id)||0);if(p>=1)await run("Marché privé",()=>updateDoc(doc(db,"marche",id),{prix:p,majLe:serverTimestamp()}));return true;}
-  if(a==="gs-mp-ctr"){if(!dm)return true;const po=Math.floor(+mpVal("mpc-p-"+id)||0),nom=(mpVal("mpc-n-"+id)||"Un acheteur").slice(0,60);if(!(po>=1)){ui.mpMsg="Indique le montant de la contre-offre.";return true;}
-    await run("Contre-offre",()=>updateDoc(doc(db,"marche",id),{"offres.dm":{dm:true,nom,po,ms:Date.now()},majLe:serverTimestamp()}));ui.mpMsg="✓ Contre-offre de "+gsFmt(po)+" envoyée à "+esc(x0.vendeur||"")+".";return true;}
-  if(a==="gs-mp-ref"){await run("Marché privé",async()=>{const x=await mpFresh(id),o=(x.offres||{})[v];if(!o)return;const bt=writeBatch(db);if(!o.dm)mpRefund(bt,x,v,o,"Offre refusée");
-      bt.update(doc(db,"marche",id),{["offres."+v]:deleteField(),majLe:serverTimestamp()});await bt.commit();});return true;}
-  if(a==="gs-mp-wd"){const A=aventuriers.find(y=>y.id===x0.aid);
-    await run("Marché privé",async()=>{const x=await mpFresh(id),sn=await getDoc(doc(db,"feuilles",x.aid)),F=sn.exists()?sn.data():{},inv=(F.inv||[]).slice(),it=Object.assign({},x.item||{n:x.nom,qte:x.qte});
+      bt.set(doc(collection(db,"marche")),{aid,uid:A.proprietaire,vendeur:String(A.nom).slice(0,60),nom:item.n,qte:q,valeur:val,prix,desc,item,statut:"ouvert",contre:null,vu:mpSlotOf(Date.now()),log:[],ms:Date.now(),majLe:serverTimestamp()});await bt.commit();});
+    ui.mpBusy=false;if(ok){ui.mpMsg="✓ « "+esc(it.n)+" » est en vente pour "+gsFmt(prix)+". Premiers clients dans "+mpNextIn()+".";ui.mpOpenForm=false;ui.mpD="";mpLoad(aid);}return true;}
+  const x0=mpAll.find(y=>y.id===id);if(!x0||!(dm||x0.uid===me))return true;
+  if(a==="gs-mp-clear"){await run("Marché privé",()=>deleteDoc(doc(db,"marche",id)));return true;}
+  if(a==="gs-mp-price"){const p=Math.floor(+mpVal("mpe-p-"+id)||0);if(!(p>=1))return true;if(p>(+x0.valeur||0)){ui.mpMsg="Personne n'achètera plus cher que la valeur réelle ("+gsFmt(x0.valeur)+").";return true;}
+    await run("Marché privé",()=>updateDoc(doc(db,"marche",id),{prix:p,majLe:serverTimestamp()}));return true;}
+  if(a==="gs-mp-ref"){await run("Marché privé",()=>runTransaction(db,async tx=>{const ref=doc(db,"marche",id),sn=await tx.get(ref);if(!sn.exists())return;const x=Object.assign({id},sn.data());if(x.statut!=="ouvert"||!x.contre)return;
+      tx.update(ref,{contre:null,vu:mpSlotOf(Date.now()),log:mpLog(x,"Contre-offre de "+x.contre.po+" po refusée : l'objet reste en vente."),majLe:serverTimestamp()});}));
+    ui.mpMsg="Contre-offre refusée : « "+esc(x0.nom)+" » reste en vente. Prochains clients dans "+mpNextIn()+".";return true;}
+  if(a==="gs-mp-acc"){let po=0;await run("Vente",()=>runTransaction(db,async tx=>{const ref=doc(db,"marche",id),sn=await tx.get(ref);if(!sn.exists())throw new Error("Cette vente n'existe plus.");const x=Object.assign({id},sn.data());
+      if(x.statut!=="ouvert"||!x.contre)throw new Error("Cette contre-offre n'est plus là.");let F=null;if(user&&user.uid===x.uid){const fs=await tx.get(doc(db,"feuilles",x.aid));F=fs.exists()?fs.data():{};}
+      po=Math.floor(+x.contre.po);const q=Math.floor(+x.contre.q||+x.qte||1);mpPay(tx,x,po,F);mpSold(tx,x,q,po,mpLog(x,"Contre-offre de "+po+" po"+((+x.qte||1)>1?" pour "+q+" sur "+Math.floor(+x.qte):"")+" acceptée."),{vu:mpSlotOf(Date.now())});}));
+    if(po)ui.mpMsg="✓ Vendu ! "+gsFmt(po)+" pour "+esc(x0.vendeur||"")+(me===x0.uid?", dans ta bourse.":" (dans son butin à ranger).");return true;}
+  if(a==="gs-mp-wd"){await run("Marché privé",async()=>{const sn=await getDoc(doc(db,"marche",id));if(!sn.exists())return;const x=Object.assign({id},sn.data());if(x.statut!=="ouvert")throw new Error("Cette vente est déjà conclue.");
+      const fs=await getDoc(doc(db,"feuilles",x.aid)),F=fs.exists()?fs.data():{},inv=(F.inv||[]).slice(),it=Object.assign({},x.item||{n:x.nom,qte:x.qte});
       const same=inv.find(y=>String(y.n||"").trim()===String(it.n||"").trim()&&!y.lec&&!it.lec);if(same)same.qte=Math.floor(+same.qte||1)+Math.floor(+it.qte||1);else inv.push(it);
-      const bt=writeBatch(db);mpOffers(x).forEach(o=>{if(!o.dm)mpRefund(bt,x,o.k,o,"Vente retirée");});
-      bt.set(doc(db,"feuilles",x.aid),{proprietaire:x.uid||(A&&A.proprietaire)||"",inv,majLe:serverTimestamp()},{merge:true});bt.delete(doc(db,"marche",id));await bt.commit();
+      const bt=writeBatch(db);bt.set(doc(db,"feuilles",x.aid),{proprietaire:x.uid,inv,majLe:serverTimestamp()},{merge:true});bt.delete(doc(db,"marche",id));await bt.commit();
       ui.mpMsg="« "+esc(x.nom)+" » est retiré de la vente et revient dans l'inventaire de "+esc(x.vendeur||"")+".";});return true;}
-  if(a==="gs-mp-acc"||a==="gs-mp-sell"){if(a==="gs-mp-sell"&&!dm)return true;
-    await run("Vente",async()=>{const x=await mpFresh(id),k=a==="gs-mp-sell"?"":v,o=k?(x.offres||{})[k]:{dm:true,nom:"la Guilde",po:x.prix};if(!o)throw new Error("Cette offre n'est plus là.");
-      const po=Math.floor(+o.po),sn=await getDoc(doc(db,"feuilles",x.aid)),F=sn.exists()?sn.data():{},bt=writeBatch(db);
-      bt.set(doc(db,"feuilles",x.aid),{proprietaire:x.uid,bourse:bourseCredit(F.bourse,po*100),majLe:serverTimestamp()},{merge:true});
-      if(!o.dm)bt.set(doc(collection(db,"transferts")),{de:x.aid,deNom:String(x.vendeur||"").slice(0,80),a:o.aid,aNom:String(o.nom||"").slice(0,80),deUid:x.uid,aUid:k,
-        item:Object.assign({},x.item||{n:x.nom,qte:x.qte},{notes:("Acheté au Marché privé à "+(x.vendeur||"")+" pour "+po+" po").slice(0,160)}),ms:Date.now()});
-      mpOffers(x).forEach(r=>{if(r.k!==k&&!r.dm)mpRefund(bt,x,r.k,r,"Offre non retenue");});
-      bt.update(doc(db,"marche",id),{statut:"vendu",acheteur:String(o.nom||"un acheteur").slice(0,60),prixFinal:po,offres:{},venduMs:Date.now(),majLe:serverTimestamp()});await bt.commit();
-      ui.mpMsg="✓ Vendu ! "+gsFmt(po)+" entrent dans la bourse de "+esc(x.vendeur||"")+(o.dm?".":" ; « "+esc(x.nom)+" » part vers "+esc(o.nom||"l'acheteur")+".");});return true;}
   return true;}
 
 /* ---------- Écran de table : carte vivante à vol d'oiseau, brouillard, lumière, jetons ---------- */
@@ -16082,6 +16099,7 @@ document.addEventListener("click",async e=>{
   if(a==="new"||a==="edit"){const f=document.getElementById("f-titre");if(f){f.focus();f.scrollIntoView({block:"center"});}}
 });
 document.addEventListener("toggle",e=>{const d=e.target;if(d&&d.matches&&d.matches("details.cart"))ui.cartOpen=d.open;if(d&&d.matches&&d.matches("details.shop")){const S=((ui.pt&&ui.pt.boutiques)||[]).find(x=>x.id===d.getAttribute("data-shopid"));if(S)S.ouvert=d.open;}},true);
+document.addEventListener("input",e=>{if(e.target&&e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpp")mpPInput(e.target);});
 document.addEventListener("change",e=>{
   if(e.target.id==="fd-col"){fdSet("col",e.target.value);return;}
   if(e.target.id==="fd-open"){try{localStorage.setItem("rdv-fdopen",e.target.checked?"1":"0");}catch(e2){}const st=document.getElementById("fd-open-st");if(st)st.textContent="";return;}
@@ -16122,6 +16140,8 @@ document.addEventListener("change",e=>{
   if(e.target.getAttribute&&e.target.getAttribute("data-mk")==="w"){ui.mkW=e.target.value;ui.mkF=null;ui.mkMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="sv"){ui.gsMsg="";gsSellLoad(e.target.value);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpw"){ui.mpMsg="";mpLoad(e.target.value);return;}
+  if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpp"){mpPInput(e.target);return;}
+  if(e.target.getAttribute&&/^mp[iqv]$/.test(e.target.getAttribute("data-gs")||"")){const g=e.target.getAttribute("data-gs");ui.mpD=mpVal("mp-d");if(g==="mpi"){ui.mpSel=+e.target.value;ui.mpQ=1;ui.mpP="";ui.mpV=null;}else if(g==="mpq"){ui.mpQ=+e.target.value;ui.mpP="";ui.mpV=null;}else if(g==="mpv"){ui.mpV=e.target.value;ui.mpP="";}else ui.mpP=e.target.value;render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="q"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};ui.gsSel[i]=+e.target.value||1;setTimeout(render,0);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="v"){const i=e.target.getAttribute("data-i");ui.gsVal=ui.gsVal||{};ui.gsVal[i]=e.target.value;setTimeout(render,0);return;}
