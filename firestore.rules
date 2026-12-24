@@ -286,7 +286,8 @@ service cloud.firestore {
     match /nouvelles/{id} {
       allow read: if true;
       allow write: if isAdmin()
-        && request.resource.data.keys().hasOnly(['titre', 'contenu', 'region', 'aventuriers', 'quete', 'date'])
+        && request.resource.data.keys().hasOnly(['titre', 'contenu', 'region', 'aventuriers', 'quete', 'date', 'croquis'])
+        && (!('croquis' in request.resource.data) || (request.resource.data.croquis is list && request.resource.data.croquis.size() <= 3))
         && str(request.resource.data.titre, 1, 120)
         && optStr(request.resource.data, 'contenu', 5000)
         && (!('aventuriers' in request.resource.data) || request.resource.data.aventuriers is list);
@@ -622,7 +623,7 @@ service cloud.firestore {
         && (!('contre' in d) || d.contre == null || (d.contre is map && d.contre.size() <= 4))
         && (!('log' in d) || (d.log is list && d.log.size() <= 12));
     }
-    match /marche/{id} {
+    match /marchePrive/{id} {
       allow read: if true;
       allow create: if isAdmin() || (realAccount() && marcheOk(request.resource.data)
         && request.resource.data.uid == request.auth.uid

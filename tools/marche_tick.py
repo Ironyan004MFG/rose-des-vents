@@ -79,19 +79,19 @@ def pay(x, s, po):
 def sold(x, q, po, log, s, pre):
     Q = max(1, int(x.get("qte") or 1)); q = min(Q, max(1, q)); now_ms = int(time.time() * 1000); W = []
     if q >= Q:
-        W.append(upd(f"marche/{x['id']}", {"statut": "vendu", "acheteur": "un client", "prixFinal": po, "venduMs": now_ms, "contre": None,
+        W.append(upd(f"marchePrive/{x['id']}", {"statut": "vendu", "acheteur": "un client", "prixFinal": po, "venduMs": now_ms, "contre": None,
                                           "log": log, "vu": s, "majLe": now_ts()}, pre))
         return W
     V, P = float(x.get("valeur") or 1), float(x.get("prix") or 1)
     vr = max(1, int(V - math.floor(V * q / Q))); pr = max(1, min(vr, int(P - math.floor(P * q / Q))))
     item = dict(x.get("item") or {}); it_s = dict(item, qte=q); it_r = dict(item, qte=Q - q)
     nid = "".join(random.choice(string.ascii_letters + string.digits) for _ in range(20))
-    W.append({"update": {"name": name(f"marche/{nid}"), "fields": {k: enc(v) for k, v in {
+    W.append({"update": {"name": name(f"marchePrive/{nid}"), "fields": {k: enc(v) for k, v in {
         "aid": x["aid"], "uid": x["uid"], "vendeur": x.get("vendeur", ""), "nom": x["nom"], "qte": q,
         "valeur": max(po, int(math.floor(V * q / Q)) or 1), "prix": po, "desc": "", "item": it_s, "statut": "vendu", "acheteur": "un client",
         "prixFinal": po, "venduMs": now_ms, "contre": None, "log": [], "ms": now_ms}.items()} | {"majLe": now_ts()}},
         "currentDocument": {"exists": False}})
-    W.append(upd(f"marche/{x['id']}", {"qte": Q - q, "valeur": vr, "prix": pr, "item": it_r, "contre": None, "log": log, "vu": s, "majLe": now_ts()}, pre))
+    W.append(upd(f"marchePrive/{x['id']}", {"qte": Q - q, "valeur": vr, "prix": pr, "item": it_r, "contre": None, "log": log, "vu": s, "majLe": now_ts()}, pre))
     return W
 
 def process(tok, raw, cur):
@@ -105,7 +105,7 @@ def process(tok, raw, cur):
         if res: break
     pre = {"updateTime": raw["updateTime"]}
     if not res:
-        W = [upd(f"marche/{x['id']}", {"vu": cur, "majLe": now_ts()}, pre)]; what = "personne"
+        W = [upd(f"marchePrive/{x['id']}", {"vu": cur, "majLe": now_ts()}, pre)]; what = "personne"
     else:
         Q = int(x.get("qte") or 1); lot = f" {res['q']} sur {Q}" if Q > 1 else ""
         if res["k"] == "achat":
@@ -113,7 +113,7 @@ def process(tok, raw, cur):
             W = [pay(x, s, res["po"])] + sold(x, res["q"], res["po"], log, s, pre); what = f"achat{lot} {res['po']} po"
         else:
             log = (log + [f"{slot_lbl(s)} : un client propose {res['po']} po" + (f" pour{lot}" if lot else "") + f" (−{res['pct']} %)."])[-12:]
-            W = [upd(f"marche/{x['id']}", {"contre": {"po": res["po"], "pct": res["pct"], "q": res["q"], "slot": s}, "vu": s, "log": log, "majLe": now_ts()}, pre)]
+            W = [upd(f"marchePrive/{x['id']}", {"contre": {"po": res["po"], "pct": res["pct"], "q": res["q"], "slot": s}, "vu": s, "log": log, "majLe": now_ts()}, pre)]
             what = f"contre-offre {res['po']} po{lot}"
     print(f"{x.get('vendeur')} · {x['nom']} : {what}")
     if DRY: return None
@@ -124,7 +124,7 @@ def process(tok, raw, cur):
 def main():
     tok, cur = login(), slot_of()
     for _ in range(100):  # une vente peut avoir plusieurs passages en retard (lots vendus en partie)
-        r = req("GET", f"{DOCS}/marche?pageSize=300", None, tok)
+        r = req("GET", f"{DOCS}/marchePrive?pageSize=300", None, tok)
         if "_err" in r: sys.exit(f"Lecture impossible : {r['_err']}")
         todo = [d for d in r.get("documents", []) if dec(d["fields"].get("statut", {"stringValue": ""})) == "ouvert"]
         again = False
