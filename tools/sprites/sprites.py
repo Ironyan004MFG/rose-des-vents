@@ -31,7 +31,7 @@ def sample(im,x0,y0,x1,y1,S=64,c0=3,span=58):
             if X1<=0 or Y1<=0 or X0>=im.shape[1] or Y0>=im.shape[0]: out[j,i]=255;continue
             X0=max(0,X0);Y0=max(0,Y0);w=im[Y0:Y1,X0:X1].reshape(-1,3);b=blk[Y0:Y1,X0:X1].reshape(-1)
             if len(w)==0: out[j,i]=255;continue
-            if b.mean()>=0.30: out[j,i]=np.median(w[b],axis=0)
+            if b.mean()>=0.45: out[j,i]=np.median(w[b],axis=0)
             else:
                 nb=w[~b];white=(nb.min(1)>232)
                 out[j,i]=255 if white.mean()>0.5 else np.median(nb[~white],axis=0)
