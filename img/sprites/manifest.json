@@ -1,317 +1,156 @@
 {
-  "version": 2,
-  "grille": 64,
-  "note": "Couches RGBA 64 x 64 alignées sur le mannequin de leur morphologie et de leur pose. Alpha 255 = pixel, alpha 1 = efface le mannequin dessous, alpha 0 = rien. Ordre : base, tête, tenue, arme. La pose est celle de l'arme (repos par défaut).",
-  "morphos": {
-    "humain": {
-      "label": "Humain (carrure moyenne)",
-      "poses": {
-        "repos": "bases/humain.png",
-        "garde": "bases/humain-garde.png"
-      }
-    }
+ "version": 3,
+ "grille": 512,
+ "note": "Canevas 512 x 512. Un personnage = un rendu ChatGPT entier (tête + corps) recalé sur le mannequin de son corps ; son masque de peau est <nom>-peau.png. Ordre : personnage, tenue, arme. Tenues : une couche par corps (homme / femme). Armes : une couche commune (poings au même endroit sur les deux corps), ou une par corps.",
+ "corps": {
+  "homme": {
+   "label": "Homme",
+   "mannequin": "corps/mannequin-homme.png"
   },
-  "races": {
-    "humain": {
-      "label": "Humain",
-      "morpho": "humain",
-      "peaux": [
-        null,
-        [
-          [
-            120,
-            72,
-            44
-          ],
-          [
-            150,
-            94,
-            60
-          ],
-          [
-            176,
-            118,
-            80
-          ],
-          [
-            202,
-            146,
-            104
-          ],
-          [
-            226,
-            176,
-            136
-          ]
-        ],
-        [
-          [
-            70,
-            40,
-            28
-          ],
-          [
-            94,
-            56,
-            38
-          ],
-          [
-            120,
-            74,
-            50
-          ],
-          [
-            146,
-            96,
-            66
-          ],
-          [
-            172,
-            122,
-            88
-          ]
-        ],
-        [
-          [
-            180,
-            130,
-            100
-          ],
-          [
-            206,
-            156,
-            124
-          ],
-          [
-            228,
-            184,
-            152
-          ],
-          [
-            244,
-            206,
-            178
-          ],
-          [
-            252,
-            226,
-            204
-          ]
-        ]
-      ],
-      "tetes": [
-        null
-      ]
-    },
-    "demi-orc": {
-      "label": "Demi-orc",
-      "morpho": "humain",
-      "peaux": [
-        [
-          [
-            56,
-            88,
-            40
-          ],
-          [
-            84,
-            124,
-            60
-          ],
-          [
-            112,
-            156,
-            80
-          ],
-          [
-            146,
-            184,
-            104
-          ],
-          [
-            186,
-            214,
-            140
-          ]
-        ],
-        [
-          [
-            70,
-            90,
-            60
-          ],
-          [
-            96,
-            118,
-            80
-          ],
-          [
-            124,
-            146,
-            100
-          ],
-          [
-            156,
-            176,
-            128
-          ],
-          [
-            192,
-            206,
-            160
-          ]
-        ],
-        [
-          [
-            84,
-            88,
-            100
-          ],
-          [
-            116,
-            120,
-            134
-          ],
-          [
-            146,
-            150,
-            164
-          ],
-          [
-            176,
-            180,
-            192
-          ],
-          [
-            210,
-            212,
-            222
-          ]
-        ]
-      ],
-      "tetes": [
-        "tetes/demi-orc.png"
-      ]
-    },
-    "tieffelin": {
-      "label": "Tieffelin",
-      "morpho": "humain",
-      "tetes": [
-        null
-      ],
-      "peaux": [
-        [
-          [
-            110,
-            30,
-            40
-          ],
-          [
-            150,
-            46,
-            54
-          ],
-          [
-            186,
-            64,
-            66
-          ],
-          [
-            214,
-            96,
-            90
-          ],
-          [
-            240,
-            140,
-            130
-          ]
-        ],
-        [
-          [
-            70,
-            36,
-            90
-          ],
-          [
-            100,
-            52,
-            124
-          ],
-          [
-            132,
-            74,
-            156
-          ],
-          [
-            164,
-            104,
-            186
-          ],
-          [
-            200,
-            146,
-            214
-          ]
-        ],
-        [
-          [
-            60,
-            60,
-            80
-          ],
-          [
-            88,
-            86,
-            112
-          ],
-          [
-            118,
-            114,
-            146
-          ],
-          [
-            150,
-            146,
-            176
-          ],
-          [
-            190,
-            186,
-            210
-          ]
-        ]
-      ]
-    }
-  },
-  "tenues": {
-    "aucune": {
-      "label": "Aucune (pagne)",
-      "couches": {}
-    },
-    "cuir": {
-      "label": "Armure de gladiateur en cuir",
-      "classes": [
-        "guerrier",
-        "barbare"
-      ],
-      "couches": {
-        "humain/repos": "tenues/cuir-humain.png"
-      }
-    }
-  },
-  "armes": {
-    "aucune": {
-      "label": "Mains nues",
-      "pose": "repos",
-      "couches": {}
-    },
-    "hache": {
-      "label": "Hache de guerre",
-      "pose": "garde",
-      "couches": {
-        "humain/garde": "armes/hache-humain-garde.png"
-      }
-    }
+  "femme": {
+   "label": "Femme",
+   "mannequin": "corps/mannequin-femme.png"
   }
+ },
+ "races": {
+  "humain": {
+   "label": "Humain",
+   "peaux": [
+    null,
+    [
+     [120,72,44],
+     [150,94,60],
+     [176,118,80],
+     [202,146,104],
+     [226,176,136]
+    ],
+    [
+     [70,40,28],
+     [94,56,38],
+     [120,74,50],
+     [146,96,66],
+     [172,122,88]
+    ],
+    [
+     [180,130,100],
+     [206,156,124],
+     [228,184,152],
+     [244,206,178],
+     [252,226,204]
+    ]
+   ],
+   "personnages": {
+    "homme": [
+     "personnages/humain-h-01.png",
+     "personnages/humain-h-02.png",
+     "personnages/humain-h-03.png",
+     "personnages/humain-h-04.png"
+    ],
+    "femme": [
+     "personnages/humain-f-01.png",
+     "personnages/humain-f-02.png",
+     "personnages/humain-f-03.png",
+     "personnages/humain-f-04.png"
+    ]
+   }
+  },
+  "demi-orc": {
+   "label": "Demi-orc",
+   "peaux": [
+    null,
+    [
+     [56,88,40],
+     [84,124,60],
+     [112,156,80],
+     [146,184,104],
+     [186,214,140]
+    ],
+    [
+     [70,90,60],
+     [96,118,80],
+     [124,146,100],
+     [156,176,128],
+     [192,206,160]
+    ],
+    [
+     [84,88,100],
+     [116,120,134],
+     [146,150,164],
+     [176,180,192],
+     [210,212,222]
+    ]
+   ],
+   "personnages": {
+    "homme": [
+     "personnages/demi-orc-h-01.png",
+     "personnages/demi-orc-h-02.png"
+    ],
+    "femme": [
+     "personnages/demi-orc-f-01.png",
+     "personnages/demi-orc-f-02.png"
+    ]
+   }
+  },
+  "tieffelin": {
+   "label": "Tieffelin",
+   "peaux": [
+    null,
+    [
+     [110,30,40],
+     [150,46,54],
+     [186,64,66],
+     [214,96,90],
+     [240,140,130]
+    ],
+    [
+     [70,36,90],
+     [100,52,124],
+     [132,74,156],
+     [164,104,186],
+     [200,146,214]
+    ],
+    [
+     [60,60,80],
+     [88,86,112],
+     [118,114,146],
+     [150,146,176],
+     [190,186,210]
+    ]
+   ],
+   "personnages": {
+    "homme": [
+     "personnages/tieffelin-h-01.png",
+     "personnages/tieffelin-h-02.png"
+    ],
+    "femme": [
+     "personnages/tieffelin-f-01.png",
+     "personnages/tieffelin-f-02.png"
+    ]
+   }
+  }
+ },
+ "tenues": {
+  "aucune": {
+   "label": "Aucune (pagne)",
+   "couches": {}
+  },
+  "cuir": {
+   "label": "Armure de gladiateur en cuir",
+   "classes": [
+    "guerrier",
+    "barbare"
+   ],
+   "couches": {}
+  }
+ },
+ "armes": {
+  "aucune": {
+   "label": "Mains nues",
+   "couches": {}
+  },
+  "hache": {
+   "label": "Hache de guerre",
+   "couches": {}
+  }
+ }
 }

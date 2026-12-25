@@ -1,42 +1,29 @@
-# Sprites d'arène : format des pièces
+# Sprites d'adversaires de l'arène (canevas 512)
 
-Le Sprite Lab (`sprite-lab.html`) assemble les adversaires de l'arène à partir de pièces. Ce document est le contrat entre la direction artistique (les rendus) et le moteur (`img/sprites/moteur.js`).
+Vue de face, pose de garde unique. Aucun dessin à l'exécution : le moteur (`moteur.js`) empile des couches PNG déjà alignées.
 
-## Deux familles de sprites
+## Pièces
 
-- **Joueurs** : un sprite perso par aventurier, vu de dos en buste, affiché tel quel (fond retiré). Pas de découpage.
-- **Adversaires** : vus de face en pied, assemblés par le moteur à partir de pièces. Ce document les concerne.
+| Dossier | Contenu |
+|---|---|
+| `corps/` | Mannequins homme et femme (référence d'alignement, jamais affichés en jeu). |
+| `personnages/` | Un rendu ChatGPT entier par personnage (`<race>-<h\|f>-NN.png`) et son masque de peau (`-peau.png`). |
+| `tenues/` | (à venir) une couche par corps : set homme, set femme. |
+| `armes/` | (à venir) une couche commune : poings et tête sont au même endroit sur les deux corps. |
 
-## La grille
+Ordre d'empilement : **personnage → tenue → arme**. Un personnage ne se pose que sur son propre corps.
 
-- 64 × 64 vrais pixels par sprite, affichés agrandis sans lissage.
-- Une **morphologie** = un mannequin (`bases/<morpho>.png`). Toutes les pièces d'une morphologie sont dessinées sur ce mannequin, au pixel près.
-- Morphologies actuelles : `humain`. Prévues : `nain` (petit, large, trapu ; mannequin à part, tenues à part).
-- Deux poses par morphologie : `repos` (`bases/humain.png`, bras le long du corps) et `garde` (`bases/humain-garde.png`, bras armé plié, poing à hauteur de poitrine). Une arme déclare sa pose dans `manifest.json` ; ses couches et celles des tenues portées avec elle sont dessinées sur le mannequin de cette pose (clé `humain/garde`).
+## Ajouter des personnages
 
-## Les pièces (PNG RGBA 64 × 64)
+1. ChatGPT reçoit le gabarit 2×2 du corps (avec les croix magenta) et redessine la tête et la chevelure dans chaque case.
+2. `python3 tools/sprites/planche512.py <planche.png> <homme|femme> nom1,nom2,nom3,nom4`
+   - place chaque case grâce aux croix, recale le corps sur le mannequin (ChatGPT le redessine souvent plus petit),
+   - détoure par le fond (les reflets blancs du personnage restent),
+   - écrit `personnages/<nom>.png`, `personnages/<nom>-peau.png` et une planche de contrôle `controle-planche.png`.
+3. Ajouter les noms dans `manifest.json` (`races.<race>.personnages.<corps>`), puis vérifier dans `sprite-lab.html`.
 
-| Pièce | Dossier | Contenu |
-|---|---|---|
-| Mannequin | `bases/` | le corps nu de la morphologie, peau neutre, pagne gris |
-| Tête de race | `tetes/` | la tête entière (remplace celle du mannequin) |
-| Tenue | `tenues/<tenue>-<morpho>.png` | vêtements et armure, sans peau |
-| Arme | `armes/<arme>-<morpho>.png` | l'arme et la main qui la tient |
+Le rendu de ChatGPT n'est jamais redessiné ni ramené sur une grille de pixels : il est seulement déplacé et mis à l'échelle.
 
-- Alpha 255 = pixel ; **alpha 1 = efface le mannequin dessous** ; alpha 0 = rien.
-- Ordre d'assemblage : mannequin → tête → tenue → arme (la main passe devant la tenue).
-- La peau (mannequin, tête, main de l'arme) est recolorée selon la race. La tenue ne l'est jamais : éviter le cuir de la même teinte que la peau.
-- **Une arme se tient dans la main du mannequin, sans bouger le bras.**
+## Peau
 
-## Produire une pièce
-
-1. Dans une nouvelle conversation ChatGPT, joindre le mannequin officiel de la morphologie (avec ses 4 croix magenta) et demander UNE seule pièce, sans rien changer d'autre (même cadrage, croix et fond blanc gardés).
-2. Extraire la pièce (déterministe, aucune IA) :
-
-```
-python3 tools/sprites/sprites.py extraire --type tenue rendu.png img/sprites/tenues/<tenue>-humain.png
-python3 tools/sprites/sprites.py extraire --type tete  rendu.png img/sprites/tetes/<race>.png
-python3 tools/sprites/sprites.py extraire --type arme  rendu.png img/sprites/armes/<arme>-humain.png
-```
-
-3. Déclarer la pièce dans `manifest.json` et vérifier dans le Sprite Lab (contrôles automatiques, toutes les combinaisons).
+La variante 0 garde la peau d'origine. Les autres variantes reportent la luminosité de chaque pixel de peau sur la rampe de la race (ombres et reflets conservés), uniquement dans le masque.
