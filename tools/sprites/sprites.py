@@ -20,14 +20,21 @@ def crosses(im):
     lab,n=ndimage.label(mag);cs=ndimage.center_of_mass(mag,lab,range(1,n+1));sz=ndimage.sum(mag,lab,range(1,n+1))
     return sorted([(c[1],c[0]) for c,s in zip(cs,sz) if s>50])
 def sample(im,x0,y0,x1,y1,S=64,c0=3,span=58):
+    """échantillonne chaque case de la grille sur toute sa surface : un trait noir fin (contour, plis des doigts)
+    qui couvre au moins 30 % de la case l'emporte, sinon on prend la couleur médiane des pixels non noirs"""
     sx=(x1-x0)/span;sy=(y1-y0)/span;out=np.zeros((S,S,3),int)
+    blk=im.sum(2)<160
     for j in range(S):
         for i in range(S):
-            x=x0+(i+0.5-c0)*sx;y=y0+(j+0.5-c0)*sy;r=max(1,int(min(sx,sy)*0.22))
-            X,Y=int(round(x)),int(round(y))
-            if X<0 or Y<0 or X>=im.shape[1] or Y>=im.shape[0]: out[j,i]=255;continue
-            w=im[max(0,Y-r):Y+r+1,max(0,X-r):X+r+1].reshape(-1,3)
-            out[j,i]=np.median(w,axis=0)
+            xa=x0+(i-c0)*sx;ya=y0+(j-c0)*sy;xb=xa+sx;yb=ya+sy
+            X0,X1,Y0,Y1=int(round(xa+sx*0.12)),int(round(xb-sx*0.12)),int(round(ya+sy*0.12)),int(round(yb-sy*0.12))
+            if X1<=0 or Y1<=0 or X0>=im.shape[1] or Y0>=im.shape[0]: out[j,i]=255;continue
+            X0=max(0,X0);Y0=max(0,Y0);w=im[Y0:Y1,X0:X1].reshape(-1,3);b=blk[Y0:Y1,X0:X1].reshape(-1)
+            if len(w)==0: out[j,i]=255;continue
+            if b.mean()>=0.30: out[j,i]=np.median(w[b],axis=0)
+            else:
+                nb=w[~b];white=(nb.min(1)>232)
+                out[j,i]=255 if white.mean()>0.5 else np.median(nb[~white],axis=0)
     return out
 def quant_km(a,k=12,it=20):
     px=a.reshape(-1,3).astype(float);bg=(px.min(1)>225);px2=px[~bg]
