@@ -56,13 +56,20 @@ def peau_armure(A, base):
     lb, n = ndimage.label(m)
     if n:
         sz = ndimage.sum(m, lb, range(1, n + 1)); m = np.isin(lb, [k + 1 for k, z in enumerate(sz) if z >= 150])   # reflets du cuir isolés : pas de la peau
-    return m
+    # ombres, plis et lignes de la peau (clavicules, muscles) enfermés dans la peau : recolorés aussi
+    zone = ndimage.binary_closing(m, structure=np.ones((3, 3)), iterations=3) & op
+    chaud = (r > g) & (g >= b * 0.9) & (c.sum(2) > 150) & (b >= 0.38 * r)
+    return m | (zone & chaud)
 
 def corps_arme(planche, corps, case):
     base = np.array(Image.open(os.path.join(SPR, 'corps', 'mannequin-' + corps + '.png')).convert('RGBA'))
     o, rec = recaler_zones(vers_canevas(cases(planche)[case]), base); A = rgba(o)
     pm = peau_armure(A, base)
-    yn = cou(base); A[:yn + 2] = 0; pm[:yn + 2] = False          # tête du mannequin retirée
+    yn = cou(base); bm = base[:, :, 3] > 128
+    wn = np.ptp(np.nonzero(bm[yn])[0]); Y, X = np.mgrid[0:T, 0:T]
+    garde_cou = (Y >= yn - 8) & (abs(X - 256) <= wn // 2 + 2)          # le cou reste sous le fondu de la tête
+    efface = (Y < yn + 2) & ~garde_cou
+    A[efface] = 0; pm[efface] = False                                   # tête du mannequin retirée
     return A, pm, rec
 
 if __name__ == '__main__':

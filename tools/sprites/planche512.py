@@ -47,6 +47,12 @@ def rgba(a):
     lab, n = ndimage.label(near)
     bord = set(lab[0]) | set(lab[-1]) | set(lab[:, 0]) | set(lab[:, -1]); bord.discard(0)
     out = np.isin(lab, list(bord)); ring = ndimage.binary_dilation(out) & ~out
+    # fond enfermé entre les cheveux et l'épaule : grande zone blanche fermée -> transparente (les yeux et reflets sont petits)
+    lab2, n2 = ndimage.label(near & ~out)
+    if n2:
+        sz2 = ndimage.sum(near & ~out, lab2, range(1, n2 + 1))
+        trou = np.isin(lab2, [k + 1 for k, z in enumerate(sz2) if z > 150]) & (a.min(2) >= 245)
+        out = out | trou; ring = ndimage.binary_dilation(out) & ~out
     al = np.where(out, 0, 255).astype(float); w = a.min(2); al[ring] = np.clip((250 - w[ring]) * 255 / 40, 0, 255)
     return np.dstack([a.astype(np.uint8), al.astype(np.uint8)])
 
@@ -187,6 +193,11 @@ def couche_tete(A, base, pm, dv):
     o = ndimage.binary_opening(dehors, iterations=2); dehors &= ndimage.binary_dilation(o, iterations=2)
     m = (tete | dehors) & ~(dv[:, :, 3] > 0)          # la barbe/les tresses restent dans la couche devant, dessinée en dernier
     out = np.zeros_like(A); out[m] = A[m]
+    # la peau du cou s'efface en fondu de (cou - 6) à (cou + 8) : le cou du corps armuré prend le relais sans ligne de coupe
+    y0, y1 = yn - 6, yn + 8
+    f = np.clip((y1 - Y) / float(y1 - y0), 0, 1)
+    zone = pm & (Y >= y0) & (abs(X - 256) <= wn // 2 + 6) & ~mach
+    out[:, :, 3] = np.where(zone, (out[:, :, 3] * f).astype(np.uint8), out[:, :, 3])
     return out
 
 def main():
