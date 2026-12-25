@@ -12,6 +12,7 @@ Le Sprite Lab (`sprite-lab.html`) assemble les adversaires de l'arène à partir
 - 64 × 64 vrais pixels par sprite, affichés agrandis sans lissage.
 - Une **morphologie** = un mannequin (`bases/<morpho>.png`). Toutes les pièces d'une morphologie sont dessinées sur ce mannequin, au pixel près.
 - Morphologies actuelles : `humain`. Prévues : `nain` (petit, large, trapu ; mannequin à part, tenues à part).
+- Deux poses par morphologie : `repos` (`bases/humain.png`, bras le long du corps) et `garde` (`bases/humain-garde.png`, bras armé plié, poing à hauteur de poitrine). Une arme déclare sa pose dans `manifest.json` ; ses couches et celles des tenues portées avec elle sont dessinées sur le mannequin de cette pose (clé `humain/garde`).
 
 ## Les pièces (PNG RGBA 64 × 64)
 
