@@ -102,7 +102,16 @@ def masque_peau(A, base):
     lab, n = ndimage.label(m)
     if n:
         sz = ndimage.sum(m, lab, range(1, n + 1)); m = np.isin(lab, [k + 1 for k, z in enumerate(sz) if z >= 60])
-    return m
+    # zone de peau : trous bouchés (reflets, rougeurs, jointures) et bord anticrénelé vers le trait noir
+    zone = ndimage.binary_fill_holes(ndimage.binary_closing(m, structure=np.ones((3, 3)), iterations=3))
+    zone = ndimage.binary_dilation(zone, structure=np.ones((3, 3)), iterations=2) & op
+    mx = c.max(2); mn = c.min(2); som = c.sum(2)
+    chaud = (r >= g) & (g >= b * 0.85) & (mx - mn >= 18) & (som >= 110)          # famille peau : reflets pêche, rougeurs, ombres, bord vers le trait
+    gris = (mx - mn < 18)                                                    # blancs des yeux, dents, trait noir
+    dore = (B < 0.3) & (G > 0.55) & (mx > 150)                               # bijoux dorés
+    violet = (b > g + 8)                                                     # tatouages, lèvres colorées
+    reflet = (som >= 600) & (Y >= 150)                                       # reflets presque blancs sur le corps (jamais le visage : blancs des yeux, dents)
+    return m | (zone & ((chaud & ~gris & ~dore & ~violet) | reflet))
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('planche'); ap.add_argument('corps', choices=['homme', 'femme']); ap.add_argument('noms')
