@@ -1,31 +1,35 @@
 {
  "version": 3,
  "grille": 512,
- "note": "Canevas 512 x 512. Un personnage = un rendu ChatGPT entier (tête + corps) recalé sur le mannequin de son corps ; son masque de peau est <nom>-peau.png. Ordre : personnage, tenue, arme. Tenues : une couche par corps (homme / femme). Armes : une couche commune (poings au même endroit sur les deux corps), ou une par corps. Chaque corps a sa ligne de sol (bas des pieds) : en jeu, le personnage est posé au sol, donc un nain paraît plus petit. Nain et naine ont le haut du corps de l'homme et de la femme : casques et armes communs. Barbes et tresses qui tombent sur le torse ont une couche <nom>-devant.png (liste « devant ») dessinée par-dessus la tenue.",
+ "note": "Canevas 512 x 512. Un personnage = un rendu ChatGPT entier (tête + corps) recalé sur le mannequin de son corps ; son masque de peau est <nom>-peau.png. Ordre : personnage, tenue, arme. Tenues : une couche par corps (homme / femme). Armes : une couche commune (poings au même endroit sur les deux corps), ou une par corps. Chaque corps a sa ligne de sol (bas des pieds) : en jeu, le personnage est posé au sol, donc un nain paraît plus petit. Nain et naine ont le haut du corps de l'homme et de la femme : casques et armes communs. Tenue « entière » : le corps armuré complet dessiné par ChatGPT (avec son masque de peau), sur lequel le moteur colle la tête du personnage (<nom>-tete.png : jamais par-dessus une pièce d'armure sous le cou), puis la barbe et les tresses (<nom>-devant.png, liste « devant »).",
  "corps": {
   "homme": {
    "label": "Homme",
    "mannequin": "corps/mannequin-homme.png",
-   "sol": 500
+   "sol": 500,
+   "cou": 117
   },
   "femme": {
    "label": "Femme",
    "mannequin": "corps/mannequin-femme.png",
-   "sol": 500
+   "sol": 500,
+   "cou": 127
   },
   "nain": {
    "label": "Nain",
    "mannequin": "corps/mannequin-nain.png",
    "sol": 427,
    "casques": "homme",
-   "armes": "homme"
+   "armes": "homme",
+   "cou": 117
   },
   "naine": {
    "label": "Naine",
    "mannequin": "corps/mannequin-naine.png",
    "sol": 414,
    "casques": "femme",
-   "armes": "femme"
+   "armes": "femme",
+   "cou": 126
   }
  },
  "races": {
@@ -191,7 +195,11 @@
     "guerrier",
     "barbare"
    ],
-   "couches": {}
+   "entier": true,
+   "couches": {
+    "homme": "tenues/cuir-homme.png",
+    "femme": "tenues/cuir-femme.png"
+   }
   }
  },
  "armes": {

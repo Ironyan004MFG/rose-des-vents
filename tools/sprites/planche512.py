@@ -161,6 +161,34 @@ def couche_devant(A, base, pm):
     out = np.zeros_like(A); out[m] = A[m]
     return out
 
+def couche_tete(A, base, pm, dv):
+    """tête à coller sur un corps armuré entier : tout ce qui est au-dessus du cou, la barbe et les tresses (couche devant),
+    et les cheveux longs qui pendent hors du corps, reliés à la tête"""
+    op = A[:, :, 3] > 0; bm = base[:, :, 3] > 128
+    Y, X = np.mgrid[0:T, 0:T]
+    larg = [(np.ptp(np.nonzero(bm[y])[0]) if bm[y].any() else 999, y) for y in range(80, 170)]
+    yn = min(larg)[1]
+    # ligne des épaules du mannequin : première ligne sous le cou où il s'élargit nettement
+    wn = min(larg)[0]; ys = next((y for y in range(yn, yn + 60) if np.ptp(np.nonzero(bm[y])[0]) > wn + 40), yn + 20)
+    tete = op & (Y < yn + 2)
+    # cou du personnage jusqu'aux épaules (même corps que l'armure : il tombe pile), et le menton/la mâchoire qui descend plus bas
+    col = op & (Y >= yn + 2) & (Y < ys + 3) & (abs(X - 256) <= wn // 2 + 4)
+    dif = ndimage.uniform_filter(np.abs(A[:, :, :3].astype(float) - base[:, :, :3].astype(float)).sum(2), 5)
+    mach = op & (Y >= yn + 2) & (Y < ys + 12) & (abs(X - 256) < wn // 2 + 40) & (dif > 70)
+    lab0, n0 = ndimage.label(tete | col | mach, structure=np.ones((3, 3)))
+    tete = tete | ((col | mach) & np.isin(lab0, list(set(np.unique(lab0[tete])) - {0})))
+    tete = ndimage.binary_fill_holes(tete) & op
+    # cheveux qui descendent sous le cou (devant ou derrière les épaules) : non-peau, reliés à la tête, en masses
+    # (le moteur ne les dessine que là où l'armure laisse voir la peau ou le fond : jamais par-dessus une pièce d'armure)
+    pagne = (A[:, :, :3].max(2).astype(int) - A[:, :, :3].min(2) < 18) & (A[:, :, :3].sum(2) > 300) & (Y > 200)
+    dehors = op & (Y >= yn + 2) & (Y < 330) & ~pm & ~pagne & ~ndimage.binary_dilation(pm & (Y >= yn + 2), iterations=4)   # pas le contour des mains et des bras
+    lab, n = ndimage.label(tete | dehors, structure=np.ones((3, 3)))
+    dehors &= np.isin(lab, list(set(np.unique(lab[tete])) - {0}))
+    o = ndimage.binary_opening(dehors, iterations=2); dehors &= ndimage.binary_dilation(o, iterations=2)
+    m = (tete | dehors) & ~(dv[:, :, 3] > 0)          # la barbe/les tresses restent dans la couche devant, dessinée en dernier
+    out = np.zeros_like(A); out[m] = A[m]
+    return out
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('planche'); ap.add_argument('corps', choices=['homme', 'femme', 'nain', 'naine']); ap.add_argument('noms')
     ap.add_argument('--out', default=os.path.join(ICI, '..', '..', 'img', 'sprites'))
@@ -175,6 +203,8 @@ def main():
         dv = couche_devant(A, base, pm); fdv = os.path.join(a.out, 'personnages', nm + '-devant.png')
         if (dv[:, :, 3] > 0).sum() >= 80: Image.fromarray(dv).save(fdv, optimize=True)
         elif os.path.exists(fdv): os.remove(fdv)
+        tt = couche_tete(A, base, pm, dv if (dv[:, :, 3] > 0).sum() >= 80 else np.zeros_like(dv))
+        Image.fromarray(tt).save(os.path.join(a.out, 'personnages', nm + '-tete.png'), optimize=True)
         bm = base[:, :, 3] > 128; xor = int(((A[:, :, 3] > 128)[150:500] ^ bm[150:500]).sum())
         print(nm, 'recalage', rec, 'écart corps', xor)
         bg = Image.new('RGBA', (T, T), (240, 240, 240, 255)); bg.alpha_composite(Image.fromarray(A))
