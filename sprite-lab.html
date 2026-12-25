@@ -9,75 +9,95 @@ section{background:var(--pan);border:1px solid var(--bd);border-radius:8px;paddi
 label{display:block;margin:0 0 8px;color:var(--mu);font-size:13px}select,input[type=text]{width:100%;margin-top:3px;background:#17131c;color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:6px}
 button{background:#3a3046;color:var(--tx);border:1px solid var(--or);border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit}button:hover{background:#4c3e5c}
 .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.chk{display:flex;gap:6px;align-items:center;color:var(--tx);margin:4px 0}
-.stage{display:flex;justify-content:center;align-items:center;min-height:540px;border-radius:8px;position:relative}
-.damier{background:repeating-conic-gradient(#d8d8d8 0 25%,#f4f4f4 0 50%) 0 0/16px 16px}.blanc{background:#f8f8f8}
-#big{image-rendering:pixelated;display:block}#grid{position:absolute;pointer-events:none}
+.seg{display:flex;gap:4px;margin:3px 0 8px}.seg button{flex:1;border-color:var(--bd)}.seg button.on{border-color:var(--or);background:#4c3e5c}
+.stage{display:flex;justify-content:center;align-items:center;min-height:540px;border-radius:8px;position:relative;overflow:auto}
+.damier{background:repeating-conic-gradient(#d8d8d8 0 25%,#f4f4f4 0 50%) 0 0/16px 16px}.blanc{background:#f0f0f0}.sombre{background:#3b3442}
+.pile{position:relative}#big{display:block}#contour{position:absolute;left:0;top:0;pointer-events:none}
 #rep li{margin:3px 0}.ok{color:var(--ok)}.ko{color:var(--ko)}ul{padding-left:18px;margin:4px 0}
 #all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 14px 20px}
-.cell{background:#f8f8f8;border-radius:6px;padding:4px;text-align:center;color:#222;font-size:11px;cursor:pointer;border:2px solid transparent}.cell:hover{border-color:var(--or)}.cell canvas{width:128px;height:128px;image-rendering:pixelated}
+.cell{background:#f0f0f0;border-radius:6px;padding:4px;text-align:center;color:#222;font-size:11px;cursor:pointer;border:2px solid transparent}.cell:hover{border-color:var(--or)}.cell canvas{width:140px;height:140px}
 code{background:#17131c;padding:1px 4px;border-radius:3px}.mu{color:var(--mu);font-size:12px}
 </style></head><body>
-<header><h1>🧪 Sprite Lab</h1><p>Assemblage des adversaires de l'arène : base, tête, tenue, arme, peau. Grille 64 × 64, aucune IA à l'exécution.</p></header>
+<header><h1>🧪 Sprite Lab</h1><p>Assemblage des adversaires de l'arène : personnage entier, tenue, arme, peau. Canevas 512 × 512, aucune IA à l'exécution.</p></header>
 <main>
 <section><h2>Composer</h2>
+<label>Corps<div class="seg" id="corps"></div></label>
 <label>Race<select id="race"></select></label>
+<label>Personnage<select id="perso"></select></label>
 <label>Peau<select id="peau"></select></label>
-<label>Tête<select id="tete"></select></label>
 <label>Tenue<select id="tenue"></select></label>
 <label>Arme<select id="arme"></select></label>
-<label>Pose<select id="pose"><option value="">Celle de l'arme</option><option value="repos">Repos (bras le long du corps)</option><option value="garde">Garde (bras armé plié)</option></select></label>
 <label>Tirer un adversaire d'un nom<input type="text" id="nom" placeholder="Ex. Grosk le Broyeur"></label>
 <div class="row"><button id="tirer">🎲 Tirer du nom</button><button id="hasard">Nom au hasard</button></div>
 <h2 style="margin-top:14px">Couches</h2>
 <div id="calques"></div>
 <h2 style="margin-top:14px">Affichage</h2>
-<label class="chk"><input type="checkbox" id="grille"> Grille des pixels</label>
-<label class="chk"><input type="checkbox" id="fond" checked> Fond damier (transparence)</label>
-<label>Zoom<select id="zoom"><option>4</option><option>6</option><option selected>8</option><option>10</option></select></label>
+<label class="chk"><input type="checkbox" id="ausol" checked> Pieds au sol (taille réelle : le nain paraît plus petit)</label>
+<label class="chk"><input type="checkbox" id="vcontour"> Contour du mannequin (alignement)</label>
+<label>Fond<select id="fond"><option value="damier">Damier (transparence)</option><option value="blanc">Clair</option><option value="sombre">Sombre (arène)</option></select></label>
+<label>Taille<select id="zoom"><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.5">150 %</option></select></label>
 </section>
-<section><div class="stage damier" id="stage"><canvas id="big"></canvas><canvas id="grid"></canvas></div><p class="mu" id="desc" style="text-align:center"></p></section>
+<section><div class="stage damier" id="stage"><div class="pile"><canvas id="big"></canvas><canvas id="contour"></canvas></div></div><p class="mu" id="desc" style="text-align:center"></p></section>
 <section><h2>Contrôles automatiques</h2><ul id="rep"></ul>
 <h2 style="margin-top:14px">Essayer une couche</h2>
-<p class="mu">Charge un PNG 64 × 64 déjà normalisé pour le voir dans toutes les combinaisons (rien n'est enregistré).</p>
+<p class="mu">Charge un PNG 512 × 512 déjà recalé (sortie de <code>tools/sprites/planche512.py</code>) pour le voir dans toutes les combinaisons. Rien n'est enregistré.</p>
 <label>Emplacement<select id="slot"></select></label><input type="file" id="file" accept="image/png">
 <h2 style="margin-top:14px">Format des pièces</h2>
-<ul class="mu"><li>PNG RGBA <code>64×64</code>, aligné sur le mannequin de sa morphologie.</li><li>Alpha 255 = pixel ; alpha 1 = efface le mannequin dessous ; alpha 0 = rien.</li><li>Ordre : base → tête → tenue → arme (la main de l'arme passe devant la tenue).</li><li>Deux poses : <strong>repos</strong> (bras le long du corps) et <strong>garde</strong> (bras armé plié, poing à hauteur de poitrine). Une arme déclare sa pose ; tenues et armes sont dessinées sur le mannequin de cette pose.</li><li>Peau recolorée selon la race (base, tête, main) ; tenue jamais recolorée.</li><li>Une arme se tient dans la main du mannequin, <strong>sans bouger le bras</strong>.</li></ul>
+<ul class="mu"><li>PNG RGBA <code>512×512</code>, aligné sur le mannequin de son corps (homme ou femme).</li>
+<li><strong>Personnage</strong> : rendu ChatGPT entier (tête et corps), jamais redessiné, seulement recalé. Un masque <code>-peau.png</code> dit où recolorer la peau.</li>
+<li>Un personnage ne se pose que sur son propre corps : pas de raccord au cou.</li>
+<li>Ordre : personnage → tenue → <strong>devant</strong> (barbe, tresses qui tombent sur le torse, couche <code>-devant.png</code> extraite automatiquement) → arme.</li>
+<li><strong>Tenues</strong> : un set homme et un set femme. <strong>Armes et casques</strong> : communs, les poings et la tête sont au même endroit sur les deux corps.</li>
+<li>Une seule pose : la garde.</li>
+<li><strong>Nain et naine</strong> : haut du corps identique à l'homme et à la femme, jambes courtes. Posés au sol, ils paraissent plus petits ; ils partagent casques et armes.</li></ul>
 </section></main>
-<h2 style="padding:0 14px">Toutes les combinaisons</h2><div id="all"></div>
+<h2 style="padding:0 14px">Tous les personnages</h2><div id="all"></div>
 <script src="img/sprites/moteur.js"></script>
 <script>
 (async function(){const R=RDVSprites,$=id=>document.getElementById(id);
-const M=await R.load("img/sprites/manifest.json");
+const M=await R.load("img/sprites/manifest.json",true);let corps=Object.keys(M.corps)[0];
+const nom=u=>u.split("/").pop().replace(".png","");
 const fill=(sel,obj)=>{sel.innerHTML=Object.keys(obj).map(k=>'<option value="'+k+'">'+(obj[k].label||k)+'</option>').join("");};
 fill($("race"),M.races);fill($("tenue"),M.tenues);fill($("arme"),M.armes);
-const show={base:true,tete:true,tenue:true,arme:true};
-$("calques").innerHTML=Object.keys(show).map(k=>'<label class="chk"><input type="checkbox" data-c="'+k+'" checked> '+{base:"Mannequin",tete:"Tête de race",tenue:"Tenue",arme:"Arme"}[k]+'</label>').join("");
-function peaux(){const R0=M.races[$("race").value],P=R0.peaux||[null];$("peau").innerHTML=P.map((p,i)=>'<option value="'+i+'">'+(p?"Variante "+(i+1):"Peau d'origine")+'</option>').join("");const T=R0.tetes||[null];$("tete").innerHTML=T.map((t,i)=>'<option value="'+i+'">'+(t?t.split("/").pop().replace(".png",""):"Tête du mannequin")+'</option>').join("");}
-peaux();
-const opts=()=>({race:$("race").value,peau:+$("peau").value,tete:+$("tete").value,tenue:$("tenue").value,arme:$("arme").value,pose:$("pose").value||undefined,couches:show});
-function render(){const z=+$("zoom").value,o=opts(),img=R.compose(o);R.draw($("big"),img,z);
-  const g=$("grid");g.width=g.height=64*z;const c=g.getContext("2d");c.clearRect(0,0,g.width,g.height);if($("grille").checked){c.strokeStyle="rgba(0,0,0,.12)";for(let i=0;i<=64;i++){c.beginPath();c.moveTo(i*z+.5,0);c.lineTo(i*z+.5,64*z);c.stroke();c.beginPath();c.moveTo(0,i*z+.5);c.lineTo(64*z,i*z+.5);c.stroke();}}
-  $("stage").className="stage "+($("fond").checked?"damier":"blanc");
-  const pose=R.poseOf(o);$("desc").textContent=M.races[o.race].label+" · "+M.tenues[o.tenue].label+" · "+M.armes[o.arme].label+" · pose "+pose;
-  const mo=M.races[o.race].morpho,I=R.images,kt=R.layerKey("tenues",o.tenue,mo,pose),ka=R.layerKey("armes",o.arme,mo,pose),rep=[].concat(R.check(I[M.morphos[mo].poses[pose]],"Mannequin "+mo+" ("+pose+")"),((M.races[o.race].tetes||[])[o.tete||0])?R.check(I[M.races[o.race].tetes[o.tete||0]],"Tête "+M.races[o.race].tetes[o.tete||0].split("/").pop()):[],
-    kt?R.check(I[kt],"Tenue "+o.tenue):(o.tenue==="aucune"?[]:["Tenue "+o.tenue+" : pas encore de couche pour "+mo+" en pose "+pose]),
-    ka?R.check(I[ka],"Arme "+o.arme):(o.arme==="aucune"?[]:["Arme "+o.arme+" : pas encore de couche pour "+mo+" en pose "+pose]));
+function segCorps(){$("corps").innerHTML=Object.keys(M.corps).map(k=>'<button data-k="'+k+'" class="'+(k===corps?"on":"")+'">'+M.corps[k].label+'</button>').join("");}
+$("corps").onclick=e=>{const k=e.target.dataset.k;if(!k)return;corps=k;segCorps();listes();render();};segCorps();
+const show={perso:true,tenue:true,devant:true,arme:true};
+$("calques").innerHTML=Object.keys(show).map(k=>'<label class="chk"><input type="checkbox" data-c="'+k+'" checked> '+{perso:"Personnage",tenue:"Tenue",devant:"Barbe et tresses devant la tenue",arme:"Arme"}[k]+'</label>').join("");
+function listes(){const R0=M.races[$("race").value],P=R0.peaux||[null];$("peau").innerHTML=P.map((p,i)=>'<option value="'+i+'">'+(p?"Variante "+i:"Peau d'origine")+'</option>').join("");
+  const L=R.persos($("race").value,corps);$("perso").innerHTML=L.length?L.map((u,i)=>'<option value="'+i+'">'+nom(u)+'</option>').join(""):'<option value="0">(aucun pour ce corps)</option>';}
+listes();
+const opts=()=>({corps,race:$("race").value,perso:+$("perso").value,peau:+$("peau").value,tenue:$("tenue").value,arme:$("arme").value,couches:show,auSol:$("ausol").checked});
+function render(){const z=+$("zoom").value,o=opts();R.draw($("big"),R.compose(o),z);
+  const c=$("contour");c.width=c.height=Math.round(512*z);const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
+  if($("vcontour").checked){const B=R.images[M.corps[corps].mannequin],d=B.data,w=512,e=new ImageData(w,w);
+    for(let y=1;y<w-1;y++)for(let x=1;x<w-1;x++){const k=(y*w+x)*4+3;if(d[k]>127&&(d[k-4]<=127||d[k+4]<=127||d[k-w*4]<=127||d[k+w*4]<=127)){const j=k-3;e.data[j]=0;e.data[j+1]=200;e.data[j+2]=255;e.data[j+3]=255;}}
+    const t=document.createElement("canvas");t.width=t.height=w;t.getContext("2d").putImageData(e,0,0);const dy=o.auSol?R.decalage(corps)*z:0;g.drawImage(t,0,dy,c.width,c.height);}
+  $("stage").className="stage "+$("fond").value;
+  const pk=R.persoKey(o);$("desc").textContent=M.corps[corps].label+" · "+M.races[o.race].label+(pk?" · "+nom(pk):"")+" · "+M.tenues[o.tenue].label+" · "+M.armes[o.arme].label;
+  const I=R.images,kt=R.layerKey("tenues",o.tenue,corps),ka=R.layerKey("armes",o.arme,corps);
+  const rep=[].concat(pk?R.check(I[pk],"Personnage "+nom(pk),corps):["Aucun personnage "+M.corps[corps].label.toLowerCase()+" pour la race "+M.races[o.race].label],
+    pk&&!R.masks[pk]?["Personnage "+nom(pk)+" : pas de masque de peau (la peau ne sera pas recolorée)"]:[],
+    kt?R.check(I[kt],"Tenue "+o.tenue,corps):(o.tenue==="aucune"?[]:["Tenue "+o.tenue+" : pas encore de couche 512 pour le corps "+corps]),
+    ka?R.check(I[ka],"Arme "+o.arme,corps):(o.arme==="aucune"?[]:["Arme "+o.arme+" : pas encore de couche 512"]));
   $("rep").innerHTML=rep.map(t=>'<li class="'+(/OK/.test(t)?"ok":"ko")+'">'+t+'</li>').join("");}
-function all(){const box=$("all");box.innerHTML="";Object.keys(M.races).forEach(r=>{const mo=M.races[r].morpho;Object.keys(M.armes).forEach(a=>{const pz=M.armes[a].pose||"repos";Object.keys(M.tenues).filter(t=>t==="aucune"||R.layerKey("tenues",t,mo,pz)).forEach(t=>{
-  const d=document.createElement("div");d.className="cell";const c=document.createElement("canvas");R.draw(c,R.compose({race:r,peau:0,tenue:t,arme:a}),2);d.appendChild(c);d.appendChild(document.createElement("div")).textContent=M.races[r].label+" · "+M.tenues[t].label+" · "+M.armes[a].label;
-  d.onclick=()=>{$("race").value=r;peaux();$("tenue").value=t;$("arme").value=a;$("pose").value="";render();window.scrollTo({top:0,behavior:"smooth"});};box.appendChild(d);});});});}
+function all(){const box=$("all");box.innerHTML="";Object.keys(M.corps).forEach(co=>Object.keys(M.races).forEach(r=>R.persos(r,co).forEach((u,i)=>{
+  const d=document.createElement("div");d.className="cell";const c=document.createElement("canvas");R.draw(c,R.compose({corps:co,race:r,perso:i,peau:0,tenue:"aucune",arme:"aucune",auSol:true}),0.5);d.appendChild(c);
+  d.appendChild(document.createElement("div")).textContent=M.corps[co].label+" · "+M.races[r].label+" · "+nom(u);
+  d.onclick=()=>{corps=co;segCorps();$("race").value=r;listes();$("perso").value=i;render();window.scrollTo({top:0,behavior:"smooth"});};box.appendChild(d);})));}
 const NOMS=["Grosk le Broyeur","Vela la Belle","Brutus Mains-de-Fer","Tork Sans-Peur","Kragg Dent-Cassée","Ulf le Boucher du Port","Dagna Trois-Cicatrices","Mâchefer le Muet","Bastien l'Increvable","Iska la Vipère"];
-function tirer(){const o=R.fromName($("nom").value||"?");$("race").value=o.race;peaux();$("peau").value=o.peau;$("tete").value=o.tete||0;$("tenue").value=o.tenue;$("arme").value=o.arme;render();}
+function tirer(){const o=R.fromName($("nom").value||"?");corps=o.corps;segCorps();$("race").value=o.race;listes();$("perso").value=o.perso;$("peau").value=o.peau;$("tenue").value=o.tenue;$("arme").value=o.arme;render();}
 $("tirer").onclick=tirer;$("hasard").onclick=()=>{$("nom").value=NOMS[Math.floor(Math.random()*NOMS.length)];tirer();};
-$("race").onchange=()=>{peaux();render();};["peau","tete","tenue","arme","pose","zoom","grille","fond"].forEach(k=>$(k).onchange=render);
+$("race").onchange=()=>{listes();render();};["perso","peau","tenue","arme","zoom","vcontour","fond","ausol"].forEach(k=>$(k).onchange=render);
 $("calques").onchange=e=>{const k=e.target.dataset.c;if(k){show[k]=e.target.checked;render();}};
 // emplacements pour essayer une couche
-const slots=[];Object.keys(M.morphos).forEach(mo=>Object.keys(M.morphos[mo].poses).forEach(pz=>slots.push(["base:"+mo+":"+pz,"Mannequin "+mo+" ("+pz+")"])));Object.keys(M.races).forEach(r=>slots.push(["tete:"+r,"Tête "+r]));
-Object.keys(M.morphos).forEach(mo=>Object.keys(M.morphos[mo].poses).forEach(pz=>{Object.keys(M.tenues).filter(t=>t!=="aucune").forEach(t=>slots.push(["tenue:"+t+":"+mo+"/"+pz,"Tenue "+t+" ("+mo+", "+pz+")"]));Object.keys(M.armes).filter(a=>a!=="aucune"&&(M.armes[a].pose||"repos")===pz).forEach(a=>slots.push(["arme:"+a+":"+mo+"/"+pz,"Arme "+a+" ("+mo+", "+pz+")"]));}));
+const slots=[];Object.keys(M.corps).forEach(co=>{Object.keys(M.races).forEach(r=>slots.push(["perso:"+r+":"+co,"Personnage "+M.races[r].label+" ("+co+")"]));Object.keys(M.tenues).filter(t=>t!=="aucune").forEach(t=>slots.push(["tenue:"+t+":"+co,"Tenue "+t+" ("+co+")"]));});
+Object.keys(M.armes).filter(a=>a!=="aucune").forEach(a=>slots.push(["arme:"+a+":commun","Arme "+a+" (commune)"]));
 $("slot").innerHTML=slots.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').join("");
 $("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const img=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=url;});
   const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const g=c.getContext("2d");g.drawImage(img,0,0);const data=g.getImageData(0,0,img.width,img.height);
-  const [k,a,b]=$("slot").value.split(":"),key="essai/"+$("slot").value;R.setLayer(key,data);
-  if(k==="base")M.morphos[a].poses[b]=key;if(k==="tete"){M.races[a].tetes=(M.races[a].tetes||[]).filter(Boolean).concat([key]);peaux();}if(k==="tenue")M.tenues[a].couches[b]=key;if(k==="arme")M.armes[a].couches[b]=key;render();all();};
+  const [k,a,b]=$("slot").value.split(":"),key="essai/"+$("slot").value+"/"+f.name;
+  if(k==="perso"){R.setLayer(key,data,null);const P=M.races[a].personnages=M.races[a].personnages||{};P[b]=(P[b]||[]).concat([key]);corps=b;segCorps();$("race").value=a;listes();$("perso").value=P[b].length-1;}
+  else{R.setLayer(key,data);M[k==="tenue"?"tenues":"armes"][a].couches[b]=key;if(k==="tenue")corps=b,segCorps();$(k).value=a;}
+  render();all();};
 render();all();})().catch(e=>{document.body.insertAdjacentHTML("beforeend",'<p style="color:#e07060;padding:14px">Erreur : '+e.message+'</p>');});
 </script></body></html>

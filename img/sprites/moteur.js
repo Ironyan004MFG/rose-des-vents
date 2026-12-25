@@ -1,38 +1,64 @@
-// Rose des Vents : moteur d'assemblage des sprites d'adversaires (vue de face, 64 x 64).
-// Couches RGBA alignées sur le mannequin de leur morphologie. Alpha 255 = pixel, alpha 1 = efface le mannequin, alpha 0 = rien.
-// Ordre : base, tête, tenue, arme. La peau (base, tête, main de l'arme) est recolorée selon la race ; la tenue jamais.
+// Rose des Vents : moteur d'assemblage des sprites d'adversaires (vue de face, canevas 512 x 512).
+// Un personnage = un rendu ChatGPT entier (tête + corps), recalé sur le mannequin de son corps (homme / femme).
+// Ordre : personnage, tenue, devant (barbe, tresses qui tombent sur le torse : par-dessus l'armure), arme. Rien n'est redessiné : les couches sont seulement empilées (alpha doux).
+// La peau est recolorée selon la variante choisie, uniquement là où le masque <personnage>-peau.png est blanc.
 (function(G){"use strict";
-const S=64;let M=null,ROOT="";const IMG={};
+const S=512;let M=null,ROOT="";const IMG={},MASK={},DEV={};
 function hash(t){let h=2166136261;t=String(t||"");for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
 function loadImg(url){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const g=c.getContext("2d");g.drawImage(i,0,0);ok(g.getImageData(0,0,i.width,i.height));};i.onerror=()=>ko(new Error("Image introuvable : "+url));i.src=url;});}
-async function load(manifestUrl){ROOT=manifestUrl.replace(/[^/]*$/,"");M=await (await fetch(manifestUrl,{cache:"no-cache"})).json();
-  const urls=new Set();Object.values(M.morphos).forEach(m=>Object.values(m.poses||{}).forEach(u=>urls.add(u)));Object.values(M.races).forEach(r=>{(r.tetes||[]).forEach(u=>u&&urls.add(u));if(r.tete)urls.add(r.tete);});
-  ["tenues","armes"].forEach(k=>Object.values(M[k]).forEach(t=>Object.values(t.couches||{}).forEach(u=>urls.add(u))));
-  await Promise.all([...urls].map(async u=>{IMG[u]=await loadImg(ROOT+u);}));return M;}
-function setLayer(url,imageData){IMG[url]=imageData;}
-function isSkin(r,g,b){if(!(r>g&&g>b&&r>90))return false;const G=g/r,B=b/r;return G>=0.5&&G<=0.82&&B>=0.33&&B<=0.65;} // teinte de peau ; le bois (bleu très bas) et le gris en sont exclus
-function poseOf(o){return o.pose||((M.armes[o.arme]||{}).pose)||"repos";}
-function layerKey(kind,key,morpho,pose){const t=M[kind][key];return t&&t.couches&&t.couches[morpho+"/"+pose]||null;}
-function layerOf(kind,key,morpho,pose){const k=layerKey(kind,key,morpho,pose);return k?IMG[k]:null;}
-function over(out,L,recolor){if(!L)return;const d=L.data,o=out.data;for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a===1){o[i+3]=0;continue;}if(a<128)continue;let r=d[i],g=d[i+1],b=d[i+2];if(recolor){const c=recolor(r,g,b);if(c){r=c[0];g=c[1];b=c[2];}}o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=255;}}
-function makeRecolor(ramp,layers){if(!ramp)return null;let lo=1e9,hi=-1;layers.forEach(L=>{if(!L)return;const d=L.data;for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const r=d[i],g=d[i+1],b=d[i+2];if(isSkin(r,g,b)){const s=r+g+b;if(s<lo)lo=s;if(s>hi)hi=s;}}});
-  if(hi<0)return null;return (r,g,b)=>{if(!isSkin(r,g,b))return null;const t=(r+g+b-lo)/Math.max(1,hi-lo);return ramp[Math.min(ramp.length-1,Math.floor(t*(ramp.length-0.001)))];};}
-// o = {race, peau (index), tenue, arme, couches:{base,tete,tenue,arme} (false pour masquer)}
-function compose(o){const R=M.races[o.race],mo=R.morpho,pose=poseOf(o),base=IMG[(M.morphos[mo].poses||{})[pose]||(M.morphos[mo].poses||{}).repos],tetes=R.tetes||(R.tete?[R.tete]:[]),tk=tetes.length?tetes[Math.min(tetes.length-1,o.tete||0)]:null,tete=tk?IMG[tk]:null,ten=layerOf("tenues",o.tenue,mo,pose),arm=layerOf("armes",o.arme,mo,pose),show=o.couches||{};
-  const ramp=(R.peaux||[null])[Math.min((R.peaux||[null]).length-1,o.peau||0)]||null,rc=makeRecolor(ramp,[base,tete,arm]);
-  const out=new ImageData(S,S);if(show.base!==false)over(out,base,rc);if(show.tete!==false)over(out,tete,rc);if(show.tenue!==false)over(out,ten,null);if(show.arme!==false)over(out,arm,rc);return out;}
+const maskUrl=u=>u.replace(/\.png$/,"-peau.png"),devUrl=u=>u.replace(/\.png$/,"-devant.png");
+function persos(race,corps){const R=M.races[race];return (R&&R.personnages&&R.personnages[corps])||[];}
+function allUrls(){const u=new Set();Object.values(M.corps).forEach(c=>u.add(c.mannequin));
+  Object.values(M.races).forEach(r=>Object.values(r.personnages||{}).forEach(l=>l.forEach(p=>u.add(p))));
+  ["tenues","armes"].forEach(k=>Object.values(M[k]).forEach(t=>Object.values(t.couches||{}).forEach(x=>u.add(x))));return [...u];}
+async function ensure(urls){await Promise.all(urls.filter(u=>u&&!IMG[u]).map(async u=>{IMG[u]=await loadImg(ROOT+u);
+  if(/^personnages\//.test(u)){try{MASK[u]=await loadImg(ROOT+maskUrl(u));}catch(e){MASK[u]=null;}
+    if(((M.devant||[]).indexOf(u))>=0){try{DEV[u]=await loadImg(ROOT+devUrl(u));}catch(e){DEV[u]=null;}}}}));}
+// tout : charge toutes les images (Sprite Lab). Sinon rien n'est chargé avant compose (voir prepare).
+async function load(manifestUrl,tout){ROOT=manifestUrl.replace(/[^/]*$/,"");M=await (await fetch(manifestUrl,{cache:"no-cache"})).json();if(tout)await ensure(allUrls());return M;}
+function setLayer(url,imageData,mask){IMG[url]=imageData;if(mask!==undefined)MASK[url]=mask;}
+// une arme ou un casque se partage : le nain prend ceux de l'homme, la naine ceux de la femme (même haut du corps)
+function layerKey(kind,key,corps){const t=M[kind][key];if(!t||!t.couches)return null;const c=M.corps[corps]||{},alt=kind==="armes"?c.armes:null;return t.couches[corps]||(alt&&t.couches[alt])||t.couches.commun||null;}
+function persoKey(o){const l=persos(o.race,o.corps);return l.length?l[Math.min(l.length-1,o.perso||0)]:null;}
+function urlsOf(o){return [persoKey(o),layerKey("tenues",o.tenue,o.corps),layerKey("armes",o.arme,o.corps),M.corps[o.corps].mannequin];}
+async function prepare(o){await ensure(urlsOf(o));}
+// alpha doux : les bords anticrénelés du rendu restent lisses
+function over(out,L,recolor,mask){if(!L)return;const d=L.data,o=out.data,m=mask&&mask.data;for(let i=0;i<d.length;i+=4){const a=d[i+3];if(!a)continue;let r=d[i],g=d[i+1],b=d[i+2];
+  if(recolor&&m&&m[i]>127){const c=recolor(r,g,b);r=c[0];g=c[1];b=c[2];}
+  if(a===255){o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=255;continue;}
+  const A=a/255,oa=o[i+3]/255,na=A+oa*(1-A);if(na<=0)continue;
+  o[i]=(r*A+o[i]*oa*(1-A))/na;o[i+1]=(g*A+o[i+1]*oa*(1-A))/na;o[i+2]=(b*A+o[i+2]*oa*(1-A))/na;o[i+3]=na*255;}}
+// recoloration continue : la luminosité de chaque pixel de peau est reportée sur la rampe de la variante (ombres et reflets conservés)
+function makeRecolor(ramp,L,mask){if(!ramp||!L||!mask)return null;const d=L.data,m=mask.data,h=new Uint32Array(766);let n=0;
+  for(let i=0;i<d.length;i+=4){if(m[i]>127&&d[i+3]>127){h[d[i]+d[i+1]+d[i+2]]++;n++;}}if(!n)return null;
+  let acc=0,lo=0,hi=765;for(let s=0;s<766;s++){acc+=h[s];if(acc>=n*0.02){lo=s;break;}}acc=0;for(let s=765;s>=0;s--){acc+=h[s];if(acc>=n*0.02){hi=s;break;}}
+  const k=ramp.length-1;return (r,g,b)=>{let t=(r+g+b-lo)/Math.max(1,hi-lo);t=Math.max(0,Math.min(1,t))*k;const j=Math.min(k-1,Math.floor(t)),f=t-j,A=ramp[j],B=ramp[j+1];
+    return [A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f,A[2]+(B[2]-A[2])*f];};}
+// o = {corps, race, perso (index), peau (index), tenue, arme, couches:{perso,tenue,arme} (false pour masquer), auSol (pieds sur la ligne de sol commune)}
+function compose(o){const R=M.races[o.race],pk=persoKey(o),P=pk?IMG[pk]:null,show=o.couches||{};
+  const peaux=R.peaux||[null],ramp=peaux[Math.min(peaux.length-1,o.peau||0)]||null,rc=makeRecolor(ramp,P,pk?MASK[pk]:null);
+  const ten=IMG[layerKey("tenues",o.tenue,o.corps)],arm=IMG[layerKey("armes",o.arme,o.corps)];
+  const out=new ImageData(S,S);if(show.perso!==false)over(out,P,rc,pk?MASK[pk]:null);if(show.tenue!==false&&ten){over(out,ten,null);if(show.devant!==false&&pk&&DEV[pk])over(out,DEV[pk],null);}if(show.arme!==false)over(out,arm,null);
+  return o.auSol?poser(out,o.corps):out;}
+// pose le personnage sur la ligne de sol commune (500) : un nain, dont les pieds sont plus hauts, paraît plus petit
+const SOL=500;function decalage(corps){const c=M.corps[corps]||{};return c.sol?SOL-c.sol:0;}
+function poser(img,corps){const dy=decalage(corps);if(!dy)return img;const out=new ImageData(S,S),a=img.data,b=out.data,row=S*4;
+  for(let y=0;y<S;y++){const ty=y+dy;if(ty<0||ty>=S)continue;b.set(a.subarray(y*row,(y+1)*row),ty*row);}return out;}
 // un adversaire tiré de son nom : toujours le même pour le même nom
-function fromName(name,contraintes){const h=hash(name),pk=(a,s)=>a[(h>>>s)%a.length],c=contraintes||{};
-  const races=c.race?[c.race]:Object.keys(M.races),race=pk(races,0),mo=M.races[race].morpho;
-  const arm=Object.keys(M.armes).filter(k=>k==="aucune"||layerKey("armes",k,mo,M.armes[k].pose||"repos")),arme=c.arme||pk(arm,17),pose=(M.armes[arme]||{}).pose||"repos";
-  const ten=Object.keys(M.tenues).filter(k=>k==="aucune"||layerKey("tenues",k,mo,pose));
-  const nt=(M.races[race].tetes||(M.races[race].tete?[1]:[])).length||1;
-  return {race,peau:(h>>>7)%((M.races[race].peaux||[null]).length),tete:(h>>>23)%nt,tenue:c.tenue||pk(ten,11),arme};}
-// contrôles automatiques d'une couche
-function check(L,nom){const m=[];if(!L)return m;if(L.width!==S||L.height!==S)m.push(nom+" : taille "+L.width+"×"+L.height+" au lieu de 64×64");
-  const cols=new Set();let semi=0,px=0;const d=L.data;for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a===255){px++;cols.add((d[i]<<16)|(d[i+1]<<8)|d[i+2]);}else if(a!==0&&a!==1)semi++;}
-  if(semi)m.push(nom+" : "+semi+" pixels semi-transparents (flou)");if(cols.size>32)m.push(nom+" : "+cols.size+" couleurs (trop, signe de flou)");if(!px)m.push(nom+" : couche vide");
-  return m.length?m:[nom+" : OK ("+px+" pixels, "+cols.size+" couleurs)"];}
-function draw(canvas,imgData,zoom){zoom=zoom||1;canvas.width=S*zoom;canvas.height=S*zoom;const g=canvas.getContext("2d");g.imageSmoothingEnabled=false;const t=document.createElement("canvas");t.width=S;t.height=S;t.getContext("2d").putImageData(imgData,0,0);g.drawImage(t,0,0,S*zoom,S*zoom);}
-G.RDVSprites={load,compose,fromName,check,draw,setLayer,hash,poseOf,layerKey,get manifest(){return M;},get images(){return IMG;},S};
+function fromName(name,c){const h=hash(name),pk=(a,s)=>a[(h>>>s)%a.length];c=c||{};
+  const corpsL=c.corps?[c.corps]:Object.keys(M.corps);let corps=pk(corpsL,3);
+  let races=c.race?[c.race]:Object.keys(M.races).filter(r=>persos(r,corps).length);if(!races.length){corps=corpsL.find(k=>Object.keys(M.races).some(r=>persos(r,k).length))||corps;races=Object.keys(M.races).filter(r=>persos(r,corps).length);}
+  const race=pk(races,0),np=persos(race,corps).length||1;
+  const ten=Object.keys(M.tenues).filter(k=>k==="aucune"||layerKey("tenues",k,corps)),arm=Object.keys(M.armes).filter(k=>k==="aucune"||layerKey("armes",k,corps));
+  return {corps,race,perso:(h>>>23)%np,peau:(h>>>7)%((M.races[race].peaux||[null]).length),tenue:c.tenue||pk(ten,11),arme:c.arme||pk(arm,17)};}
+// contrôles automatiques d'une couche (alignement mesuré sur le mannequin du corps, sous le cou)
+function check(L,nom,corps){const m=[];if(!L)return m;if(L.width!==S||L.height!==S){m.push(nom+" : taille "+L.width+"×"+L.height+" au lieu de 512×512");return m;}
+  const d=L.data;let px=0;for(let i=3;i<d.length;i+=4)if(d[i]>127)px++;if(!px){m.push(nom+" : couche vide");return m;}
+  const B=corps&&IMG[(M.corps[corps]||{}).mannequin];
+  if(B&&/^Personnage/.test(nom)){const b=B.data;let x=0,n=0;for(let y=150;y<500;y++)for(let i=0;i<S;i++){const k=(y*S+i)*4+3,p=d[k]>127,q=b[k]>127;if(q)n++;if(p!==q)x++;}
+    const pc=Math.round(100*x/Math.max(1,n));m.push(nom+(pc<=12?" : OK, aligné sur le mannequin "+corps+" (écart "+pc+" %)":" : écart de "+pc+" % avec le mannequin "+corps+" (armures et armes risquent de mal tomber)"));}
+  else m.push(nom+" : OK ("+px+" pixels)");return m;}
+function draw(canvas,imgData,scale){scale=scale||1;const w=Math.round(S*scale);canvas.width=w;canvas.height=w;const g=canvas.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+  const t=document.createElement("canvas");t.width=S;t.height=S;t.getContext("2d").putImageData(imgData,0,0);g.drawImage(t,0,0,w,w);}
+G.RDVSprites={load,decalage,prepare,compose,fromName,check,draw,setLayer,hash,layerKey,persos,persoKey,get manifest(){return M;},get images(){return IMG;},get masks(){return MASK;},get devants(){return DEV;},S};
 })(window);
