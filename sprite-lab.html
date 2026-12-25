@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprite Lab · Rose des Vents</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#1e1a24;--pan:#2a2432;--bd:#4a3f58;--tx:#efe6d6;--mu:#b9ad98;--or:#e8c060;--ok:#7ac070;--ko:#e07060}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,sans-serif}
+header{padding:12px 18px;border-bottom:1px solid var(--bd);display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}h1{margin:0;font-size:19px;color:var(--or)}header p{margin:0;color:var(--mu)}
+main{display:grid;grid-template-columns:260px 1fr 300px;gap:14px;padding:14px}@media(max-width:1000px){main{grid-template-columns:1fr}}
+section{background:var(--pan);border:1px solid var(--bd);border-radius:8px;padding:12px}h2{font-size:14px;margin:0 0 8px;color:var(--or)}
+label{display:block;margin:0 0 8px;color:var(--mu);font-size:13px}select,input[type=text]{width:100%;margin-top:3px;background:#17131c;color:var(--tx);border:1px solid var(--bd);border-radius:5px;padding:6px}
+button{background:#3a3046;color:var(--tx);border:1px solid var(--or);border-radius:5px;padding:6px 10px;cursor:pointer;font:inherit}button:hover{background:#4c3e5c}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.chk{display:flex;gap:6px;align-items:center;color:var(--tx);margin:4px 0}
+.stage{display:flex;justify-content:center;align-items:center;min-height:540px;border-radius:8px;position:relative}
+.damier{background:repeating-conic-gradient(#d8d8d8 0 25%,#f4f4f4 0 50%) 0 0/16px 16px}.blanc{background:#f8f8f8}
+#big{image-rendering:pixelated;display:block}#grid{position:absolute;pointer-events:none}
+#rep li{margin:3px 0}.ok{color:var(--ok)}.ko{color:var(--ko)}ul{padding-left:18px;margin:4px 0}
+#all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:0 14px 20px}
+.cell{background:#f8f8f8;border-radius:6px;padding:4px;text-align:center;color:#222;font-size:11px;cursor:pointer;border:2px solid transparent}.cell:hover{border-color:var(--or)}.cell canvas{width:128px;height:128px;image-rendering:pixelated}
+code{background:#17131c;padding:1px 4px;border-radius:3px}.mu{color:var(--mu);font-size:12px}
+</style></head><body>
+<header><h1>🧪 Sprite Lab</h1><p>Assemblage des adversaires de l'arène : base, tête, tenue, arme, peau. Grille 64 × 64, aucune IA à l'exécution.</p></header>
+<main>
+<section><h2>Composer</h2>
+<label>Race<select id="race"></select></label>
+<label>Peau<select id="peau"></select></label>
+<label>Tenue<select id="tenue"></select></label>
+<label>Arme<select id="arme"></select></label>
+<label>Tirer un adversaire d'un nom<input type="text" id="nom" placeholder="Ex. Grosk le Broyeur"></label>
+<div class="row"><button id="tirer">🎲 Tirer du nom</button><button id="hasard">Nom au hasard</button></div>
+<h2 style="margin-top:14px">Couches</h2>
+<div id="calques"></div>
+<h2 style="margin-top:14px">Affichage</h2>
+<label class="chk"><input type="checkbox" id="grille"> Grille des pixels</label>
+<label class="chk"><input type="checkbox" id="fond" checked> Fond damier (transparence)</label>
+<label>Zoom<select id="zoom"><option>4</option><option>6</option><option selected>8</option><option>10</option></select></label>
+</section>
+<section><div class="stage damier" id="stage"><canvas id="big"></canvas><canvas id="grid"></canvas></div><p class="mu" id="desc" style="text-align:center"></p></section>
+<section><h2>Contrôles automatiques</h2><ul id="rep"></ul>
+<h2 style="margin-top:14px">Essayer une couche</h2>
+<p class="mu">Charge un PNG 64 × 64 déjà normalisé pour le voir dans toutes les combinaisons (rien n'est enregistré).</p>
+<label>Emplacement<select id="slot"></select></label><input type="file" id="file" accept="image/png">
+<h2 style="margin-top:14px">Format des pièces</h2>
+<ul class="mu"><li>PNG RGBA <code>64×64</code>, aligné sur le mannequin de sa morphologie.</li><li>Alpha 255 = pixel ; alpha 1 = efface le mannequin dessous ; alpha 0 = rien.</li><li>Ordre : base → tête → tenue → arme (la main de l'arme passe devant la tenue).</li><li>Peau recolorée selon la race (base, tête, main) ; tenue jamais recolorée.</li><li>Une arme se tient dans la main du mannequin, <strong>sans bouger le bras</strong>.</li></ul>
+</section></main>
+<h2 style="padding:0 14px">Toutes les combinaisons</h2><div id="all"></div>
+<script src="img/sprites/moteur.js"></script>
+<script>
+(async function(){const R=RDVSprites,$=id=>document.getElementById(id);
+const M=await R.load("img/sprites/manifest.json");
+const fill=(sel,obj)=>{sel.innerHTML=Object.keys(obj).map(k=>'<option value="'+k+'">'+(obj[k].label||k)+'</option>').join("");};
+fill($("race"),M.races);fill($("tenue"),M.tenues);fill($("arme"),M.armes);
+const show={base:true,tete:true,tenue:true,arme:true};
+$("calques").innerHTML=Object.keys(show).map(k=>'<label class="chk"><input type="checkbox" data-c="'+k+'" checked> '+{base:"Mannequin",tete:"Tête de race",tenue:"Tenue",arme:"Arme"}[k]+'</label>').join("");
+function peaux(){const P=M.races[$("race").value].peaux||[null];$("peau").innerHTML=P.map((p,i)=>'<option value="'+i+'">'+(p?"Variante "+(i+1):"Peau d'origine")+'</option>').join("");}
+peaux();
+const opts=()=>({race:$("race").value,peau:+$("peau").value,tenue:$("tenue").value,arme:$("arme").value,couches:show});
+function render(){const z=+$("zoom").value,o=opts(),img=R.compose(o);R.draw($("big"),img,z);
+  const g=$("grid");g.width=g.height=64*z;const c=g.getContext("2d");c.clearRect(0,0,g.width,g.height);if($("grille").checked){c.strokeStyle="rgba(0,0,0,.12)";for(let i=0;i<=64;i++){c.beginPath();c.moveTo(i*z+.5,0);c.lineTo(i*z+.5,64*z);c.stroke();c.beginPath();c.moveTo(0,i*z+.5);c.lineTo(64*z,i*z+.5);c.stroke();}}
+  $("stage").className="stage "+($("fond").checked?"damier":"blanc");
+  $("desc").textContent=M.races[o.race].label+" · "+M.tenues[o.tenue].label+" · "+M.armes[o.arme].label;
+  const mo=M.races[o.race].morpho,I=R.images,rep=[].concat(R.check(I[M.morphos[mo].base],"Mannequin "+mo),M.races[o.race].tete?R.check(I[M.races[o.race].tete],"Tête "+o.race):[],
+    M.tenues[o.tenue].couches[mo]?R.check(I[M.tenues[o.tenue].couches[mo]],"Tenue "+o.tenue):(o.tenue==="aucune"?[]:["Tenue "+o.tenue+" : pas de couche pour la morphologie "+mo]),
+    M.armes[o.arme].couches[mo]?R.check(I[M.armes[o.arme].couches[mo]],"Arme "+o.arme):(o.arme==="aucune"?[]:["Arme "+o.arme+" : pas de couche pour la morphologie "+mo]));
+  $("rep").innerHTML=rep.map(t=>'<li class="'+(/OK/.test(t)?"ok":"ko")+'">'+t+'</li>').join("");}
+function all(){const box=$("all");box.innerHTML="";Object.keys(M.races).forEach(r=>{const mo=M.races[r].morpho;Object.keys(M.tenues).filter(t=>t==="aucune"||M.tenues[t].couches[mo]).forEach(t=>Object.keys(M.armes).filter(a=>a==="aucune"||M.armes[a].couches[mo]).forEach(a=>{
+  const d=document.createElement("div");d.className="cell";const c=document.createElement("canvas");R.draw(c,R.compose({race:r,peau:0,tenue:t,arme:a}),2);d.appendChild(c);d.appendChild(document.createElement("div")).textContent=M.races[r].label+" · "+M.tenues[t].label+" · "+M.armes[a].label;
+  d.onclick=()=>{$("race").value=r;peaux();$("tenue").value=t;$("arme").value=a;render();window.scrollTo({top:0,behavior:"smooth"});};box.appendChild(d);}));});}
+const NOMS=["Grosk le Broyeur","Vela la Belle","Brutus Mains-de-Fer","Tork Sans-Peur","Kragg Dent-Cassée","Ulf le Boucher du Port","Dagna Trois-Cicatrices","Mâchefer le Muet","Bastien l'Increvable","Iska la Vipère"];
+function tirer(){const o=R.fromName($("nom").value||"?");$("race").value=o.race;peaux();$("peau").value=o.peau;$("tenue").value=o.tenue;$("arme").value=o.arme;render();}
+$("tirer").onclick=tirer;$("hasard").onclick=()=>{$("nom").value=NOMS[Math.floor(Math.random()*NOMS.length)];tirer();};
+$("race").onchange=()=>{peaux();render();};["peau","tenue","arme","zoom","grille","fond"].forEach(k=>$(k).onchange=render);
+$("calques").onchange=e=>{const k=e.target.dataset.c;if(k){show[k]=e.target.checked;render();}};
+// emplacements pour essayer une couche
+const slots=[];Object.keys(M.morphos).forEach(mo=>slots.push(["base:"+mo,"Mannequin "+mo]));Object.keys(M.races).forEach(r=>slots.push(["tete:"+r,"Tête "+r]));
+Object.keys(M.morphos).forEach(mo=>{Object.keys(M.tenues).filter(t=>t!=="aucune").forEach(t=>slots.push(["tenue:"+t+":"+mo,"Tenue "+t+" ("+mo+")"]));Object.keys(M.armes).filter(a=>a!=="aucune").forEach(a=>slots.push(["arme:"+a+":"+mo,"Arme "+a+" ("+mo+")"]));});
+$("slot").innerHTML=slots.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').join("");
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const img=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=url;});
+  const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const g=c.getContext("2d");g.drawImage(img,0,0);const data=g.getImageData(0,0,img.width,img.height);
+  const [k,a,b]=$("slot").value.split(":"),key="essai/"+$("slot").value;R.setLayer(key,data);
+  if(k==="base")M.morphos[a].base=key;if(k==="tete")M.races[a].tete=key;if(k==="tenue")M.tenues[a].couches[b]=key;if(k==="arme")M.armes[a].couches[b]=key;render();all();};
+render();all();})().catch(e=>{document.body.insertAdjacentHTML("beforeend",'<p style="color:#e07060;padding:14px">Erreur : '+e.message+'</p>');});
+</script></body></html>
