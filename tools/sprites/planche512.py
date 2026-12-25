@@ -132,6 +132,35 @@ def masque_peau(A, base):
     reflet = (som >= 600) & (Y >= 150)                                       # reflets presque blancs sur le corps (jamais le visage : blancs des yeux, dents)
     return m | (zone & ((chaud & ~gris & ~dore & ~violet) | reflet))
 
+def couche_devant(A, base, pm):
+    """barbes, tresses et mèches qui tombent DEVANT le torse : couche dessinée par-dessus l'armure.
+    = ce qui, sous le menton et sur le corps, n'est pas de la peau et est relié à la tête ;
+    les traits fins (contours du cou, des épaules) sont exclus, seules les masses (barbe, tresse) restent"""
+    op = A[:, :, 3] > 128; bm = base[:, :, 3] > 128
+    Y, X = np.mgrid[0:T, 0:T]
+    larg = [(np.ptp(np.nonzero(bm[y])[0]) if bm[y].any() else 999, y) for y in range(80, 170)]
+    yn = min(larg)[1]                                                     # cou le plus étroit du mannequin
+    c = A[:, :, :3].astype(float)
+    non_peau = ~pm
+    cand = op & (Y >= yn - 4) & non_peau
+    tete = op & (Y < yn - 4) & non_peau
+    lab, n = ndimage.label(cand | tete, structure=np.ones((3, 3)))
+    m = np.isin(lab, list(set(np.unique(lab[tete])) - {0})) & cand
+    m &= ndimage.binary_dilation(est_peau(base[:, :, :3]) & bm, iterations=3)          # devant le corps nu du mannequin
+    bc = base[:, :, :3].astype(int); gr = bm & (bc.max(2) - bc.min(2) < 20) & (bc.sum(2) > 300) & (bc.sum(2) < 640) & (Y > 180)   # pagne gris du mannequin (pas les yeux)
+    rows = np.nonzero(gr.sum(1) >= 25)[0]; yl = rows.min() if len(rows) else 300            # première ligne vraiment couverte par le pagne
+    m &= (Y < yl - 3) & (abs(X - 256) < 80)                                # torse seulement (ni poignets, ni pagne)
+    # seules les masses comptent : ouverture (retire les traits de 1 à 4 px), puis bords rendus
+    m &= ~(op & ~ndimage.binary_erosion(op, iterations=7))                 # jamais le contour extérieur du personnage
+    o = ndimage.binary_opening(m, structure=np.ones((3, 3)), iterations=3)
+    m = m & ndimage.binary_dilation(o, structure=np.ones((3, 3)), iterations=3)
+    lab, n = ndimage.label(m)
+    if n:
+        sz = ndimage.sum(m, lab, range(1, n + 1)); cx = ndimage.center_of_mass(m, lab, range(1, n + 1))
+        m = np.isin(lab, [k + 1 for k, (z, cc) in enumerate(zip(sz, cx)) if z >= 80 and (z >= 300 or abs(cc[1] - 256) < 40)])   # petits bouts isolés sur les côtés : retirés
+    out = np.zeros_like(A); out[m] = A[m]
+    return out
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('planche'); ap.add_argument('corps', choices=['homme', 'femme', 'nain', 'naine']); ap.add_argument('noms')
     ap.add_argument('--out', default=os.path.join(ICI, '..', '..', 'img', 'sprites'))
@@ -143,15 +172,19 @@ def main():
         o, rec = recaler(vers_canevas(c), base); A = rgba(o); pm = masque_peau(A, base)
         Image.fromarray(A).save(os.path.join(a.out, 'personnages', nm + '.png'), optimize=True)
         Image.fromarray((pm * 255).astype(np.uint8)).convert('1').save(os.path.join(a.out, 'personnages', nm + '-peau.png'), optimize=True)
+        dv = couche_devant(A, base, pm); fdv = os.path.join(a.out, 'personnages', nm + '-devant.png')
+        if (dv[:, :, 3] > 0).sum() >= 80: Image.fromarray(dv).save(fdv, optimize=True)
+        elif os.path.exists(fdv): os.remove(fdv)
         bm = base[:, :, 3] > 128; xor = int(((A[:, :, 3] > 128)[150:500] ^ bm[150:500]).sum())
         print(nm, 'recalage', rec, 'écart corps', xor)
         bg = Image.new('RGBA', (T, T), (240, 240, 240, 255)); bg.alpha_composite(Image.fromarray(A))
         v = np.array(bg); e = bm & ~ndimage.binary_erosion(bm); v[e] = (0, 200, 255, 255)
         m = np.array(bg); m[pm] = (m[pm] * 0.4 + np.array([255, 0, 170, 255]) * 0.6).astype(np.uint8)
+        dm = dv[:, :, 3] > 0; m[dm] = (m[dm] * 0.3 + np.array([0, 220, 120, 255]) * 0.7).astype(np.uint8)
         vignettes.append((Image.fromarray(v).convert('RGB').crop((80, 0, 432, 512)), Image.fromarray(m).convert('RGB').crop((80, 0, 432, 512))))
     s = Image.new('RGB', (len(vignettes) * 362, 1034), 'white')
     for i, (v, m) in enumerate(vignettes): s.paste(v, (i * 362, 0)); s.paste(m, (i * 362, 522))
     s.save('controle-planche.png')
-    print('contrôle : controle-planche.png (haut : contour du mannequin en cyan ; bas : masque de peau en rose)')
+    print('contrôle : controle-planche.png (haut : contour du mannequin en cyan ; bas : peau en rose, couche devant en vert)')
 
 if __name__ == '__main__': main()

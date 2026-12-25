@@ -1,18 +1,19 @@
 // Rose des Vents : moteur d'assemblage des sprites d'adversaires (vue de face, canevas 512 x 512).
 // Un personnage = un rendu ChatGPT entier (tête + corps), recalé sur le mannequin de son corps (homme / femme).
-// Ordre : personnage, tenue, arme. Rien n'est redessiné : les couches sont seulement empilées (alpha doux).
+// Ordre : personnage, tenue, devant (barbe, tresses qui tombent sur le torse : par-dessus l'armure), arme. Rien n'est redessiné : les couches sont seulement empilées (alpha doux).
 // La peau est recolorée selon la variante choisie, uniquement là où le masque <personnage>-peau.png est blanc.
 (function(G){"use strict";
-const S=512;let M=null,ROOT="";const IMG={},MASK={};
+const S=512;let M=null,ROOT="";const IMG={},MASK={},DEV={};
 function hash(t){let h=2166136261;t=String(t||"");for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
 function loadImg(url){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const g=c.getContext("2d");g.drawImage(i,0,0);ok(g.getImageData(0,0,i.width,i.height));};i.onerror=()=>ko(new Error("Image introuvable : "+url));i.src=url;});}
-const maskUrl=u=>u.replace(/\.png$/,"-peau.png");
+const maskUrl=u=>u.replace(/\.png$/,"-peau.png"),devUrl=u=>u.replace(/\.png$/,"-devant.png");
 function persos(race,corps){const R=M.races[race];return (R&&R.personnages&&R.personnages[corps])||[];}
 function allUrls(){const u=new Set();Object.values(M.corps).forEach(c=>u.add(c.mannequin));
   Object.values(M.races).forEach(r=>Object.values(r.personnages||{}).forEach(l=>l.forEach(p=>u.add(p))));
   ["tenues","armes"].forEach(k=>Object.values(M[k]).forEach(t=>Object.values(t.couches||{}).forEach(x=>u.add(x))));return [...u];}
 async function ensure(urls){await Promise.all(urls.filter(u=>u&&!IMG[u]).map(async u=>{IMG[u]=await loadImg(ROOT+u);
-  if(/^personnages\//.test(u)){try{MASK[u]=await loadImg(ROOT+maskUrl(u));}catch(e){MASK[u]=null;}}}));}
+  if(/^personnages\//.test(u)){try{MASK[u]=await loadImg(ROOT+maskUrl(u));}catch(e){MASK[u]=null;}
+    if(((M.devant||[]).indexOf(u))>=0){try{DEV[u]=await loadImg(ROOT+devUrl(u));}catch(e){DEV[u]=null;}}}}));}
 // tout : charge toutes les images (Sprite Lab). Sinon rien n'est chargé avant compose (voir prepare).
 async function load(manifestUrl,tout){ROOT=manifestUrl.replace(/[^/]*$/,"");M=await (await fetch(manifestUrl,{cache:"no-cache"})).json();if(tout)await ensure(allUrls());return M;}
 function setLayer(url,imageData,mask){IMG[url]=imageData;if(mask!==undefined)MASK[url]=mask;}
@@ -37,7 +38,7 @@ function makeRecolor(ramp,L,mask){if(!ramp||!L||!mask)return null;const d=L.data
 function compose(o){const R=M.races[o.race],pk=persoKey(o),P=pk?IMG[pk]:null,show=o.couches||{};
   const peaux=R.peaux||[null],ramp=peaux[Math.min(peaux.length-1,o.peau||0)]||null,rc=makeRecolor(ramp,P,pk?MASK[pk]:null);
   const ten=IMG[layerKey("tenues",o.tenue,o.corps)],arm=IMG[layerKey("armes",o.arme,o.corps)];
-  const out=new ImageData(S,S);if(show.perso!==false)over(out,P,rc,pk?MASK[pk]:null);if(show.tenue!==false)over(out,ten,null);if(show.arme!==false)over(out,arm,null);
+  const out=new ImageData(S,S);if(show.perso!==false)over(out,P,rc,pk?MASK[pk]:null);if(show.tenue!==false&&ten){over(out,ten,null);if(show.devant!==false&&pk&&DEV[pk])over(out,DEV[pk],null);}if(show.arme!==false)over(out,arm,null);
   return o.auSol?poser(out,o.corps):out;}
 // pose le personnage sur la ligne de sol commune (500) : un nain, dont les pieds sont plus hauts, paraît plus petit
 const SOL=500;function decalage(corps){const c=M.corps[corps]||{};return c.sol?SOL-c.sol:0;}
@@ -59,5 +60,5 @@ function check(L,nom,corps){const m=[];if(!L)return m;if(L.width!==S||L.height!=
   else m.push(nom+" : OK ("+px+" pixels)");return m;}
 function draw(canvas,imgData,scale){scale=scale||1;const w=Math.round(S*scale);canvas.width=w;canvas.height=w;const g=canvas.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   const t=document.createElement("canvas");t.width=S;t.height=S;t.getContext("2d").putImageData(imgData,0,0);g.drawImage(t,0,0,w,w);}
-G.RDVSprites={load,decalage,prepare,compose,fromName,check,draw,setLayer,hash,layerKey,persos,persoKey,get manifest(){return M;},get images(){return IMG;},get masks(){return MASK;},S};
+G.RDVSprites={load,decalage,prepare,compose,fromName,check,draw,setLayer,hash,layerKey,persos,persoKey,get manifest(){return M;},get images(){return IMG;},get masks(){return MASK;},get devants(){return DEV;},S};
 })(window);

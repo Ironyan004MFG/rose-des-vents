@@ -1,7 +1,7 @@
 {
  "version": 3,
  "grille": 512,
- "note": "Canevas 512 x 512. Un personnage = un rendu ChatGPT entier (tête + corps) recalé sur le mannequin de son corps ; son masque de peau est <nom>-peau.png. Ordre : personnage, tenue, arme. Tenues : une couche par corps (homme / femme). Armes : une couche commune (poings au même endroit sur les deux corps), ou une par corps. Chaque corps a sa ligne de sol (bas des pieds) : en jeu, le personnage est posé au sol, donc un nain paraît plus petit. Nain et naine ont le haut du corps de l'homme et de la femme : casques et armes communs.",
+ "note": "Canevas 512 x 512. Un personnage = un rendu ChatGPT entier (tête + corps) recalé sur le mannequin de son corps ; son masque de peau est <nom>-peau.png. Ordre : personnage, tenue, arme. Tenues : une couche par corps (homme / femme). Armes : une couche commune (poings au même endroit sur les deux corps), ou une par corps. Chaque corps a sa ligne de sol (bas des pieds) : en jeu, le personnage est posé au sol, donc un nain paraît plus petit. Nain et naine ont le haut du corps de l'homme et de la femme : casques et armes communs. Barbes et tresses qui tombent sur le torse ont une couche <nom>-devant.png (liste « devant ») dessinée par-dessus la tenue.",
  "corps": {
   "homme": {
    "label": "Homme",
@@ -203,5 +203,17 @@
    "label": "Hache de guerre",
    "couches": {}
   }
- }
+ },
+ "devant": [
+  "personnages/humain-f-03.png",
+  "personnages/humain-f-04.png",
+  "personnages/humain-h-02.png",
+  "personnages/humain-h-03.png",
+  "personnages/humain-h-04.png",
+  "personnages/nain-h-01.png",
+  "personnages/nain-h-02.png",
+  "personnages/nain-h-03.png",
+  "personnages/nain-h-04.png",
+  "personnages/tieffelin-h-02.png"
+ ]
 }

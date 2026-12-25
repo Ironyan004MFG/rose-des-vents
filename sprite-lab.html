@@ -46,7 +46,7 @@ code{background:#17131c;padding:1px 4px;border-radius:3px}.mu{color:var(--mu);fo
 <ul class="mu"><li>PNG RGBA <code>512×512</code>, aligné sur le mannequin de son corps (homme ou femme).</li>
 <li><strong>Personnage</strong> : rendu ChatGPT entier (tête et corps), jamais redessiné, seulement recalé. Un masque <code>-peau.png</code> dit où recolorer la peau.</li>
 <li>Un personnage ne se pose que sur son propre corps : pas de raccord au cou.</li>
-<li>Ordre : personnage → tenue → arme.</li>
+<li>Ordre : personnage → tenue → <strong>devant</strong> (barbe, tresses qui tombent sur le torse, couche <code>-devant.png</code> extraite automatiquement) → arme.</li>
 <li><strong>Tenues</strong> : un set homme et un set femme. <strong>Armes et casques</strong> : communs, les poings et la tête sont au même endroit sur les deux corps.</li>
 <li>Une seule pose : la garde.</li>
 <li><strong>Nain et naine</strong> : haut du corps identique à l'homme et à la femme, jambes courtes. Posés au sol, ils paraissent plus petits ; ils partagent casques et armes.</li></ul>
@@ -61,8 +61,8 @@ const fill=(sel,obj)=>{sel.innerHTML=Object.keys(obj).map(k=>'<option value="'+k
 fill($("race"),M.races);fill($("tenue"),M.tenues);fill($("arme"),M.armes);
 function segCorps(){$("corps").innerHTML=Object.keys(M.corps).map(k=>'<button data-k="'+k+'" class="'+(k===corps?"on":"")+'">'+M.corps[k].label+'</button>').join("");}
 $("corps").onclick=e=>{const k=e.target.dataset.k;if(!k)return;corps=k;segCorps();listes();render();};segCorps();
-const show={perso:true,tenue:true,arme:true};
-$("calques").innerHTML=Object.keys(show).map(k=>'<label class="chk"><input type="checkbox" data-c="'+k+'" checked> '+{perso:"Personnage",tenue:"Tenue",arme:"Arme"}[k]+'</label>').join("");
+const show={perso:true,tenue:true,devant:true,arme:true};
+$("calques").innerHTML=Object.keys(show).map(k=>'<label class="chk"><input type="checkbox" data-c="'+k+'" checked> '+{perso:"Personnage",tenue:"Tenue",devant:"Barbe et tresses devant la tenue",arme:"Arme"}[k]+'</label>').join("");
 function listes(){const R0=M.races[$("race").value],P=R0.peaux||[null];$("peau").innerHTML=P.map((p,i)=>'<option value="'+i+'">'+(p?"Variante "+i:"Peau d'origine")+'</option>').join("");
   const L=R.persos($("race").value,corps);$("perso").innerHTML=L.length?L.map((u,i)=>'<option value="'+i+'">'+nom(u)+'</option>').join(""):'<option value="0">(aucun pour ce corps)</option>';}
 listes();
