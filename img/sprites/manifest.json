@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "grille": 64,
+  "note": "Couches RGBA 64 x 64 alignées sur le mannequin de leur morphologie. Alpha 255 = pixel, alpha 1 = efface le mannequin dessous, alpha 0 = transparent. Ordre : base, tête, tenue, arme.",
+  "morphos": {
+    "humain": { "label": "Humain (carrure moyenne)", "base": "bases/humain.png" }
+  },
+  "races": {
+    "humain": {
+      "label": "Humain", "morpho": "humain", "tete": null,
+      "peaux": [null,
+        [[120,72,44],[150,94,60],[176,118,80],[202,146,104],[226,176,136]],
+        [[70,40,28],[94,56,38],[120,74,50],[146,96,66],[172,122,88]],
+        [[180,130,100],[206,156,124],[228,184,152],[244,206,178],[252,226,204]]]
+    },
+    "demi-orc": {
+      "label": "Demi-orc", "morpho": "humain", "tete": "tetes/demi-orc.png",
+      "peaux": [
+        [[56,88,40],[84,124,60],[112,156,80],[146,184,104],[186,214,140]],
+        [[70,90,60],[96,118,80],[124,146,100],[156,176,128],[192,206,160]],
+        [[84,88,100],[116,120,134],[146,150,164],[176,180,192],[210,212,222]]]
+    }
+  },
+  "tenues": {
+    "aucune": { "label": "Aucune (pagne)", "couches": {} },
+    "cuir": { "label": "Armure de gladiateur en cuir", "classes": ["guerrier", "barbare"], "couches": { "humain": "tenues/cuir-humain.png" } }
+  },
+  "armes": {
+    "aucune": { "label": "Mains nues", "couches": {} },
+    "hache": { "label": "Hache de guerre", "couches": { "humain": "armes/hache-humain.png" } }
+  }
+}
