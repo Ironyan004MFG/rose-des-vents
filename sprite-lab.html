@@ -32,6 +32,7 @@ code{background:#17131c;padding:1px 4px;border-radius:3px}.mu{color:var(--mu);fo
 <h2 style="margin-top:14px">Couches</h2>
 <div id="calques"></div>
 <h2 style="margin-top:14px">Affichage</h2>
+<label class="chk"><input type="checkbox" id="ausol" checked> Pieds au sol (taille réelle : le nain paraît plus petit)</label>
 <label class="chk"><input type="checkbox" id="vcontour"> Contour du mannequin (alignement)</label>
 <label>Fond<select id="fond"><option value="damier">Damier (transparence)</option><option value="blanc">Clair</option><option value="sombre">Sombre (arène)</option></select></label>
 <label>Taille<select id="zoom"><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.5">150 %</option></select></label>
@@ -47,7 +48,8 @@ code{background:#17131c;padding:1px 4px;border-radius:3px}.mu{color:var(--mu);fo
 <li>Un personnage ne se pose que sur son propre corps : pas de raccord au cou.</li>
 <li>Ordre : personnage → tenue → arme.</li>
 <li><strong>Tenues</strong> : un set homme et un set femme. <strong>Armes et casques</strong> : communs, les poings et la tête sont au même endroit sur les deux corps.</li>
-<li>Une seule pose : la garde.</li></ul>
+<li>Une seule pose : la garde.</li>
+<li><strong>Nain et naine</strong> : haut du corps identique à l'homme et à la femme, jambes courtes. Posés au sol, ils paraissent plus petits ; ils partagent casques et armes.</li></ul>
 </section></main>
 <h2 style="padding:0 14px">Tous les personnages</h2><div id="all"></div>
 <script src="img/sprites/moteur.js"></script>
@@ -64,12 +66,12 @@ $("calques").innerHTML=Object.keys(show).map(k=>'<label class="chk"><input type=
 function listes(){const R0=M.races[$("race").value],P=R0.peaux||[null];$("peau").innerHTML=P.map((p,i)=>'<option value="'+i+'">'+(p?"Variante "+i:"Peau d'origine")+'</option>').join("");
   const L=R.persos($("race").value,corps);$("perso").innerHTML=L.length?L.map((u,i)=>'<option value="'+i+'">'+nom(u)+'</option>').join(""):'<option value="0">(aucun pour ce corps)</option>';}
 listes();
-const opts=()=>({corps,race:$("race").value,perso:+$("perso").value,peau:+$("peau").value,tenue:$("tenue").value,arme:$("arme").value,couches:show});
+const opts=()=>({corps,race:$("race").value,perso:+$("perso").value,peau:+$("peau").value,tenue:$("tenue").value,arme:$("arme").value,couches:show,auSol:$("ausol").checked});
 function render(){const z=+$("zoom").value,o=opts();R.draw($("big"),R.compose(o),z);
   const c=$("contour");c.width=c.height=Math.round(512*z);const g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
   if($("vcontour").checked){const B=R.images[M.corps[corps].mannequin],d=B.data,w=512,e=new ImageData(w,w);
     for(let y=1;y<w-1;y++)for(let x=1;x<w-1;x++){const k=(y*w+x)*4+3;if(d[k]>127&&(d[k-4]<=127||d[k+4]<=127||d[k-w*4]<=127||d[k+w*4]<=127)){const j=k-3;e.data[j]=0;e.data[j+1]=200;e.data[j+2]=255;e.data[j+3]=255;}}
-    const t=document.createElement("canvas");t.width=t.height=w;t.getContext("2d").putImageData(e,0,0);g.drawImage(t,0,0,c.width,c.height);}
+    const t=document.createElement("canvas");t.width=t.height=w;t.getContext("2d").putImageData(e,0,0);const dy=o.auSol?R.decalage(corps)*z:0;g.drawImage(t,0,dy,c.width,c.height);}
   $("stage").className="stage "+$("fond").value;
   const pk=R.persoKey(o);$("desc").textContent=M.corps[corps].label+" · "+M.races[o.race].label+(pk?" · "+nom(pk):"")+" · "+M.tenues[o.tenue].label+" · "+M.armes[o.arme].label;
   const I=R.images,kt=R.layerKey("tenues",o.tenue,corps),ka=R.layerKey("armes",o.arme,corps);
@@ -79,13 +81,13 @@ function render(){const z=+$("zoom").value,o=opts();R.draw($("big"),R.compose(o)
     ka?R.check(I[ka],"Arme "+o.arme,corps):(o.arme==="aucune"?[]:["Arme "+o.arme+" : pas encore de couche 512"]));
   $("rep").innerHTML=rep.map(t=>'<li class="'+(/OK/.test(t)?"ok":"ko")+'">'+t+'</li>').join("");}
 function all(){const box=$("all");box.innerHTML="";Object.keys(M.corps).forEach(co=>Object.keys(M.races).forEach(r=>R.persos(r,co).forEach((u,i)=>{
-  const d=document.createElement("div");d.className="cell";const c=document.createElement("canvas");R.draw(c,R.compose({corps:co,race:r,perso:i,peau:0,tenue:"aucune",arme:"aucune"}),0.5);d.appendChild(c);
+  const d=document.createElement("div");d.className="cell";const c=document.createElement("canvas");R.draw(c,R.compose({corps:co,race:r,perso:i,peau:0,tenue:"aucune",arme:"aucune",auSol:true}),0.5);d.appendChild(c);
   d.appendChild(document.createElement("div")).textContent=M.corps[co].label+" · "+M.races[r].label+" · "+nom(u);
   d.onclick=()=>{corps=co;segCorps();$("race").value=r;listes();$("perso").value=i;render();window.scrollTo({top:0,behavior:"smooth"});};box.appendChild(d);})));}
 const NOMS=["Grosk le Broyeur","Vela la Belle","Brutus Mains-de-Fer","Tork Sans-Peur","Kragg Dent-Cassée","Ulf le Boucher du Port","Dagna Trois-Cicatrices","Mâchefer le Muet","Bastien l'Increvable","Iska la Vipère"];
 function tirer(){const o=R.fromName($("nom").value||"?");corps=o.corps;segCorps();$("race").value=o.race;listes();$("perso").value=o.perso;$("peau").value=o.peau;$("tenue").value=o.tenue;$("arme").value=o.arme;render();}
 $("tirer").onclick=tirer;$("hasard").onclick=()=>{$("nom").value=NOMS[Math.floor(Math.random()*NOMS.length)];tirer();};
-$("race").onchange=()=>{listes();render();};["perso","peau","tenue","arme","zoom","vcontour","fond"].forEach(k=>$(k).onchange=render);
+$("race").onchange=()=>{listes();render();};["perso","peau","tenue","arme","zoom","vcontour","fond","ausol"].forEach(k=>$(k).onchange=render);
 $("calques").onchange=e=>{const k=e.target.dataset.c;if(k){show[k]=e.target.checked;render();}};
 // emplacements pour essayer une couche
 const slots=[];Object.keys(M.corps).forEach(co=>{Object.keys(M.races).forEach(r=>slots.push(["perso:"+r+":"+co,"Personnage "+M.races[r].label+" ("+co+")"]));Object.keys(M.tenues).filter(t=>t!=="aucune").forEach(t=>slots.push(["tenue:"+t+":"+co,"Tenue "+t+" ("+co+")"]));});

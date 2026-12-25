@@ -1,15 +1,31 @@
 {
  "version": 3,
  "grille": 512,
- "note": "Canevas 512 x 512. Un personnage = un rendu ChatGPT entier (tête + corps) recalé sur le mannequin de son corps ; son masque de peau est <nom>-peau.png. Ordre : personnage, tenue, arme. Tenues : une couche par corps (homme / femme). Armes : une couche commune (poings au même endroit sur les deux corps), ou une par corps.",
+ "note": "Canevas 512 x 512. Un personnage = un rendu ChatGPT entier (tête + corps) recalé sur le mannequin de son corps ; son masque de peau est <nom>-peau.png. Ordre : personnage, tenue, arme. Tenues : une couche par corps (homme / femme). Armes : une couche commune (poings au même endroit sur les deux corps), ou une par corps. Chaque corps a sa ligne de sol (bas des pieds) : en jeu, le personnage est posé au sol, donc un nain paraît plus petit. Nain et naine ont le haut du corps de l'homme et de la femme : casques et armes communs.",
  "corps": {
   "homme": {
    "label": "Homme",
-   "mannequin": "corps/mannequin-homme.png"
+   "mannequin": "corps/mannequin-homme.png",
+   "sol": 500
   },
   "femme": {
    "label": "Femme",
-   "mannequin": "corps/mannequin-femme.png"
+   "mannequin": "corps/mannequin-femme.png",
+   "sol": 500
+  },
+  "nain": {
+   "label": "Nain",
+   "mannequin": "corps/mannequin-nain.png",
+   "sol": 427,
+   "casques": "homme",
+   "armes": "homme"
+  },
+  "naine": {
+   "label": "Naine",
+   "mannequin": "corps/mannequin-naine.png",
+   "sol": 414,
+   "casques": "femme",
+   "armes": "femme"
   }
  },
  "races": {
@@ -125,6 +141,41 @@
     "femme": [
      "personnages/tieffelin-f-01.png",
      "personnages/tieffelin-f-02.png"
+    ]
+   }
+  },
+  "nain": {
+   "label": "Nain",
+   "peaux": [
+    null,
+    [
+     [120,72,44],
+     [150,94,60],
+     [176,118,80],
+     [202,146,104],
+     [226,176,136]
+    ],
+    [
+     [70,40,28],
+     [94,56,38],
+     [120,74,50],
+     [146,96,66],
+     [172,122,88]
+    ],
+    [
+     [180,130,100],
+     [206,156,124],
+     [228,184,152],
+     [244,206,178],
+     [252,226,204]
+    ]
+   ],
+   "personnages": {
+    "nain": [
+     "personnages/nain-h-01.png",
+     "personnages/nain-h-02.png",
+     "personnages/nain-h-03.png",
+     "personnages/nain-h-04.png"
     ]
    }
   }

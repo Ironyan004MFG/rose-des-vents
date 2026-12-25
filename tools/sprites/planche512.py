@@ -86,7 +86,7 @@ def masque_peau(A, base):
     p = est_peau(A[:, :, :3]) & op
     gm = est_peau(base[:, :, :3]) & (base[:, :, 3] > 128)
     Y, X = np.mgrid[0:T, 0:T]
-    zone = (Y >= 150) | ((Y >= 80) & (Y < 112) & (abs(X - 256) < 26))   # corps + milieu du visage (jamais le haut du crâne, où il y a cheveux et cornes)
+    zone = (Y >= 150) | ((Y >= 82) & (Y < 96) & (abs(X - 256) < 14))   # corps + nez (jamais moustache, barbe ni crâne) (jamais le haut du crâne, où il y a cheveux et cornes)
     graine = ndimage.binary_erosion(gm, iterations=5) & p & zone
     ref = np.unique((c[graine] // 3).astype(int), axis=0) * 3 + 1
     r, g, b = c[:, :, 0], c[:, :, 1], c[:, :, 2]
@@ -96,6 +96,20 @@ def masque_peau(A, base):
     m = np.zeros_like(op); m[cand] = d < 18
     # au-dessus des oreilles, rien hors du crâne du mannequin (cornes, chignons)
     m &= ~((Y < 62) & ~ndimage.binary_dilation(base[:, :, 3] > 128, iterations=2))
+    # tête : seule la peau reliée au nez compte (front, joues, cou), plus les oreilles sur les côtés ;
+    # les mèches brunes, moustaches et barbes de la couleur d'une ombre de peau restent exclues
+    tete = m & (Y < 150)
+    lab_t, n_t = ndimage.label(ndimage.binary_opening(tete, structure=np.ones((3, 3))))
+    nez = (Y >= 82) & (Y < 100) & (abs(X - 256) < 16)
+    cou = (Y >= 140) & (Y < 150) & (abs(X - 256) < 60)                    # haut du torse : relié au corps
+    garde = np.isin(lab_t, list(set(np.unique(lab_t[nez | cou])) - {0}))
+    if n_t:
+        sz = ndimage.sum(np.ones_like(lab_t), lab_t, range(1, n_t + 1))
+        for k, z in enumerate(sz, 1):
+            ys, xs = np.nonzero(lab_t == k)
+            if z >= 40 and 50 <= ys.mean() <= 130 and abs(xs.mean() - 256) > 42: garde |= lab_t == k      # oreilles
+    garde = ndimage.binary_dilation(garde, structure=np.ones((3, 3))) & tete
+    m = (m & (Y >= 150)) | garde
     # filaments et mèches couleur peau (cheveux, reflets des cornes) : retirés par ouverture, bords de la peau rendus ensuite
     o = ndimage.binary_opening(m, structure=np.ones((3, 3)), iterations=2)
     m = m & ndimage.binary_dilation(o, structure=np.ones((3, 3)), iterations=2)
@@ -103,8 +117,13 @@ def masque_peau(A, base):
     if n:
         sz = ndimage.sum(m, lab, range(1, n + 1)); m = np.isin(lab, [k + 1 for k, z in enumerate(sz) if z >= 60])
     # zone de peau : trous bouchés (reflets, rougeurs, jointures) et bord anticrénelé vers le trait noir
-    zone = ndimage.binary_fill_holes(ndimage.binary_closing(m, structure=np.ones((3, 3)), iterations=3))
-    zone = ndimage.binary_dilation(zone, structure=np.ones((3, 3)), iterations=2) & op
+    # seuls les PETITS trous comptent (reflets, rougeurs) : une moustache, des sourcils ou une mèche sont de grands trous et restent exclus
+    fh = ndimage.binary_fill_holes(ndimage.binary_closing(m, structure=np.ones((3, 3)), iterations=2))
+    trous = fh & ~m; lt, nt = ndimage.label(trous)
+    petits = np.zeros_like(m)
+    if nt:
+        st = ndimage.sum(trous, lt, range(1, nt + 1)); petits = np.isin(lt, [k + 1 for k, z in enumerate(st) if z <= 60])
+    zone = ndimage.binary_dilation(m | petits, structure=np.ones((3, 3)), iterations=1) & op
     mx = c.max(2); mn = c.min(2); som = c.sum(2)
     chaud = (r >= g) & (g >= b * 0.85) & (mx - mn >= 18) & (som >= 110)          # famille peau : reflets pêche, rougeurs, ombres, bord vers le trait
     gris = (mx - mn < 18)                                                    # blancs des yeux, dents, trait noir
@@ -114,7 +133,7 @@ def masque_peau(A, base):
     return m | (zone & ((chaud & ~gris & ~dore & ~violet) | reflet))
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('planche'); ap.add_argument('corps', choices=['homme', 'femme']); ap.add_argument('noms')
+    ap = argparse.ArgumentParser(); ap.add_argument('planche'); ap.add_argument('corps', choices=['homme', 'femme', 'nain', 'naine']); ap.add_argument('noms')
     ap.add_argument('--out', default=os.path.join(ICI, '..', '..', 'img', 'sprites'))
     a = ap.parse_args(); noms = a.noms.split(',')
     base = np.array(Image.open(os.path.join(a.out, 'corps', 'mannequin-' + a.corps + '.png')).convert('RGBA'))
