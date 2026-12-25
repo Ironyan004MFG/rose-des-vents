@@ -90,11 +90,26 @@ def render(q,K=8):
     return img
 
 from scipy import ndimage as _nd
-def normaliser(src):
+def normaliser(src,base=None):
+    """recale sur les croix, puis affine le recalage sur le mannequin lui-même (ChatGPT déplace parfois un peu les croix)"""
     im=np.array(Image.open(src).convert('RGB')).astype(int);c=crosses(im)
     if len(c)<4: raise SystemExit("Il faut les 4 croix magenta dans le rendu.")
     v=c[:4];xs=sorted(p[0] for p in v);ys=sorted(p[1] for p in v)
-    a=sample(im,(xs[0]+xs[1])/2,(ys[0]+ys[1])/2,(xs[2]+xs[3])/2,(ys[2]+ys[3])/2);return clean(quant(a))
+    x0,y0,x1,y1=(xs[0]+xs[1])/2,(ys[0]+ys[1])/2,(xs[2]+xs[3])/2,(ys[2]+ys[3])/2
+    if base is not None:
+        Bc=base[:,:,:3].astype(int).copy();Bc[base[:,:,3]==0]=255;Bk=Bc.sum(2)<150
+        def score(g):
+            a=sample(im,*g);k=a.sum(2)<200;return (k^Bk).sum()   # contours noirs qui ne coïncident pas
+        best=(score((x0,y0,x1,y1)),(x0,y0,x1,y1));step=(x1-x0)/58*0.5
+        for _ in range(3):
+            improved=False
+            for i in range(4):
+                for dlt in (-step,step):
+                    g=list(best[1]);g[i]+=dlt;sc=score(tuple(g))
+                    if sc<best[0]:best=(sc,tuple(g));improved=True
+            if not improved:step/=2
+        x0,y0,x1,y1=best[1]
+    a=sample(im,x0,y0,x1,y1);return clean(quant(a))
 def extraire(A,base,typ,cou=17):
     B=base[:,:,:3].astype(int);Bbg=base[:,:,3]==0;S=64;Y,X=np.mgrid[0:S,0:S]
     nw=A.min(2)<245;diff=(np.abs(A-B).sum(2)>60)&nw
@@ -105,9 +120,12 @@ def extraire(A,base,typ,cou=17):
     if typ=="tete":
         zone=(Y<cou)&(diff.any(0)[None,:]|True)
         # la tête est remplacée en entier dans la zone au-dessus du cou, hors de ce qui touche l'arme (colonnes éloignées du visage)
-        cols=np.where((~Bbg[:cou]).any(0))[0];x0,x1=cols.min()-6,cols.max()+6
+        cols=np.where((~Bbg[:cou]).any(0))[0];x0,x1=cols.min()-3,cols.max()+3
         zone=(Y<cou)&(X>=x0)&(X<=x1)
-        m=zone&nw;L[m,:3]=A[m];L[m,3]=255;L[zone&~nw&~Bbg,3]=1
+        m=zone&nw;lab3,n3=_nd.label(m,structure=np.ones((3,3)));
+        if n3>1:
+            big=1+int(np.argmax(_nd.sum(m,lab3,range(1,n3+1))));m=lab3==big   # on garde la tête, pas les morceaux d'autre chose
+        L[m,:3]=A[m];L[m,3]=255;L[zone&~nw&~Bbg,3]=1
     elif typ=="tenue":
         d=_nd.binary_fill_holes(_nd.binary_closing(diff,iterations=1))|diff;d&=(Y>=cou-2)&nw
         blk=A.sum(2)<150;d|=_nd.binary_dilation(d)&blk&(Y>=cou-2)
@@ -119,14 +137,17 @@ def extraire(A,base,typ,cou=17):
             if s_<6 and not (_nd.binary_dilation(comp)&d&~skin).sum()>2:d[comp]=False
         L[d,:3]=A[d];L[d,3]=255
     else:
-        d=diff&(Y>=cou-14);d=_nd.binary_fill_holes(d)&nw
-        L[d,:3]=A[d];L[d,3]=255;L[~nw&~Bbg&(Y>=cou),3]=1
+        # l'arme est tenue dans la main gauche de l'image : on ne garde que la zone à gauche du torse
+        # (ailleurs, les petites différences sont des retouches involontaires du rendu)
+        zone=X<=24
+        d=diff&zone;d=_nd.binary_fill_holes(d)&nw&zone
+        L[d,:3]=A[d];L[d,3]=255;L[~nw&~Bbg&zone,3]=1
     return L
 if __name__=="__main__":
     ap=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("action",choices=["normaliser","extraire"]);ap.add_argument("rendu");ap.add_argument("sortie")
     ap.add_argument("--type",choices=["tete","tenue","arme"]);ap.add_argument("--base",default="img/sprites/bases/humain.png");ap.add_argument("--cou",type=int,default=17)
-    a=ap.parse_args();q=normaliser(a.rendu)
+    a=ap.parse_args();q=normaliser(a.rendu,np.array(Image.open(a.base).convert('RGBA')))
     if a.action=="normaliser":
         Image.fromarray(q.astype(np.uint8)).save(a.sortie)
     else:

@@ -10,8 +10,7 @@ async function load(manifestUrl){ROOT=manifestUrl.replace(/[^/]*$/,"");M=await (
   ["tenues","armes"].forEach(k=>Object.values(M[k]).forEach(t=>Object.values(t.couches||{}).forEach(u=>urls.add(u))));
   await Promise.all([...urls].map(async u=>{IMG[u]=await loadImg(ROOT+u);}));return M;}
 function setLayer(url,imageData){IMG[url]=imageData;}
-// peau : orangé (r > g > b), assez clair pour ne pas confondre avec le bois ou le cuir
-function isSkin(r,g,b){return (r>g&&g>b&&r-b>45&&r+g+b>330)||(r>=g&&g>=b&&r-b>18&&r+g+b>600&&r<256);}
+function isSkin(r,g,b){if(!(r>g&&g>b&&r>90))return false;const G=g/r,B=b/r;return G>=0.5&&G<=0.82&&B>=0.33&&B<=0.65;} // teinte de peau ; le bois (bleu très bas) et le gris en sont exclus
 function layerOf(kind,key,morpho){const t=M[kind][key];return t&&t.couches&&t.couches[morpho]?IMG[t.couches[morpho]]:null;}
 function over(out,L,recolor){if(!L)return;const d=L.data,o=out.data;for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a===1){o[i+3]=0;continue;}if(a<128)continue;let r=d[i],g=d[i+1],b=d[i+2];if(recolor){const c=recolor(r,g,b);if(c){r=c[0];g=c[1];b=c[2];}}o[i]=r;o[i+1]=g;o[i+2]=b;o[i+3]=255;}}
 function makeRecolor(ramp,layers){if(!ramp)return null;let lo=1e9,hi=-1;layers.forEach(L=>{if(!L)return;const d=L.data;for(let i=0;i<d.length;i+=4){if(d[i+3]<128)continue;const r=d[i],g=d[i+1],b=d[i+2];if(isSkin(r,g,b)){const s=r+g+b;if(s<lo)lo=s;if(s>hi)hi=s;}}});
