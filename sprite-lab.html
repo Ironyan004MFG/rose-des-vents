@@ -22,6 +22,7 @@ code{background:#17131c;padding:1px 4px;border-radius:3px}.mu{color:var(--mu);fo
 <section><h2>Composer</h2>
 <label>Race<select id="race"></select></label>
 <label>Peau<select id="peau"></select></label>
+<label>Tête<select id="tete"></select></label>
 <label>Tenue<select id="tenue"></select></label>
 <label>Arme<select id="arme"></select></label>
 <label>Pose<select id="pose"><option value="">Celle de l'arme</option><option value="repos">Repos (bras le long du corps)</option><option value="garde">Garde (bras armé plié)</option></select></label>
@@ -51,14 +52,14 @@ const fill=(sel,obj)=>{sel.innerHTML=Object.keys(obj).map(k=>'<option value="'+k
 fill($("race"),M.races);fill($("tenue"),M.tenues);fill($("arme"),M.armes);
 const show={base:true,tete:true,tenue:true,arme:true};
 $("calques").innerHTML=Object.keys(show).map(k=>'<label class="chk"><input type="checkbox" data-c="'+k+'" checked> '+{base:"Mannequin",tete:"Tête de race",tenue:"Tenue",arme:"Arme"}[k]+'</label>').join("");
-function peaux(){const P=M.races[$("race").value].peaux||[null];$("peau").innerHTML=P.map((p,i)=>'<option value="'+i+'">'+(p?"Variante "+(i+1):"Peau d'origine")+'</option>').join("");}
+function peaux(){const R0=M.races[$("race").value],P=R0.peaux||[null];$("peau").innerHTML=P.map((p,i)=>'<option value="'+i+'">'+(p?"Variante "+(i+1):"Peau d'origine")+'</option>').join("");const T=R0.tetes||[null];$("tete").innerHTML=T.map((t,i)=>'<option value="'+i+'">'+(t?t.split("/").pop().replace(".png",""):"Tête du mannequin")+'</option>').join("");}
 peaux();
-const opts=()=>({race:$("race").value,peau:+$("peau").value,tenue:$("tenue").value,arme:$("arme").value,pose:$("pose").value||undefined,couches:show});
+const opts=()=>({race:$("race").value,peau:+$("peau").value,tete:+$("tete").value,tenue:$("tenue").value,arme:$("arme").value,pose:$("pose").value||undefined,couches:show});
 function render(){const z=+$("zoom").value,o=opts(),img=R.compose(o);R.draw($("big"),img,z);
   const g=$("grid");g.width=g.height=64*z;const c=g.getContext("2d");c.clearRect(0,0,g.width,g.height);if($("grille").checked){c.strokeStyle="rgba(0,0,0,.12)";for(let i=0;i<=64;i++){c.beginPath();c.moveTo(i*z+.5,0);c.lineTo(i*z+.5,64*z);c.stroke();c.beginPath();c.moveTo(0,i*z+.5);c.lineTo(64*z,i*z+.5);c.stroke();}}
   $("stage").className="stage "+($("fond").checked?"damier":"blanc");
   const pose=R.poseOf(o);$("desc").textContent=M.races[o.race].label+" · "+M.tenues[o.tenue].label+" · "+M.armes[o.arme].label+" · pose "+pose;
-  const mo=M.races[o.race].morpho,I=R.images,kt=R.layerKey("tenues",o.tenue,mo,pose),ka=R.layerKey("armes",o.arme,mo,pose),rep=[].concat(R.check(I[M.morphos[mo].poses[pose]],"Mannequin "+mo+" ("+pose+")"),M.races[o.race].tete?R.check(I[M.races[o.race].tete],"Tête "+o.race):[],
+  const mo=M.races[o.race].morpho,I=R.images,kt=R.layerKey("tenues",o.tenue,mo,pose),ka=R.layerKey("armes",o.arme,mo,pose),rep=[].concat(R.check(I[M.morphos[mo].poses[pose]],"Mannequin "+mo+" ("+pose+")"),((M.races[o.race].tetes||[])[o.tete||0])?R.check(I[M.races[o.race].tetes[o.tete||0]],"Tête "+M.races[o.race].tetes[o.tete||0].split("/").pop()):[],
     kt?R.check(I[kt],"Tenue "+o.tenue):(o.tenue==="aucune"?[]:["Tenue "+o.tenue+" : pas encore de couche pour "+mo+" en pose "+pose]),
     ka?R.check(I[ka],"Arme "+o.arme):(o.arme==="aucune"?[]:["Arme "+o.arme+" : pas encore de couche pour "+mo+" en pose "+pose]));
   $("rep").innerHTML=rep.map(t=>'<li class="'+(/OK/.test(t)?"ok":"ko")+'">'+t+'</li>').join("");}
@@ -66,9 +67,9 @@ function all(){const box=$("all");box.innerHTML="";Object.keys(M.races).forEach(
   const d=document.createElement("div");d.className="cell";const c=document.createElement("canvas");R.draw(c,R.compose({race:r,peau:0,tenue:t,arme:a}),2);d.appendChild(c);d.appendChild(document.createElement("div")).textContent=M.races[r].label+" · "+M.tenues[t].label+" · "+M.armes[a].label;
   d.onclick=()=>{$("race").value=r;peaux();$("tenue").value=t;$("arme").value=a;$("pose").value="";render();window.scrollTo({top:0,behavior:"smooth"});};box.appendChild(d);});});});}
 const NOMS=["Grosk le Broyeur","Vela la Belle","Brutus Mains-de-Fer","Tork Sans-Peur","Kragg Dent-Cassée","Ulf le Boucher du Port","Dagna Trois-Cicatrices","Mâchefer le Muet","Bastien l'Increvable","Iska la Vipère"];
-function tirer(){const o=R.fromName($("nom").value||"?");$("race").value=o.race;peaux();$("peau").value=o.peau;$("tenue").value=o.tenue;$("arme").value=o.arme;render();}
+function tirer(){const o=R.fromName($("nom").value||"?");$("race").value=o.race;peaux();$("peau").value=o.peau;$("tete").value=o.tete||0;$("tenue").value=o.tenue;$("arme").value=o.arme;render();}
 $("tirer").onclick=tirer;$("hasard").onclick=()=>{$("nom").value=NOMS[Math.floor(Math.random()*NOMS.length)];tirer();};
-$("race").onchange=()=>{peaux();render();};["peau","tenue","arme","pose","zoom","grille","fond"].forEach(k=>$(k).onchange=render);
+$("race").onchange=()=>{peaux();render();};["peau","tete","tenue","arme","pose","zoom","grille","fond"].forEach(k=>$(k).onchange=render);
 $("calques").onchange=e=>{const k=e.target.dataset.c;if(k){show[k]=e.target.checked;render();}};
 // emplacements pour essayer une couche
 const slots=[];Object.keys(M.morphos).forEach(mo=>Object.keys(M.morphos[mo].poses).forEach(pz=>slots.push(["base:"+mo+":"+pz,"Mannequin "+mo+" ("+pz+")"])));Object.keys(M.races).forEach(r=>slots.push(["tete:"+r,"Tête "+r]));
@@ -77,6 +78,6 @@ $("slot").innerHTML=slots.map(s=>'<option value="'+s[0]+'">'+s[1]+'</option>').j
 $("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);const img=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=url;});
   const c=document.createElement("canvas");c.width=img.width;c.height=img.height;const g=c.getContext("2d");g.drawImage(img,0,0);const data=g.getImageData(0,0,img.width,img.height);
   const [k,a,b]=$("slot").value.split(":"),key="essai/"+$("slot").value;R.setLayer(key,data);
-  if(k==="base")M.morphos[a].poses[b]=key;if(k==="tete")M.races[a].tete=key;if(k==="tenue")M.tenues[a].couches[b]=key;if(k==="arme")M.armes[a].couches[b]=key;render();all();};
+  if(k==="base")M.morphos[a].poses[b]=key;if(k==="tete"){M.races[a].tetes=(M.races[a].tetes||[]).filter(Boolean).concat([key]);peaux();}if(k==="tenue")M.tenues[a].couches[b]=key;if(k==="arme")M.armes[a].couches[b]=key;render();all();};
 render();all();})().catch(e=>{document.body.insertAdjacentHTML("beforeend",'<p style="color:#e07060;padding:14px">Erreur : '+e.message+'</p>');});
 </script></body></html>
