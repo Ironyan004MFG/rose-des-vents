@@ -292,6 +292,20 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .arreac{margin:6px 0;padding:8px 10px;border:2px solid #d8b45e;border-radius:8px;background:rgba(216,180,94,.15)}
 .dtbox .arbarre{height:6px;border-radius:3px;background:rgba(0,0,0,.15);overflow:hidden;margin:4px 0 6px}.dtbox .arbarre i{display:block;height:100%;background:#c0392b;animation:arcount 3s linear forwards}
 @keyframes arcount{from{width:100%}to{width:0}}
+.arov{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:60;min-width:min(86vw,320px);max-width:min(92vw,560px);padding:18px 26px;border-radius:14px;background:#fffaf0;border:3px solid #3a2a14;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 3px #d8b45e;text-align:center;cursor:pointer;animation:arovIn .28s ease-out}
+.arov span{display:block;font-family:var(--display,serif);font-size:1.35rem;font-weight:700;color:#2b1d0c;line-height:1.3}
+.arov em{display:block;margin-top:6px;font-size:.72rem;color:#8a7650;font-style:normal}
+.arov.k-hit,.arov.k-dmg,.arov.k-heal{border-color:#2f6b2a}.arov.k-heal{background:#eaf6e6}
+.arov.k-crit,.arov.k-critE{background:#fff4c9}.arov.k-crit span,.arov.k-critE span{color:#8a1a10;font-size:1.6rem}
+.arov.k-miss{border-color:#777;background:#f2efe8}.arov.k-miss span{color:#5a5248}
+.arov.k-res{border-color:#c46a12;background:#fdf0e0}.arov.k-imm{border-color:#5a2a8a;background:#f3ecfb}
+.arov.k-tour,.arov.k-init{background:#fbeec5}
+.arovd{margin:10px auto 0;padding:6px 10px;border-radius:8px;background:linear-gradient(#2a1d10,#3b2a17);box-shadow:inset 0 2px 6px rgba(0,0,0,.6);display:inline-flex;flex-direction:column;gap:4px}
+.arovr{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px}.arovr>small{font-size:11px;color:#e8d5a8;margin-right:2px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arov p.arovt{margin:6px 0 0;font-weight:700;color:#5a3e12;font-size:.95rem}.arov.k-tourE{background:#f7dcd6}
+.arov.k-tourE,.arov.k-atkE,.arov.k-hitE,.arov.k-critE,.arov.k-dmgE{border-color:#9b2c22}
+@keyframes arovIn{from{opacity:0;transform:translate(-50%,-50%) scale(.85)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion:reduce){.arov{animation:none}}
 .dtbox .arturn{margin:6px 0;padding:6px 10px;border-radius:8px;font-family:var(--display,serif);letter-spacing:.04em;text-align:center;font-weight:700}
 .dtbox .arturn.me{background:rgba(216,180,94,.22);color:#6b4a12;border:1px solid #d8b45e}.dtbox .arturn.foe{background:rgba(155,44,34,.15);color:#7a1f16;border:1px solid #9b2c22}
 .dtbox .arside{transition:box-shadow .3s,transform .3s;border-radius:8px;padding:4px}.dtbox .arside.actif{box-shadow:0 0 0 2px #d8b45e,0 0 14px rgba(216,180,94,.6);transform:scale(1.03)}.dtbox .arside.actif.foe{box-shadow:0 0 0 2px #9b2c22,0 0 14px rgba(155,44,34,.55)}
@@ -5156,31 +5170,68 @@ function arCaps(S){const L=S.L,o=[],u=k=>(S.u[k]||0),has=k=>S.cls.indexOf(k)>=0;
   return o;}
 function arMartial(F){const A=glActs(F).map((x,i)=>Object.assign({i},x)).filter(x=>(x.t||"atk")==="atk");return A.find(x=>/mains nues|unarmed|poing|pied|frappe|martial/i.test(x.n||""))||A[0]||null;}
 // une attaque du joueur (attaque d'arme ou sort avec jet d'attaque)
-function arHit(S,x,o){o=o||{};const E=S.e,H=glHit(x),D=tbDmgF(x.dmg||""),cn=k=>((PT_CONDS.find(c=>c[0]===k)||[,""])[1]||"").toLowerCase(),atk=(x.t||"atk")==="atk";
+function arHit(S,x,o){arMark(S);o=o||{};const E=S.e,H=glHit(x),D=tbDmgF(x.dmg||""),cn=k=>((PT_CONDS.find(c=>c[0]===k)||[,""])[1]||"").toLowerCase(),atk=(x.t||"atk")==="atk";
   const adv=!!((S.cond&&GL_ADV.indexOf(S.cond)>=0)||S.vise),dis=S.pc==="restrained",r=arD20(H.b,adv,dis);S.vise=false;let ins="";if(S.insp&&r.nat!==1){const m=arRoll("1d"+S.insp);r.tot+=m;ins=", 🎶 +"+m;S.insp=0;}
-  let t=(atk?"⚔️ ":"✨ ")+esc(o.nm||x.n)+" ("+r.tot+(adv&&!dis?", avantage":dis&&!adv?", désavantage":"")+ins+")";
-  if(!(r.nat===20||(r.nat!==1&&r.tot>=E.ca)))return t+(r.nat===1?" : échec critique !":" : raté.");
-  const crit=r.nat===20,R=f=>arRoll(crit?tbCritF(f):f);let d=D?(D.f?R(D.f):D.flat||0):0;const ex=[];
+  let t=(atk?"⚔️ ":"✨ ")+esc(tt(o.nm||x.n))+" ("+r.tot+(adv&&!dis?", avantage":dis&&!adv?", désavantage":"")+ins+")";
+  S.rTxt="🎲 "+r.tot+" contre CA "+E.ca;arSay(S,arPN(S)+(atk?" attaque avec ":" lance ")+tt(x.n)+(adv&&!dis?" en avantage":dis&&!adv?" en désavantage":"")+" !","atk");
+  if(!(r.nat===20||(r.nat!==1&&r.tot>=E.ca))){arSay(S,r.nat===1?"Échec critique… c'est raté !":"C'est raté…","miss");return t+(r.nat===1?" : échec critique !":" : raté.");}
+  const crit=r.nat===20,R=f=>arRoll(crit?tbCritF(f):f);arSay(S,crit?"COUP CRITIQUE !!":"Ça touche !!",crit?"crit":"hit");let d=D?(D.f?R(D.f):D.flat||0):0;const ex=[];let less=0;
   if(atk){if(S.rage){const rb=S.L>=16?4:S.L>=9?3:2;d+=rb;ex.push("rage +"+rb);}
     if(S.mark){const m=R("1d6");d+=m;ex.push("marque +"+m);}
     if(S.cls.indexOf("roublard")>=0&&adv&&!dis&&!S.snk){const n=Math.ceil(S.L/2),m=R(n+"d6");d+=m;S.snk=1;ex.push("🗡️ sournoise +"+m);}
     if(S.smite&&!S.ba){const sl=[1,2,3,4,5,6,7,8,9].find(n=>(S.slots[n]||0)>0);if(sl){S.slots[sl]--;const m=R(Math.min(5,1+sl)+"d8");d+=m;S.ba=1;ex.push("✝️ châtiment +"+m+" (emplacement niv. "+sl+")");}S.smite=false;}
-    if(E.cls==="brute"){d=Math.floor(d/2);ex.push("la brute en rage encaisse la moitié");}}
-  if(E.cls==="assassin"&&!E.dodged){E.dodged=1;d=Math.floor(d/2);ex.push("esquive instinctive : moitié");}
-  E.pv-=d;t+=(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"");if(x.eff){S.cond=x.eff;t+=", "+esc(cn(x.eff));}return t+".";}
+    if(E.cls==="brute"){d=Math.floor(d/2);less=1;ex.push("la brute en rage encaisse la moitié");}}
+  if(E.cls==="assassin"&&!E.dodged){E.dodged=1;d=Math.floor(d/2);less=1;ex.push("esquive instinctive : moitié");}
+  const ty=arDtOf(x),RS=arResApply(S,d,ty,less);if(RS.imm)ex.push("immunisé");else if(RS.d<d&&!less)ex.push("résistance");d=RS.d;
+  E.pv-=d;if(!RS.imm)arSay(S,arPF(S)+" fait "+arDmgTxt(d,ty)+" !","dmg");t+=(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"");if(x.eff&&!RS.imm){S.cond=x.eff;t+=", "+esc(cn(x.eff));arSay(S,arEN(S)+" est maintenant "+cn(x.eff)+" !","info");}return t+".";}
 // sauvegarde du joueur contre une manœuvre de l'adversaire
 function arSave(S,k,dd){const adv=k==="for"&&S.rage,r=arD20((S.sav||{})[k]||0,adv,false);if(S.insp&&r.tot<dd){r.tot+=arRoll("1d"+S.insp);S.insp=0;}return {ok:r.tot>=dd,tot:r.tot,adv};}
-function arFoeAtk(S,o){o=o||{};const E=S.e,P=S.p,dis=S.cond&&GL_DIS.indexOf(S.cond)>=0,adv=o.adv||S.pc==="restrained"||S.pc==="stunned",at=E.at+(E.cls==="chasseur"&&E.miss?2:0),r=arD20(at,adv,dis);o.m=(o.m||1)*(E.xa?((E.cls==="bretteur"||E.cls==="pugiliste")?2/3:0.5):1);
+function arFoeAtk(S,o){arMark(S);o=o||{};const E=S.e,P=S.p,dis=S.cond&&GL_DIS.indexOf(S.cond)>=0,adv=o.adv||S.pc==="restrained"||S.pc==="stunned",at=E.at+(E.cls==="chasseur"&&E.miss?2:0),r=arD20(at,adv,dis);o.m=(o.m||1)*(E.xa?((E.cls==="bretteur"||E.cls==="pugiliste")?2/3:0.5):1);
   let t=(o.ic||"🗡️")+" "+esc(o.l||((E.s||E.n)+" attaque"))+" ("+r.tot+(adv&&!dis?", avantage":dis&&!adv?", désavantage":"")+")";
-  if(!(r.nat===20||(r.nat!==1&&r.tot>=P.ca))){if(E.cls==="chasseur")E.miss=1;return {hit:false,t:t+" : raté !"};}
+  S.rTxt="🎲 "+r.tot+" contre ta CA "+P.ca;{const W=arFoeArme(E),lab=arCap(arStrip(o.l||((E.s||E.n)+" attaque")));arSay(S,lab+(/attaque|enchaîne/.test(lab)?" avec "+W.n:"")+(adv&&!dis?" en avantage":dis&&!adv?" en désavantage":"")+" !","atkE");}
+  if(!(r.nat===20||(r.nat!==1&&r.tot>=P.ca))){if(E.cls==="chasseur")E.miss=1;arSay(S,r.nat===1?"Échec critique… c'est raté !":"C'est raté…","miss");return {hit:false,t:t+" : raté !"};}
+  arSay(S,r.nat===20?"COUP CRITIQUE !!":"Ça touche !!",r.nat===20?"critE":"hitE");
   E.miss=0;const crit=r.nat===20,R=f=>arRoll(crit?tbCritF(f):f);let d=Math.round(R(E.dg)*E.dm*(o.m||1));const ex=[];
   if(E.cls==="brute"){const b=E.L>=9?3:2;d+=b;}if(E.cls==="chasseur"){const m=R("1d6");d+=m;ex.push("marque +"+m);}
   if(o.plus){const m=R(o.plus);d+=m;ex.push(o.pl+" +"+m);}
-  if(S.rage){d=Math.floor(d/2);ex.push("ta rage encaisse la moitié");}
+  if(S.rage){d=Math.floor(d/2);ex.push("ta rage encaisse la moitié");arSay(S,"L'attaque a fait moins de dégâts que prévu…","res");}
   if(P.tmp>0){const a=Math.min(P.tmp,d);P.tmp-=a;d-=a;ex.push("forme bestiale : −"+a+" absorbés");}
-  const pv0=P.pv;P.pv=Math.max(0,P.pv-d);if(!S.rq)S.rq={tot:r.tot,nat:r.nat,ca:P.ca,crit,d:pv0-P.pv};return {hit:true,crit,t:t+(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"")+"."};}
+  const pv0=P.pv;P.pv=Math.max(0,P.pv-d);arSay(S,arEN(S)+" te fait "+arDmgTxt(d,arFoeArme(E).ty)+" !","dmgE");if(!S.rq)S.rq={tot:r.tot,nat:r.nat,ca:P.ca,crit,d:pv0-P.pv};return {hit:true,crit,t:t+(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"")+"."};}
 // Plateau de dés de l'arène : chaque jet du tour (joueur puis adversaire) s'y affiche ; réutilisé plus tard avec les sprites
 let AR_TRAY=[],AR_WHO="p",AR_TID=0,AR_DSEQ=0;
+// Bulles façon Pokémon : chaque étape du tour (« C'est ton tour », l'attaque, « Ça touche !! », les dégâts) s'affiche 3 secondes, une à la fois.
+// Le moteur calcule tout d'un coup, puis rejoue la file : les PV, le journal et les dés affichés suivent la bulle (pas de spoiler).
+const AR_OV=3000;
+function arStrip(t){return String(t==null?"":t).replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'");}
+function arCap(t){t=String(t||"");return t.charAt(0).toUpperCase()+t.slice(1);}
+// Dés dans la bulle : arMark() ouvre une séquence (juste avant le d20) ; les bulles suivantes gardent ses dés visibles et y ajoutent les dégâts
+function arMark(S){S.t0=AR_TRAY.length;S.rTxt="";}
+function arSay(S,t,k,ms){if(k==="tour"||k==="tourE"){S.t0=null;S.rTxt="";}const tn=AR_TRAY.length,t0=S.t0==null?tn:Math.min(S.t0,tn),Q=(S.q=S.q||[]),L=S.lastSay,an0=L&&L.t0===t0?L.tn:t0;
+  const o={t:arStrip(t),k:k||"info",ms:ms||AR_OV,pp:S.p.pv,ep:Math.max(0,S.e.pv),pt:S.p.tmp||0,ln:S.log.length,tn,t0,an0,rt:S.rTxt||""};S.lastSay=o;Q.push(o);}
+function arLS(S,t){arSay(S,t,"info");S.log.push(t);}
+function arPlay(S){if(S.playP)return S.playP;S.playP=(async()=>{await 0;S.busy=true;try{while(S.q&&S.q.length&&ui.arF===S){S.ov=S.q.shift();render();await new Promise(r=>{S.ovRes=r;setTimeout(r,S.ov.ms);});S.ovRes=null;}}finally{S.ov=null;S.busy=false;S.playP=null;}if(ui.arF===S)render();})();return S.playP;}
+function arPN(S){return S.pn||"Tu";}
+function arPF(S){return String(S.pn||"Tu").split(/\s+/)[0];}
+function arEN(S){return arCap(S.e.s||S.e.n);}
+// Types de dégâts (tranchant, feu…) : déduits du sort (Manuel) ou du nom de l'arme ; affichés selon les « termes » du joueur
+const AR_DT={tranchant:["slashing","tranchants"],perforant:["piercing","perforants"],contondant:["bludgeoning","contondants"],feu:["fire","de feu"],froid:["cold","de froid"],foudre:["lightning","de foudre"],tonnerre:["thunder","de tonnerre"],acide:["acid","d'acide"],poison:["poison","de poison"],necrotique:["necrotic","nécrotiques"],radiant:["radiant","radiants"],force:["force","de force"],psychique:["psychic","psychiques"]};
+function arDtOf(x){if(x.ty&&AR_DT[x.ty])return x.ty;const e=spFind(x.n);if(e){const k=spNorm(String(e[7]||"").split(/[ ,]/)[0]);if(AR_DT[k])return k;}const n=String(x.n||"").toLowerCase();
+  if(/dague|rapi[eè]re|\barc\b|arbal[eè]te|lance|trident|pique|fl[eé]chette|javeline|[ée]p[ée]e courte|dard|croc|morsure|m[aâ]choire|\bbec\b|dagger|rapier|short ?sword|bow|crossbow|spear|javelin|dart|pike|bite|fang/.test(n))return "perforant";
+  if(/masse|marteau|b[aâ]ton|gourdin|fl[eé]au|poing|mains? nues|massue|bouclier|coup de t[eê]te|fronde|morgenstern|mace|hammer|staff|club|flail|fist|unarmed|sling|maul/.test(n))return "contondant";
+  if(/[ée]p[ée]e|hache|cimeterre|faux|hallebarde|glaive|griffe|fouet|serpe|coutelas|katana|sabre|sword|axe|scimitar|glaive|halberd|whip|claw|sickle|scythe/.test(n))return "tranchant";return null;}
+function arDmgTxt(d,k){const s=d>1?"s":"";if(!k||!AR_DT[k])return d+" dégât"+s;const T=AR_DT[k];return d+" dégât"+s+" "+(termsLang()==="en"?T[0]:(d>1?T[1]:T[1].replace(/s$/,"")));}
+// Arme de l'adversaire, tirée de son nom (« … à la masse », « un ours brun ») ; résistances et immunités selon ce qu'il est
+function arFoeArme(E){if(E.arme)return E.arme;const n=String(E.n||"").toLowerCase(),L=[[/fouet/,"son fouet","tranchant"],[/trident/,"son trident","perforant"],[/poings? nus|pugiliste/,"ses poings","contondant"],[/deux mains/,"son épée à deux mains","tranchant"],[/haches/,"ses haches jumelles","tranchant"],[/cha[iî]ne/,"sa chaîne","contondant"],[/bouclier/,"son bouclier clouté","contondant"],[/la lance/,"sa lance","perforant"],[/fl[eé]au/,"son fléau","contondant"],[/griffes de fer/,"ses griffes de fer","tranchant"],[/la masse/,"sa masse","contondant"],
+  [/hibours/,"son bec et ses griffes","tranchant"],[/ours|lion/,"ses griffes","tranchant"],[/loups|chiens/,"leurs crocs","perforant"],[/sanglier/,"ses défenses","perforant"],[/ankheg/,"ses mandibules","tranchant"],[/crocodile/,"ses mâchoires","perforant"],[/gorille/,"ses poings massifs","contondant"],[/scorpion/,"son dard","perforant"]];
+  const m=L.find(r=>r[0].test(n));return E.arme=m?{n:m[1],ty:m[2]}:{n:"son arme",ty:null};}
+function arFoeRes(E){if(E.rz)return E.rz;const n=String(E.n||"").toLowerCase(),r=[],im=[];
+  if(/tieffelin/.test(n))r.push("feu");if(/drak[eé]ide/.test(n))r.push(["feu","froid","foudre","acide","poison"][arHash(E.n)%5]);if(/armure à ressorts/.test(n))r.push("perforant");if(/tortle/.test(n))r.push("contondant");if(/chevalier d[eé]chu/.test(n))r.push("necrotique");if(/minotaure/.test(n))r.push("psychique");
+  if(/ankheg/.test(n))im.push("acide");if(/scorpion/.test(n))im.push("poison");return E.rz={r,im};}
+// Résistance (moitié) ou immunité (rien) de l'adversaire contre un type de dégâts ; annonce la bulle correspondante
+function arResApply(S,d,k,less){const R=arFoeRes(S.e);if(k&&R.im.indexOf(k)>=0){arSay(S,"L'attaque n'a eu aucun effet !","imm");return {d:0,imm:1};}
+  if(k&&R.r.indexOf(k)>=0){d=Math.floor(d/2);less=1;}if(less)arSay(S,"L'attaque a fait moins de dégâts que prévu…","res");return {d,less};}
+function arFoeSave(b){const w=AR_WHO;AR_WHO="e";const r=arD20(b);AR_WHO=w;return r;}
+function arFoeIni(E){return Math.max(0,Math.floor(((+E.at||2)-2)/2))+(E.cls==="assassin"||E.cls==="bretteur"?2:0)+(E.bete?1:0);}
 function arTrayAdd(w,t,v,o){if(AR_TRAY.length<24)AR_TRAY.push(Object.assign({w,t,v,id:++AR_DSEQ},o||{}));}
 function arRoll(f){const R=diceRoll(f,"",null);if(R)(R.d||[]).forEach((v,i)=>arTrayAdd(AR_WHO,(R.dt||[])[i]||20,v));return R?R.tot:0;}
 function arD20(b,adv,dis){const a=1+Math.floor(Math.random()*20),c=1+Math.floor(Math.random()*20),two=(adv||dis)&&!(adv&&dis),n=adv&&!dis?Math.max(a,c):dis&&!adv?Math.min(a,c):a;arTrayAdd(AR_WHO,20,a,{k:!two||a===n,b});if(two)arTrayAdd(AR_WHO,20,c,{k:c===n&&a!==n,b});return {nat:n,tot:n+b};}
@@ -5189,13 +5240,15 @@ function arDie(d,i,an){const sh=d.t===20?'<polygon points="20,2 37,11 37,29 20,3
 function arTrayView(S,a,E){const T=S.tray||[];if(!T.length)return '<div class="artray empty"><span class="desc">🎲 Les dés du tour apparaîtront ici.</span></div>';const seen=ui.arSeen||0,mx=Math.max(0,...T.map(d=>d.id||0));if(mx>seen)setTimeout(()=>{ui.arSeen=Math.max(ui.arSeen||0,mx);},60);
   const me=T.filter(d=>d.w!=="e"),fo=T.filter(d=>d.w==="e");let i=0;
   return '<div class="artray" aria-label="Dés du tour">'+(me.length?'<div class="artrow"><span class="artnm">'+esc(a.nom)+'</span>'+me.map(d=>arDie(d,(d.id>seen?i++:0),d.id>seen)).join("")+'</div>':'')+(S.wait?'<div class="artrow artwait"><span class="artnm">'+esc(E.s||E.n)+'</span><em>prépare sa riposte…</em></div>':fo.length?'<div class="artrow"><span class="artnm">'+esc(E.s||E.n)+'</span>'+fo.map(d=>arDie(d,(d.id>seen?i++:0),d.id>seen)).join("")+'</div>':'')+'</div>';}
-function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const E=S.e,P=S.p,bar=(v,m)=>'<span class="arbar"><i style="width:'+Math.max(0,Math.round(v/m*100))+'%"></i></span>';
-  const act=S.fin?"":S.wait?"e":"p";
-  let h=(S.fin?'':'<p class="arturn '+(act==="e"?'foe':'me')+'">'+(act==="e"?'🗡️ Tour '+(S.rnd||1)+' · Au tour de '+esc(E.s||E.n)+'…':'⚔️ Tour '+(S.rnd||1)+' · À toi de jouer, '+esc(a.nom)+' !')+'</p>')+'<div class="arfight"><div class="arside'+(act==="p"?' actif':'')+'"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+(S.rage?' · <strong>😤 en rage</strong>':'')+(P.tmp>0?' · 🐻 +'+P.tmp+' PV temp.':'')+(S.insp?' · 🎶 inspiré':'')+(S.pc==="restrained"?' · <strong>entravé</strong>':'')+(S.ba?' · <em>action bonus utilisée</em>':'')+'</p></div><div class="arvs">VS</div><div class="arside'+(act==="e"?' actif foe':'')+'"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p>'+(E.cls?'<p class="desc">'+esc(arFoeTxt(E))+'</p>':'')+'</div></div>';
-  h+='<ul class="arlog">'+S.log.slice(-7).map(l=>'<li>'+l+'</li>').join("")+'</ul>'+arTrayView(S,a,E);
+function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const O=S.ov,E=O?Object.assign({},S.e,{pv:O.ep}):S.e,P=O?Object.assign({},S.p,{pv:O.pp,tmp:O.pt}):S.p,bar=(v,m)=>'<span class="arbar"><i style="width:'+Math.max(0,Math.round(v/m*100))+'%"></i></span>';
+  const act=S.fin?"":S.side==="e"?"e":"p";
+  let h=(S.fin?'':!S.ini?'<p class="arturn me">🎲 Le combat va commencer : qui frappera le premier ?</p>':'<p class="arturn '+(act==="e"?'foe':'me')+'">'+(act==="e"?'🗡️ Tour '+(S.rnd||1)+' · Au tour de '+esc(E.s||E.n)+'…':'⚔️ Tour '+(S.rnd||1)+' · À toi de jouer, '+esc(a.nom)+' !')+'</p>')+'<div class="arfight"><div class="arside'+(act==="p"?' actif':'')+'"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+(S.rage?' · <strong>😤 en rage</strong>':'')+(P.tmp>0?' · 🐻 +'+P.tmp+' PV temp.':'')+(S.insp?' · 🎶 inspiré':'')+(S.pc==="restrained"?' · <strong>entravé</strong>':'')+(S.ba?' · <em>action bonus utilisée</em>':'')+'</p></div><div class="arvs">VS</div><div class="arside'+(act==="e"?' actif foe':'')+'"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p>'+(E.cls?'<p class="desc">'+esc(arFoeTxt(E))+'</p>':'')+'</div></div>';
+  h+='<ul class="arlog">'+(O?S.log.slice(0,O.ln):S.log).slice(-7).map(l=>'<li>'+l+'</li>').join("")+'</ul>'+arTrayView(O?Object.assign({},S,{tray:(S.tray||[]).slice(0,O.tn)}):S,a,E);
+  if(S.busy){if(!O)return h;const OD=(S.tray||[]).slice(O.t0,O.tn),rows=[["p",a.nom],["e",E.s||E.n]].map(w=>{const L=OD.map((d,i)=>[d,i]).filter(z=>(z[0].w==="e"?"e":"p")===w[0]);return L.length?'<div class="arovr"><small>'+esc(w[1])+'</small>'+L.map(z=>arDie(z[0],Math.max(0,O.t0+z[1]-O.an0),O.t0+z[1]>=O.an0)).join("")+'</div>':'';}).join("");
+    return h+'<div class="arov k-'+O.k+'" data-a="dt-ar-ovskip" role="status" aria-live="assertive"><span>'+esc(O.t)+'</span>'+(rows?'<div class="arovd">'+rows+'</div>':'')+(O.rt?'<p class="arovt">'+esc(O.rt)+'</p>':'')+'<em>Touche pour passer</em></div>';}
   if(S.fin)return h+'<p class="arfin">'+S.fin+'</p><div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-close">Quitter l\'arène</button></div>';
   if(S.warn)h+='<p class="desc warn">⚠️ '+esc(S.warn)+'</p>';
-  if(S.wait)return h+'<p class="desc arwait">⏳ '+esc(E.s||E.n)+' prépare sa riposte…</p>';
+  if(!S.ini)return h+'<div class="tbtourb"><button class="btn gold" type="button" data-a="dt-ar-init">🎲 Lancer l\'initiative</button></div>';
   if(S.rw)return h+'<div class="arreac"><p><strong>⚡ Réaction ?</strong> <span class="desc">'+esc(E.s||E.n)+' t\'a touché ('+S.rq.tot+' contre ta CA '+S.rq.ca+', −'+S.rq.d+' PV). Vite !</span></p><div class="arbarre"><i></i></div><div class="tbtourb">'+S.rw.opts.map(o=>'<button class="btn gold sm" type="button" data-a="dt-ar-reac" data-v="'+o.k+'">'+esc(o.l)+' <em>'+esc(o.d)+'</em></button>').join("")+'<button class="btn sm" type="button" data-a="dt-ar-reac" data-v="">Laisser passer</button></div></div>';
   const M=S.menu||"",A=glActs(F),slotTxt=n=>n?' · niv. '+n+' ('+(S.slots[n]||0)+' empl.)':'';
   h+='<div class="tbtourb">'+[["atk","⚔️ Attaquer"],["sort","✨ Sort"],["soin","🧪 Se soigner"]].concat(S.cls&&S.cls.length?[["cap","🌟 Capacités"]]:[]).map(x=>'<button class="btn sm'+(M===x[0]?' on':'')+'" type="button" data-a="dt-ar-menu" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm" type="button" data-a="dt-ar-flee">🏳️ Abandonner</button></div>';
@@ -5209,28 +5262,31 @@ function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const E
 function arPotDice(n){return /majeur/i.test(n)?"8d4+8":/supérieur|superieur/i.test(n)?"4d4+4":/suprême|supreme/i.test(n)?"10d4+20":"2d4+2";}
 // tour de l'ennemi
 function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0)return;E.turn=(E.turn||0)+1;
-  if(S.cond&&GL_SKIP.indexOf(S.cond)>=0){S.log.push("😵 "+nm+" est "+esc(((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1]||"").toLowerCase())+" et perd son tour.");S.cond="";return;}
+  if(S.cond&&GL_SKIP.indexOf(S.cond)>=0){arLS(S,"😵 "+nm+" est "+esc(((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1]||"").toLowerCase())+" et perd son tour.");S.cond="";return;}
   const c=E.cls,lo=E.pv<E.max*0.5,push=x=>{S.log.push(x.t);return x;},dd=8+E.at;
-  if(c==="champion"&&!E.loh&&E.pv<E.max*0.3){E.loh=1;const h=Math.min(E.max-E.pv,5*E.L);E.pv+=h;S.log.push("✝️ "+nm+" pose les mains sur ses plaies : +"+h+" PV.");S.cond="";return;}
-  if(c==="bretteur"&&!E.sw&&lo){E.sw=1;const h=Math.min(E.max-E.pv,arRoll("1d10")+E.L);E.pv+=h;S.log.push("💨 "+nm+" reprend son souffle : +"+h+" PV.");}
+  if(c==="champion"&&!E.loh&&E.pv<E.max*0.3){E.loh=1;const h=Math.min(E.max-E.pv,5*E.L);E.pv+=h;arLS(S,"✝️ "+nm+" pose les mains sur ses plaies : +"+h+" PV.");S.cond="";return;}
+  if(c==="bretteur"&&!E.sw&&lo){E.sw=1;const h=Math.min(E.max-E.pv,arRoll("1d10")+E.L);E.pv+=h;arLS(S,"💨 "+nm+" reprend son souffle : +"+h+" PV.");}
   if(c==="bretteur"||c==="pugiliste"){for(let i=0;i<2+(E.xa||0)&&P.pv>0;i++){const x=push(arFoeAtk(S,{m:c==="bretteur"?0.6:0.55,l:nm+(i?" enchaîne":" attaque"),ic:c==="pugiliste"?"👊":"⚔️"}));
-      if(c==="pugiliste"&&x.hit&&!E.stun&&P.pv>0){E.stun=1;const v=arSave(S,"con",dd);S.log.push("💫 Frappe étourdissante ! Sauvegarde de Constitution ("+v.tot+" contre DD "+dd+") : "+(v.ok?"tu tiens bon.":"tu es étourdi, tu perds ton prochain tour !"));if(!v.ok)S.stunNext=1;}}}
+      if(c==="pugiliste"&&x.hit&&!E.stun&&P.pv>0){E.stun=1;const v=arSave(S,"con",dd);arLS(S,"💫 Frappe étourdissante ! Sauvegarde de Constitution ("+v.tot+" contre DD "+dd+") : "+(v.ok?"tu tiens bon.":"tu es étourdi, tu perds ton prochain tour !"));if(!v.ok)S.stunNext=1;}}}
   else if(c==="assassin"){const sn=E.turn===1||!!S.pc;push(arFoeAtk(S,sn?{plus:Math.ceil(E.L/2)+"d6",pl:"🗡️ sournoise",ic:"🗡️"}:{}));}
   else if(c==="champion"){const sm=(E.sm||0)<2;const x=arFoeAtk(S,sm?{plus:(2+Math.floor(E.L/5))+"d8",pl:"✝️ châtiment"}:{});if(x.hit&&sm)E.sm=(E.sm||0)+1;else if(sm&&!x.hit){}push(x);}
   else if(c==="bete"&&E.bt==="charge"&&E.turn===1){const x=push(arFoeAtk(S,{l:nm+" charge",ic:"🐗",plus:"1d8",pl:"élan"}));
-    if(x.hit&&P.pv>0){const v=arSave(S,"for",dd);S.log.push("Sauvegarde de Force ("+v.tot+(v.adv?", avantage":"")+" contre DD "+dd+") : "+(v.ok?"tu restes debout.":"tu tombes à la renverse !"));if(!v.ok){S.pc="prone";push(arFoeAtk(S,{adv:true,l:nm+" mord à terre",ic:"🦷"}));S.pc="";}}}
-  else if(c==="bete"&&E.bt==="etreinte"){const x=push(arFoeAtk(S,{ic:"🐾"}));if(x.hit&&S.pc!=="restrained"&&P.pv>0){const v=arSave(S,"for",dd);S.log.push("Étreinte ! Sauvegarde de Force ("+v.tot+(v.adv?", avantage":"")+" contre DD "+dd+") : "+(v.ok?"tu te dégages.":"tu es entravé !"));if(!v.ok){S.pc="restrained";S.pcT=E.turn;}}}
+    if(x.hit&&P.pv>0){const v=arSave(S,"for",dd);arLS(S,"Sauvegarde de Force ("+v.tot+(v.adv?", avantage":"")+" contre DD "+dd+") : "+(v.ok?"tu restes debout.":"tu tombes à la renverse !"));if(!v.ok){S.pc="prone";push(arFoeAtk(S,{adv:true,l:nm+" mord à terre",ic:"🦷"}));S.pc="";}}}
+  else if(c==="bete"&&E.bt==="etreinte"){const x=push(arFoeAtk(S,{ic:"🐾"}));if(x.hit&&S.pc!=="restrained"&&P.pv>0){const v=arSave(S,"for",dd);arLS(S,"Étreinte ! Sauvegarde de Force ("+v.tot+(v.adv?", avantage":"")+" contre DD "+dd+") : "+(v.ok?"tu te dégages.":"tu es entravé !"));if(!v.ok){S.pc="restrained";S.pcT=E.turn;}}}
   else push(arFoeAtk(S,{}));
   if(E.xa&&c!=="bretteur"&&c!=="pugiliste"&&P.pv>0&&E.pv>0)push(arFoeAtk(S,{l:esc(E.s||E.n)+" enchaîne (attaque supplémentaire)"}));
-  if(S.pc==="restrained"&&S.pcT<E.turn&&P.pv>0){const v=arSave(S,"ath",dd);S.log.push("Tu luttes pour te libérer (Athlétisme "+v.tot+" contre DD "+dd+") : "+(v.ok?"libre !":"toujours entravé."));if(v.ok)S.pc="";}
+  if(S.pc==="restrained"&&S.pcT<E.turn&&P.pv>0){const v=arSave(S,"ath",dd);arLS(S,"Tu luttes pour te libérer (Athlétisme "+v.tot+" contre DD "+dd+") : "+(v.ok?"libre !":"toujours entravé."));if(v.ok)S.pc="";}
   S.cond="";}
 // fin du tour du joueur : riposte de l'adversaire (sauf sursaut), tour perdu si étourdi
 // L'adversaire joue après une courte pause : on voit d'abord ton coup (et tes dés), puis sa riposte
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
-async function arNext(A,S){if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);return;}if(S.surge){arEndTurn(S);return;}
-  S.wait=true;render();await sleepMs(1300);if(ui.arF!==S)return;AR_WHO="e";S.rq=null;arEndTurn(S);
-  if(S.rq&&S.rq.d>0){const F=ui.feu&&feuId===A.id?ui.feu:null,O=arReacs(A,F,S);if(O.length){S.rw={opts:O,t:Date.now()};S.wait=false;render();const k=await new Promise(res=>{S.rwRes=res;setTimeout(()=>res(null),3000);});S.rwRes=null;S.rw=null;AR_WHO="p";if(k&&k!=="skip")arReacApply(S,k,O.find(o=>o.k===k));else S.log.push(k==="skip"?"🤷 Tu laisses passer.":"⏱️ Trop tard : pas de réaction.");}}
-  S.wait=false;if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);render();return;}S.rnd=(S.rnd||1)+1;S.log.push('<span class="arsep">— Tour '+S.rnd+' —</span>');render();}
+async function arNext(A,S){S.pT=(S.pT||0)+1;await arPlay(S);if(ui.arF!==S)return;if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);render();return;}
+  if(S.surge){arEndTurn(S);await arPlay(S);return;}await arFoePhase(A,S);}
+function arNewRound(S){S.rnd=(S.rnd||1)+1;S.log.push('<span class="arsep">— Tour '+S.rnd+' —</span>');}
+// Tour de l'adversaire : bulle « C'est le tour de… », ses attaques, ta réaction éventuelle (3 s), puis « C'est ton tour »
+async function arFoePhase(A,S){if(S.first==="e"&&S.pT>0)arNewRound(S);S.side="e";AR_WHO="e";S.rq=null;arSay(S,"C'est le tour de "+arEN(S)+" !","tourE");arEndTurn(S);await arPlay(S);if(ui.arF!==S)return;
+  if(S.rq&&S.rq.d>0){const F=ui.feu&&feuId===A.id?ui.feu:null,O=arReacs(A,F,S);if(O.length){S.rw={opts:O,t:Date.now()};render();const k=await new Promise(res=>{S.rwRes=res;setTimeout(()=>res(null),3000);});S.rwRes=null;S.rw=null;AR_WHO="p";if(k&&k!=="skip")arReacApply(S,k,O.find(o=>o.k===k));else S.log.push(k==="skip"?"🤷 Tu laisses passer.":"⏱️ Trop tard : pas de réaction.");await arPlay(S);if(ui.arF!==S)return;}}
+  S.side="p";if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);render();return;}if(S.first!=="e")arNewRound(S);arSay(S,"C'est ton tour, "+arPN(S)+" !","tour");await arPlay(S);}
 // Réactions : Bouclier, Silvery Barbs, Représailles infernales (fiche de gladiateur, avec un emplacement libre) ; Esquive instinctive (roublard niv. 5+)
 function arSlotFree(S){return [1,2,3,4,5,6,7,8,9].find(n=>(S.slots[n]||0)>0)||0;}
 function arReacs(A,F,S){const O=[],G=glActs(F||{}),sl=arSlotFree(S),has=re=>G.find(x=>re.test(String(x.n||"")));
@@ -5240,51 +5296,61 @@ function arReacs(A,F,S){const O=[],G=glActs(F||{}),sl=arSlotFree(S),has=re=>G.fi
   if((S.cls||[]).indexOf("roublard")>=0&&S.L>=5)O.push({k:"dodge",l:"🌀 Esquive instinctive",d:"dégâts divisés par 2"});
   return O;}
 function arReacApply(S,k,o){const P=S.p,E=S.e,q=S.rq,use=()=>{const n=arSlotFree(S);if(n)S.slots[n]--;return n;};
-  if(k==="shield"){const n=use();if(!q.crit&&q.tot<q.ca+5){P.pv=Math.min(P.max,P.pv+q.d);S.log.push("🛡️ Bouclier ! +5 à ta CA : le coup ricoche, tu ne perds rien (emplacement niv. "+n+").");}else S.log.push("🛡️ Bouclier… mais le coup passe quand même (emplacement niv. "+n+").");}
-  if(k==="barbs"){const n=use(),r2=1+Math.floor(Math.random()*20);arTrayAdd("e",20,r2,{k:true});const nat=Math.min(q.nat,r2),tot=nat+(q.tot-q.nat);if(nat!==20&&tot<q.ca){P.pv=Math.min(P.max,P.pv+q.d);S.log.push("✨ Silvery Barbs ! Il relance ("+r2+") : "+tot+" contre ta CA "+q.ca+", raté. Tu ne perds rien (emplacement niv. "+n+").");}else S.log.push("✨ Silvery Barbs : il relance ("+r2+")… et touche quand même (emplacement niv. "+n+").");}
-  if(k==="dodge"){const g=Math.floor(q.d/2);P.pv=Math.min(P.max,P.pv+g);S.log.push("🌀 Esquive instinctive : tu encaisses la moitié, +"+g+" PV rendus.");}
-  if(k==="rebuke"){const n=use(),H=glHit(o.x)||{},dd=H.dd||13,r=arD20(E.sv);let d=arRoll("2d10")+Math.max(0,n-1)*arRoll("1d10");if(r.tot>=dd)d=Math.floor(d/2);E.pv-=d;S.log.push("🔥 Représailles infernales ! "+esc(E.s||E.n)+" "+(r.tot>=dd?"résiste à moitié":"brûle")+" : −"+d+" PV (emplacement niv. "+n+").");}}
-function arEndTurn(S){if(S.e.pv<=0)return;if(S.surge){S.surge=false;S.log.push("⚡ Sursaut : tu rejoues aussitôt !");return;}
-  arEnemyTurn(S);if(S.stunNext&&S.p.pv>0){S.stunNext=0;S.log.push("💫 Étourdi, tu perds ton tour.");S.pc="stunned";arEnemyTurn(S);S.pc="";}S.ba=0;S.snk=0;S.vise=!!S.advN;S.advN=0;if(S.caT){S.p.ca-=S.caT;S.caT=0;}}
+  if(k==="shield"){const n=use();if(!q.crit&&q.tot<q.ca+5){P.pv=Math.min(P.max,P.pv+q.d);arLS(S,"🛡️ Bouclier ! +5 à ta CA : le coup ricoche, tu ne perds rien (emplacement niv. "+n+").");}else arLS(S,"🛡️ Bouclier… mais le coup passe quand même (emplacement niv. "+n+").");}
+  if(k==="barbs"){const n=use(),r2=1+Math.floor(Math.random()*20);arTrayAdd("e",20,r2,{k:true});const nat=Math.min(q.nat,r2),tot=nat+(q.tot-q.nat);if(nat!==20&&tot<q.ca){P.pv=Math.min(P.max,P.pv+q.d);arLS(S,"✨ Silvery Barbs ! Il relance ("+r2+") : "+tot+" contre ta CA "+q.ca+", raté. Tu ne perds rien (emplacement niv. "+n+").");}else arLS(S,"✨ Silvery Barbs : il relance ("+r2+")… et touche quand même (emplacement niv. "+n+").");}
+  if(k==="dodge"){const g=Math.floor(q.d/2);P.pv=Math.min(P.max,P.pv+g);arLS(S,"🌀 Esquive instinctive : tu encaisses la moitié, +"+g+" PV rendus.");}
+  if(k==="rebuke"){const n=use(),H=glHit(o.x)||{},dd=H.dd||13,r=arFoeSave(E.sv);let d=arRoll("2d10")+Math.max(0,n-1)*arRoll("1d10");if(r.tot>=dd)d=Math.floor(d/2);E.pv-=d;arLS(S,"🔥 Représailles infernales ! "+esc(E.s||E.n)+" "+(r.tot>=dd?"résiste à moitié":"brûle")+" : −"+d+" PV (emplacement niv. "+n+").");}}
+function arEndTurn(S){if(S.e.pv<=0)return;if(S.surge){S.surge=false;arLS(S,"⚡ Sursaut : tu rejoues aussitôt !");return;}
+  arEnemyTurn(S);if(S.stunNext&&S.p.pv>0){S.stunNext=0;arLS(S,"💫 Étourdi, tu perds ton tour.");S.pc="stunned";arEnemyTurn(S);S.pc="";}S.ba=0;S.snk=0;S.vise=!!S.advN;S.advN=0;if(S.caT){S.p.ca-=S.caT;S.caT=0;}}
 function arCheckEnd(S){if(S.e.pv<=0)S.fin="🏆 "+esc(S.e.s||S.e.n)+" s'effondre. Victoire !";else if(S.p.pv<=0)S.fin="💫 Tu t'effondres sur le sable. Défaite…";return !!S.fin;}
-async function arAct(A,b,a){const S=ui.arF;if(!S||S.fin)return;if(a==="dt-ar-reac"){if(S.rwRes)S.rwRes(b.getAttribute("data-v")||"skip");return;}if(S.wait||S.rw)return;const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;S.warn="";if(a!=="dt-ar-menu"){AR_TRAY=[];AR_WHO="p";S.tray=AR_TRAY;S.tid=++AR_TID;}
+async function arAct(A,b,a){const S=ui.arF;if(!S)return;if(a==="dt-ar-ovskip"){if(S.ovRes)S.ovRes();return;}if(S.fin)return;if(a==="dt-ar-reac"){if(S.rwRes)S.rwRes(b.getAttribute("data-v")||"skip");return;}if(S.busy||S.rw)return;const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;S.warn="";if(a!=="dt-ar-menu"){AR_TRAY=[];AR_WHO="p";S.tray=AR_TRAY;S.tid=++AR_TID;S.t0=0;S.rTxt="";S.lastSay=null;}
   if(a==="dt-ar-menu"){S.menu=S.menu===b.getAttribute("data-v")?"":b.getAttribute("data-v");return;}
+  // Initiative : d20 + Dextérité contre l'adversaire ; égalité pour le joueur
+  if(a==="dt-ar-init"){if(S.ini)return;S.ini=1;S.pn=S.pn||A.nom;arMark(S);AR_WHO="p";const rp=arD20(tlBonus(A,F,"mod.dex"));AR_WHO="e";const re=arD20(arFoeIni(S.e));AR_WHO="p";S.first=rp.tot>=re.tot?"p":"e";
+    S.log.push("🎲 Initiative : "+esc(A.nom)+" "+rp.tot+" · "+esc(S.e.s||S.e.n)+" "+re.tot+" → "+(S.first==="p"?esc(A.nom):esc(arEN(S)))+" commence.");
+    arSay(S,"🎲 Initiative ! "+A.nom+" : "+rp.tot+" · "+arEN(S)+" : "+re.tot,"init");
+    if(S.first==="p"){arSay(S,A.nom+" agit en premier !","tour");arSay(S,"C'est ton tour, "+A.nom+" !","tour");await arPlay(S);}
+    else{arSay(S,arEN(S)+" agit en premier !","tourE");await arPlay(S);if(ui.arF!==S)return;await arFoePhase(A,S);}return;}
   if(a==="dt-ar-flee"){S.p.pv=0;S.log.push("🏳️ Tu lèves la main : abandon.");S.fin="🏳️ Abandon. C'est une défaite.";await arEnd(A,false);return;}
-  if(a==="dt-ar-pot"){const i=+b.getAttribute("data-v"),it=(F.inv||[])[i];if(!it||!(+it.qte-((S.potU||{})[i]||0)>0))return;if(S.ba){S.warn="Tu as déjà utilisé ton action bonus ce tour (boire une potion en est une).";return;}S.ba=1;const d=arRoll(arPotDice(it.n||""));S.p.pv=Math.min(S.p.max,S.p.pv+d);S.log.push("🧪 Tu bois « "+esc(it.n)+" » : +"+d+" PV.");S.pots=(S.pots||[]).concat([String(it.n)]);S.potU=S.potU||{};S.potU[i]=(S.potU[i]||0)+1;
-    S.menu="";return;}
-  if(a==="dt-ar-cap"){const k=b.getAttribute("data-v"),C=arCaps(S).find(c=>c.k===k);if(!C||!C.ok)return;if(C.ba&&S.ba){S.warn="Tu as déjà utilisé ton action bonus ce tour.";return;}
+  if(a==="dt-ar-pot"){const i=+b.getAttribute("data-v"),it=(F.inv||[])[i];if(!it||!(+it.qte-((S.potU||{})[i]||0)>0))return;if(S.ba){S.warn="Tu as déjà utilisé ton action bonus ce tour (boire une potion en est une).";return;}S.ba=1;const d=arRoll(arPotDice(it.n||""));S.p.pv=Math.min(S.p.max,S.p.pv+d);S.log.push("🧪 Tu bois « "+esc(it.n)+" » : +"+d+" PV.");arSay(S,arPF(S)+" boit « "+it.n+" » et récupère "+d+" PV !","heal");S.pots=(S.pots||[]).concat([String(it.n)]);S.potU=S.potU||{};S.potU[i]=(S.potU[i]||0)+1;
+    S.menu="";arPlay(S);return;}
+  if(a==="dt-ar-cap"){const k=b.getAttribute("data-v"),C=arCaps(S).find(c=>c.k===k);if(!C||!C.ok)return;if(C.ba&&S.ba){S.warn="Tu as déjà utilisé ton action bonus ce tour.";return;}const n0=S.log.length,sayNew=()=>{if(k!=="arts"&&k!=="deluge")S.log.slice(n0).forEach(l=>arSay(S,l,"info"));};
     if(k==="rage"){S.rage=true;S.log.push("😤 <strong>"+esc(A.nom)+" entre en rage !</strong>");}
     if(k==="vise"){S.vise=true;S.log.push("🎯 Visée stable : ta prochaine attaque aura l'avantage.");}
     if(k==="feinte"){const r=arD20(tlBonus(A,F,"Tromperie")),dd=10+(+S.e.sv||0);if(r.tot>=dd){S.vise=true;S.log.push("🎭 Feinte ("+r.tot+", DD "+dd+") : "+esc(S.e.s||S.e.n)+" mord à l'hameçon. Ta prochaine attaque aura l'avantage !");}else S.log.push("🎭 Feinte ("+r.tot+", DD "+dd+") : "+esc(S.e.s||S.e.n)+" ne se laisse pas avoir.");}
     if(k==="cacher"){const r=arD20(tlBonus(A,F,"Discrétion"));if(r.tot>=15){S.vise=true;S.log.push("🫥 Tu te caches ("+r.tot+", DD 15) : la foule hurle, l'adversaire te cherche… Ta prochaine attaque aura l'avantage !");}else S.log.push("🫥 Tu essaies de te cacher ("+r.tot+", DD 15), mais tout le monde te voit.");}
     if(k==="souffle"){const h=Math.min(S.p.max-S.p.pv,arRoll("1d10")+S.L);S.p.pv+=h;S.u.souffle=(S.u.souffle||0)+1;S.log.push("💨 Second souffle : +"+h+" PV.");}
     if(k==="sursaut"){S.surge=true;S.u.sursaut=1;S.log.push("⚡ Sursaut ! Ta prochaine action ne laissera pas l'adversaire riposter.");}
-    if(k==="chat"){S.smite=true;S.log.push("✝️ Ton prochain coup portera un châtiment divin.");return;}
+    if(k==="chat"){S.smite=true;S.log.push("✝️ Ton prochain coup portera un châtiment divin.");sayNew();arPlay(S);return;}
     if(k==="insp"){S.insp=(S.L>=15?12:S.L>=10?10:S.L>=5?8:6);S.u.insp=(S.u.insp||0)+1;S.log.push("🎶 La foule scande ton nom : +1d"+S.insp+" à ta prochaine attaque ou sauvegarde.");}
     if(k==="forme"){S.p.tmp=3*S.L;S.u.forme=1;S.log.push("🐻 Forme sauvage ! "+S.p.tmp+" PV temporaires.");}
     if(k==="ruse"){const L2=Object.keys(S.max||{}).map(Number).filter(n=>S.max[n]>0);let back=0;L2.forEach(n=>{const g=Math.ceil((S.max[n]-(S.slots[n]||0))/2);S.slots[n]=(S.slots[n]||0)+g;back+=g;});S.u.ruse=1;S.log.push("🌑 Ruse magique : "+back+" emplacement"+(back>1?"s":"")+" récupéré"+(back>1?"s":"")+".");}
     if(k==="accel"){S.surge=true;S.u.accel=(S.u.accel||0)+1;S.log.push("⚡ Sort accéléré : lance ton sort, tu rejoueras aussitôt.");}
     if(k==="restau"){const cap=Math.min(5,Math.ceil(S.L/2)),n=Object.keys(S.max||{}).map(Number).filter(n=>n<=cap&&(S.slots[n]||0)<S.max[n]).sort((a,b)=>b-a)[0];if(n){S.slots[n]++;S.u.restau=1;S.log.push("📘 Restauration arcanique : un emplacement de niveau "+n+" récupéré.");}}
-    if(k==="etincelle"){const pb=2+Math.floor((S.L-1)/4),sg=(S.mod||{}).sag||0,dd=8+pb+sg,nd=S.L>=18?4:S.L>=13?3:S.L>=7?2:1,r=arD20(S.e.sv);let d=arRoll(nd+"d8")+sg;const ok=r.tot>=dd;if(ok)d=Math.floor(d/2);d=Math.max(0,d);S.e.pv-=d;S.u.etincelle=(S.u.etincelle||0)+1;
-      S.log.push("✨ Étincelle divine (DD "+dd+") : "+esc(S.e.s||S.e.n)+" "+(ok?"résiste ("+r.tot+")":"échoue ("+r.tot+")")+", −"+d+" PV radiants.");S.menu="";await arNext(A,S);return;}
+    if(k==="etincelle"){const pb=2+Math.floor((S.L-1)/4),sg=(S.mod||{}).sag||0,dd=8+pb+sg,nd=S.L>=18?4:S.L>=13?3:S.L>=7?2:1,r=arFoeSave(S.e.sv);let d=arRoll(nd+"d8")+sg;const ok=r.tot>=dd;if(ok)d=Math.floor(d/2);d=Math.max(0,d);S.e.pv-=d;S.u.etincelle=(S.u.etincelle||0)+1;
+      arSay(S,arPN(S)+" lance "+tt("Étincelle divine")+" !","atk");S.log.push("✨ Étincelle divine (DD "+dd+") : "+esc(S.e.s||S.e.n)+" "+(ok?"résiste ("+r.tot+")":"échoue ("+r.tot+")")+", −"+d+" PV radiants.");sayNew();S.menu="";await arNext(A,S);return;}
     if(k==="marque"){S.mark=true;S.log.push("🏹 Tu marques ta proie : +1d6 à chacun de tes coups.");}
     if(k==="arts"||k==="deluge"){const x=arMartial(F);if(!x||glCheck(x)){S.warn="Il te faut une attaque à mains nues bien configurée dans ta fiche de gladiateur.";return;}if(k==="deluge")S.u.deluge=(S.u.deluge||0)+1;
       for(let i=0;i<(k==="deluge"?2:1)&&S.e.pv>0;i++)S.log.push(arHit(S,x,{nm:(k==="deluge"?"🌀 Déluge : ":"👊 ")+x.n}));}
-    if(C.ba)S.ba=1;S.menu="";if(arCheckEnd(S))await arEnd(A,S.e.pv<=0);return;}
+    if(C.ba)S.ba=1;S.menu="";sayNew();await arPlay(S);if(ui.arF!==S)return;if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);render();}return;}
   if(a==="dt-ar-act"){const x=glActs(F)[+b.getAttribute("data-v")];if(!x)return;const err=glCheck(x);if(err){S.warn="« "+x.n+" » est mal configurée : "+err+" Corrige ta fiche de gladiateur, ou joue autre chose.";return;}
     const nv=+x.niv||0;let used=0;if(nv){used=[1,2,3,4,5,6,7,8,9].find(n=>n>=nv&&(S.slots[n]||0)>0)||0;if(!used){S.warn="Plus d'emplacement de sort de niveau "+nv+" ou plus pour « "+x.n+" ». Joue autre chose.";return;}S.slots[used]--;}
     const E=S.e,D=tbDmgF(x.dmg||""),roll=crit=>D?(D.f?arRoll(crit?tbCritF(D.f):D.f):D.flat||0):0,cn=k=>((PT_CONDS.find(c=>c[0]===k)||[,""])[1]||"").toLowerCase();let t="";
-    if(x.t==="soin"){const d=roll(false);S.p.pv=Math.min(S.p.max,S.p.pv+d);t="💚 "+esc(tt(x.n))+" : +"+d+" PV.";}
-    else if(x.t==="auto"){const H=glHit(x),d=roll(false);t="🌫️ "+esc(tt(x.n))+(x.fx?" : "+esc(x.fx):"");let ok=false;
-      if(H&&H.dd!=null){const r=arD20(E.sv);ok=r.tot>=H.dd;t+=" (DD "+H.dd+" "+String(H.car||"dex").toUpperCase()+" : "+esc(E.s||E.n)+" "+(ok?"résiste, "+r.tot:"échoue, "+r.tot)+")";}
-      if(d){E.pv-=d;t+=" · −"+d+" PV";}if(x.eff&&!ok){S.cond=x.eff;t+=" · "+esc(E.s||E.n)+" devient "+esc(cn(x.eff));}
+    const say0=()=>{arMark(S);arSay(S,arPN(S)+" lance "+tt(x.n)+" !","atk");},ty=arDtOf(x);
+    if(x.t==="soin"){say0();const d=roll(false);S.p.pv=Math.min(S.p.max,S.p.pv+d);t="💚 "+esc(tt(x.n))+" : +"+d+" PV.";arSay(S,arPF(S)+" récupère "+d+" PV !","heal");}
+    else if(x.t==="auto"){say0();const H=glHit(x);let d=roll(false);t="🌫️ "+esc(tt(x.n))+(x.fx?" : "+esc(x.fx):"");let ok=false;
+      if(H&&H.dd!=null){const r=arFoeSave(E.sv);ok=r.tot>=H.dd;S.rTxt="DD "+H.dd+" · sauvegarde de "+arEN(S)+" : "+r.tot;t+=" (DD "+H.dd+" "+String(H.car||"dex").toUpperCase()+" : "+esc(E.s||E.n)+" "+(ok?"résiste, "+r.tot:"échoue, "+r.tot)+")";arSay(S,ok?arEN(S)+" résiste !":arEN(S)+" rate sa sauvegarde !",ok?"miss":"hit");}
+      else if(x.fx)arSay(S,arCap(x.fx),"info");
+      if(d){const RS=arResApply(S,d,ty,0);d=RS.d;E.pv-=d;t+=" · −"+d+" PV";if(!RS.imm)arSay(S,arPF(S)+" fait "+arDmgTxt(d,ty)+" !","dmg");}if(x.eff&&!ok){S.cond=x.eff;t+=" · "+esc(E.s||E.n)+" devient "+esc(cn(x.eff));arSay(S,arEN(S)+" est maintenant "+cn(x.eff)+" !","info");}
       if(x.bf){const p=String(x.bf).split(":");if(p[0]==="ca"){const n=+p[1]||0;S.p.ca+=n;if(p[2]==="t")S.caT=(S.caT||0)+n;t+=" · +"+n+" à ta CA"+(p[2]==="t"?" jusqu'à ton prochain tour":"");}
         if(p[0]==="tmp"){const n=/d/.test(p[1])?arRoll(p[1]):(+p[1]||0);S.p.tmp=Math.max(S.p.tmp||0,n);t+=" · "+n+" PV temporaires";}
-        if(p[0]==="insp"){S.insp=+p[1]||4;t+=" · +1d"+S.insp+" à ta prochaine attaque";}if(p[0]==="adv"){S.vise=true;S.advN=1;t+=" · avantage à ta prochaine attaque";}if(p[0]==="mark"){S.mark=true;t+=" · +1d6 à chacun de tes coups";}}
+        if(p[0]==="insp"){S.insp=+p[1]||4;t+=" · +1d"+S.insp+" à ta prochaine attaque";}if(p[0]==="adv"){S.vise=true;S.advN=1;t+=" · avantage à ta prochaine attaque";}if(p[0]==="mark"){S.mark=true;t+=" · +1d6 à chacun de tes coups";}
+        {const bt=t.split(" · ").slice(-1)[0];if(bt&&!x.fx&&!/PV$|devient/.test(bt))arSay(S,arCap(arStrip(bt)),"info");}}
       t+=".";}
     else{const H=glHit(x);
-      if(H.dd!=null){const r=arD20(E.sv);const ok=r.tot>=H.dd;let d=roll(false);if(ok)d=x.nh?0:Math.floor(d/2);t="✨ "+esc(tt(x.n))+" (DD "+H.dd+") : "+esc(E.s||E.n)+" "+(ok?"résiste ("+r.tot+")":"échoue ("+r.tot+")");
-        if(d){E.pv-=d;t+=", −"+d+" PV";}if(!ok&&x.eff){S.cond=x.eff;t+=", et devient "+esc(cn(x.eff));}t+=".";}
+      if(H.dd!=null){say0();const r=arFoeSave(E.sv);const ok=r.tot>=H.dd;S.rTxt="DD "+H.dd+" · sauvegarde de "+arEN(S)+" : "+r.tot;let d=roll(false);if(ok)d=x.nh?0:Math.floor(d/2);t="✨ "+esc(tt(x.n))+" (DD "+H.dd+") : "+esc(E.s||E.n)+" "+(ok?"résiste ("+r.tot+")":"échoue ("+r.tot+")");
+        arSay(S,ok?(d?arEN(S)+" résiste à moitié !":arEN(S)+" résiste !"):arEN(S)+" rate sa sauvegarde !",ok?"miss":"hit");
+        if(d){const RS=arResApply(S,d,ty,0);d=RS.d;E.pv-=d;t+=", −"+d+" PV";if(!RS.imm)arSay(S,arPF(S)+" fait "+arDmgTxt(d,ty)+" !","dmg");}if(!ok&&x.eff){S.cond=x.eff;t+=", et devient "+esc(cn(x.eff));arSay(S,arEN(S)+" est maintenant "+cn(x.eff)+" !","info");}t+=".";}
       else t=arHit(S,x);}
     if(used)t+=" (emplacement niv. "+used+")";S.log.push(t);S.menu="";
     await arNext(A,S);}}
@@ -5310,7 +5376,7 @@ async function arStart(A){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;
       if(!R){R={ar:key,rang:0,jetons:jt0,adv:adv0};if(AA.ent){Ar.entrees=Object.assign({},Ar.entrees||{});Ar.entrees[AA.ent]=Math.max(0,(+Ar.entrees[AA.ent]||0)-1);}Ar.run=R;}
       Ar.combat=1;return Ar;};return {};}));
   if(!ok)return;const R1=arRun(((ui.feu||{}).dt||{}).arene||{})||{ar:key,rang:0,adv:adv0},AA1=AR_ARENES[R1.ar],rg1=+R1.rang||0,adv=R1.adv||adv0,sl={};const EM=((F.sorts||{}).empl)||{};Object.keys(EM).forEach(k=>{sl[+k]=Math.max(0,+((EM[k]||{}).max)||0);});
-  ui.arF={aid:A.id,ar:R1.ar,rg:rg1,adv,s0:String(adv).split(",")[0],p:{pv:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,max:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,ca:+F.ca||+((A.stats||{}).ca)||10},e:arFoe(R1.ar,rg1,adv),slots:sl,max:Object.assign({},sl),mod:{cha:tlBonus(A,F,"mod.cha"),sag:tlBonus(A,F,"mod.sag")},log:[],menu:"",L:lvl,cls:arCls(A),u:{},sav:{for:tlBonus(A,F,"sauv.for"),con:tlBonus(A,F,"sauv.con"),ath:Math.max(tlBonus(A,F,"Athlétisme"),tlBonus(A,F,"Acrobaties"))}};
+  ui.arF={aid:A.id,ar:R1.ar,rg:rg1,adv,s0:String(adv).split(",")[0],p:{pv:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,max:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,ca:+F.ca||+((A.stats||{}).ca)||10},e:arFoe(R1.ar,rg1,adv),slots:sl,max:Object.assign({},sl),mod:{cha:tlBonus(A,F,"mod.cha"),sag:tlBonus(A,F,"mod.sag")},log:[],menu:"",L:lvl,cls:arCls(A),u:{},sav:{for:tlBonus(A,F,"sauv.for"),con:tlBonus(A,F,"sauv.con"),ath:Math.max(tlBonus(A,F,"Athlétisme"),tlBonus(A,F,"Acrobaties"))},pn:A.nom,ini:0,side:"p"};
   ui.arF.log.push("🏟️ "+esc(AA1.l)+", manche "+(rg1+1)+" / "+AA1.n+" ! La foule hurle. Face à toi : <strong>"+esc(adv)+"</strong>."+(abandon?" (Ton combat précédent, abandonné, compte comme une défaite.)":""));}
 // Récompense du champion du Champ du Triomphe : un objet très rare au choix, propre à l'arène (ne se revend pas)
 const AR_RECOMP=[
