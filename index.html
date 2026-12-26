@@ -255,7 +255,7 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .gssell,.gsadd form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:14px 0;max-width:760px}.gssell h3{width:100%;margin:0}.gssell .desc{width:100%;margin:0}.gssell label,.gsadd label{display:flex;flex-direction:column;font-size:13px}.gssell .toast{width:100%}.gsadd{margin-top:12px}
 .dtbox .dtwhere{margin:4px 0;font-size:14px;color:var(--ink-soft)}
 .dtbox .tlforms{list-style:none;padding:0;margin:4px 0}.dtbox .tlforms li{margin:6px 0}.dtbox .tlforms .arlad{display:flex;gap:0;margin:4px 0}
-.relbox h4{margin:10px 0 2px;font-size:15px}.relbox .rellist{margin:2px 0 6px;padding-left:18px}.relbox .rellist li{margin:3px 0}.relbox .reltag{font-size:12px;opacity:.75}.relbox .relteach{margin:3px 0 2px;padding:3px 8px;border-left:3px solid #d8b45e;background:rgba(216,180,94,.12);font-size:14px}.relbox .favpanel{margin:6px 0;padding:6px 8px;border:1px dashed rgba(120,90,40,.4);border-radius:6px}.relbox .favsec{margin:6px 0 2px;font-weight:600;font-size:14px}.relbox .relmsg{font-weight:600;color:#5b3d0a}.feutitre{margin:0;font-weight:700;color:#b8860b;letter-spacing:.04em;text-shadow:0 0 6px rgba(255,215,0,.6)}.feusrc.maudit{color:#8a1f5a;font-weight:600}.relbox .relen{color:#8a2a1a}
+.relbox h4{margin:10px 0 2px;font-size:15px}.relbox .rellist{margin:2px 0 6px;padding-left:18px}.relbox .rellist li{margin:3px 0}.relbox .reltag{font-size:12px;opacity:.75}.relbox .relteach{margin:3px 0 2px;padding:3px 8px;border-left:3px solid #d8b45e;background:rgba(216,180,94,.12);font-size:14px}.relbox .favpanel{margin:6px 0;padding:6px 8px;border:1px dashed rgba(120,90,40,.4);border-radius:6px}.relbox .favsec{margin:6px 0 2px;font-weight:600;font-size:14px}.relbox .relmsg{font-weight:600;color:#5b3d0a}.hfbox .hflist{list-style:none;padding:0;margin:4px 0}.hfbox .hflist li{margin:5px 0}.hfbox .hflist li.ok strong{color:#8a5b12}.hfbox .hflist li.lock{opacity:.55}.feutitre{margin:0;font-weight:700;color:#b8860b;letter-spacing:.04em;text-shadow:0 0 6px rgba(255,215,0,.6)}.feusrc.maudit{color:#8a1f5a;font-weight:600}.relbox .relen{color:#8a2a1a}
 .dtbox .dtbal{font-size:1.15em;margin:2px 0 6px}
 .dtbox .dtact{margin:8px 0;border-top:1px solid rgba(216,180,94,.25);padding-top:6px}
 .dtbox .dtact>summary{cursor:pointer;font-weight:600}
@@ -2599,7 +2599,7 @@ async function musUpload(file,i){const msg=document.getElementById("crup-msg-"+i
     for(let k=0;k<n;k++){say("Téléversement… "+Math.round(k/n*100)+" %");await setDoc(doc(db,"musiques",id,"morceaux",String(k)),{d:Bytes.fromUint8Array(buf.slice(k*CH,(k+1)*CH))});}
     const u=document.querySelector('#feuform [data-f="crMus.s.'+i+'.u"]'),t=document.querySelector('#feuform [data-f="crMus.s.'+i+'.n"]');if(u)u.value="fs:"+id;if(t&&!t.value)t.value=String(file.name||"").replace(/\.[^.]+$/,"").slice(0,60);feuRead();feuSaveSoon();say("✓ Fichier téléversé.");}
   catch(e){console.error(e);say("Échec du téléversement : "+(e&&e.code||"erreur"));}}
-document.addEventListener("change",e=>{if(e.target&&e.target.id==="fav-p"){ui.favP=e.target.value;render();return;}if(e.target&&e.target.id==="tlp-pick"){ui.tlSel=e.target.value;try{localStorage.setItem("rdv-tlsel",ui.tlSel);}catch(e2){}render();}});
+document.addEventListener("change",e=>{if(e.target&&e.target.getAttribute&&e.target.getAttribute("data-hft")){const aid=e.target.getAttribute("data-hft"),v=e.target.value;run("Titre",async()=>{await setDoc(doc(db,"feuilles",aid),{celeb:{titre:v}},{merge:true});if(ui.feu&&feuId===aid)ui.feu.celeb=Object.assign({},ui.feu.celeb||{},{titre:v});}).then(()=>render());return;}if(e.target&&e.target.id==="fav-p"){ui.favP=e.target.value;render();return;}if(e.target&&e.target.id==="tlp-pick"){ui.tlSel=e.target.value;try{localStorage.setItem("rdv-tlsel",ui.tlSel);}catch(e2){}render();}});
 document.addEventListener("change",e=>{const el=e.target&&e.target.closest&&e.target.closest("[data-crup]");if(!el||!el.files||!el.files[0])return;musUpload(el.files[0],+el.getAttribute("data-crup")||0);el.value="";});
 // Crescendo (Don d'Aurora) : jusqu'à 5 chansons dans la fiche, une cochée = celle qui joue quand le Crescendo est actif en combat
 function feuCrMusBox(F){if(!(((F.sorts||{}).liste)||[]).some(x=>x&&x.don&&/^crescendo/i.test(x.n||"")))return "";const M=F.crMus||{},L=M.s||[],a=+M.a||0;
@@ -2831,7 +2831,7 @@ function feuView(id){feuRollCss();
     '<label>Autres notes d\'équipement'+feuTa("equip",F.equip,4,"Armure portée, ce qui est sur le cheval, ce qui est resté à l\'auberge…")+'</label></section>';
   // compagnons
   if((a.compagnons||[]).length)h+='<section class="feubox sheetcompv"><h3>Compagnons</h3><ul>'+a.compagnons.map(c=>'<li>'+(c.token?'<img src="'+esc(c.token)+'" alt="" width="48" height="48">':'<span class="sctok ph" aria-hidden="true">'+(EC_INV[c.t]||EC_INV.autre).i+'</span>')+'<span><strong>'+esc(c.n||"")+'</strong><span class="desc">'+esc((EC_INV[c.t]||EC_INV.autre).l)+(c.ca!=null&&c.ca!==""?' · CA '+esc(c.ca):'')+(c.pv?' · PV '+esc(c.pv):'')+'</span>'+(c.st?feuCompJets(c):'')+(c.st?'<details class="scstv"><summary>Bloc de stats</summary><div class="wikibody">'+esc(c.st).replace(/\n/g,"<br>")+'</div></details>':'')+'</span></li>').join("")+'</ul><p class="desc">Ils se gèrent dans « Modifier le profil » de la fiche publique.</p></section>';
-  h+=donView(F,dm);h+='<section class="feubox"><h3>⏳ Temps libre</h3><p><strong>'+dtFmtJ(dtBal(a,F))+'</strong> de temps libre. <a class="btn sm" href="#tempslibre" data-a="tlp-sel" data-id="'+esc(a.id)+'">Ouvrir le Temps libre →</a></p></section>'+relBox(a,F,dm);
+  h+=donView(F,dm);h+='<section class="feubox"><h3>⏳ Temps libre</h3><p><strong>'+dtFmtJ(dtBal(a,F))+'</strong> de temps libre. <a class="btn sm" href="#tempslibre" data-a="tlp-sel" data-id="'+esc(a.id)+'">Ouvrir le Temps libre →</a></p></section>'+relBox(a,F,dm)+hfBox(a,F);
   h+='<section class="feubox"><h3>Notes</h3>'+feuTa("notes",F.notes,6,"Ce que ton personnage veut retenir : noms, indices, dettes, promesses…")+'</section>';
   h+='<div class="actions"><a class="btn ghost" href="#perso-'+esc(a.id)+'">← Fiche publique</a></div>';
   return h+'</form>'+feuLecModal();
@@ -2863,7 +2863,8 @@ function lecBook(tx){const ms=/\[\[manuscrit\]\]/.test(tx),pg=tx.replace(/\[\[ma
 function feuSaveSoon(){feuDirty=true;const el=document.getElementById("feusave");if(el)el.textContent="…";clearTimeout(feuT);feuT=setTimeout(feuSaveNow,1200);}
 async function feuSaveNow(){clearTimeout(feuT);const f=document.getElementById("feuform");const id=f?f.getAttribute("data-id"):feuId;const a=aventuriers.find(x=>x.id===id);if(!a||!ui.feu)return;
   const o=feuClean(ui.feu);o.proprietaire=a.proprietaire||"";o.majLe=serverTimestamp();
-  try{await setDoc(doc(db,"feuilles",id),o,{mergeFields:Object.keys(o)});feuDirty=false;ui.feuErr="";
+  const pv0=feuDoc&&feuDoc.pv?feuDoc.pv.act:"",ko=o.pv.act!==""&&+o.pv.act<=0&&(pv0===""||pv0==null||+pv0>0);
+  try{await setDoc(doc(db,"feuilles",id),o,{mergeFields:Object.keys(o)});if(ko){const H=Object.assign({},((feuDoc||{}).celeb||{}).hf||{});H.ko=(+H.ko||0)+1;setDoc(doc(db,"feuilles",id),{celeb:{hf:H}},{merge:true}).catch(e=>console.warn(e));}feuDirty=false;ui.feuErr="";
     // garde la fiche publique à jour (le Mode Partie lit PV max, CA et Perception passive)
     const R=feuCalcs(a,ui.feu),st=Object.assign({},a.stats||{}),nw={};if(o.pv.max!=="")nw.pv=o.pv.max;if(o.ca!=="")nw.ca=o.ca;nw.pp=Math.max(0,Math.min(40,R.pp));
     if(Object.keys(nw).some(k=>st[k]!==nw[k])){Object.assign(st,nw);await updateDoc(doc(db,"aventuriers",id),{stats:st,majLe:serverTimestamp()});}
@@ -5195,6 +5196,7 @@ async function arEnd(A,win){const S=ui.arF;if(!S||S.saved)return;S.saved=1;const
       if(fin){const T=Ar.titres&&typeof Ar.titres==="object"?Object.assign({},Ar.titres):{};const tk={locale:"loc",regionale:"reg",majeure:"maj"}[S.ar];T[tk]=(+T[tk]||0)+1;Ar.titres=T;if(AA.gain){Ar.entrees=Object.assign({},Ar.entrees||{});Ar.entrees[AA.gain]=(+Ar.entrees[AA.gain]||0)+1;}if(S.ar==="majeure")Ar.recomp=(+Ar.recomp||0)+1;Ar.run=null;}
       else if(j<=0){Ar.run=null;elim=true;}else Ar.run={ar:S.ar,rang:win?rg+1:rg,jetons:j,adv:arAdv().n};Ar.combat=0;return Ar;};
     const o={};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(fin&&AA.celeb){const Ce=Object.assign({},F.celeb||{});Ce.pts=(+Ce.pts||0)+AA.celeb;o.celeb=Ce;}
+    if(!win&&S.p&&S.p.pv<=0)hfBump(F,o,"ko");
     if(!win&&S.p&&S.p.pv<=0&&(F.inv||[]).some(invMaudit))o.inv=(F.inv||[]).map(it=>invMaudit(it)?Object.assign({},it,{src:"champion:libre"}):it);
     if(pots.length){const inv=(o.inv||F.inv||[]).slice();pots.forEach(n=>{const k=inv.findIndex(y=>String(y.n)===n&&+y.qte>0);if(k>=0){inv[k]=Object.assign({},inv[k],{qte:Math.floor(+inv[k].qte)-1});if(inv[k].qte<=0)inv.splice(k,1);}});o.inv=inv;}return o;}));
   {const un=t=>String(t).replace(/<[^>]+>/g,"").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"),st=S.log.map(un).filter(l=>/\(\d+/.test(l)).map(l=>l.replace(/^[^\wÀ-ÿ]+/,"")).join(" | ");
@@ -5293,7 +5295,7 @@ async function tlCalm(A){const r=ui.tlW||"metier",F0=ui.feu&&feuId===A.id?ui.feu
       if(R.d>=98){const e=dtPick(TL_BIZ_BON);recs.push({type:"activite",act:"commerce",bid:bid2,detail:("Commerce « "+(B.n||"")+" » à "+rb+" : "+e+". Propose-lui l'occasion.").slice(0,300)});msg+=" ✨ "+e+".";}
       ui.dtD={biz:B};return o;};}}
   ui.dtBusy=true;let jEff=j;
-  const ok=await run("Temps libre",async()=>{await dtDo(A,j,lab+" à "+rn,F=>{let o={};if(check){const fo=check(F);jEff=j;const D=F.dt||{};if(fo.j>=fo.t-1e-9){const M=Object.assign({armures:"",armes:"",outils:"",langues:""},F.maitr||{}),key=fo.k==="outil"?"outils":"langues";M[key]=(String(M[key]||"").trim()?String(M[key]).trim()+", ":"")+fo.c;o.maitr=M;ui.dtFormDone=fo;ui.dtFormSet=null;msg="🎓 Appris : "+fo.c+" ! C'est ajouté à tes maîtrises.";}else{ui.dtFormSet=fo;msg="Progrès : "+dtFmtJ(fo.j)+" sur "+dtFmtJ(fo.t)+".";}cp=-5*j*100;}
+  const ok=await run("Temps libre",async()=>{await dtDo(A,j,lab+" à "+rn,F=>{let o={};if(check){const fo=check(F);jEff=j;const D=F.dt||{};if(fo.j>=fo.t-1e-9){const M=Object.assign({armures:"",armes:"",outils:"",langues:""},F.maitr||{}),key=fo.k==="outil"?"outils":"langues";M[key]=(String(M[key]||"").trim()?String(M[key]).trim()+", ":"")+fo.c;o.maitr=M;ui.dtFormDone=fo;ui.dtFormSet=null;msg="🎓 Appris : "+fo.c+" ! C'est ajouté à tes maîtrises.";}else{ui.dtFormSet=fo;msg="Progrès : "+dtFmtJ(fo.j)+" sur "+dtFmtJ(fo.t)+".";}cp=-5*j*100;hfBump(F,o,"ent",j);}
       if(patch)Object.assign(o,patch(F));if(cp>0)o.bourse=bourseCredit(F.bourse,cp);else if(cp<0){const b2=bourseDebit(F.bourse,-cp);if(!b2)throw new Error("Pas assez d'argent dans ta bourse ("+gsFmt(-cp/100)+").");o.bourse=b2;}return o;});
     for(const x of recs)await tlRec(A,x);});
   ui.dtBusy=false;if(!ok)ui.dtFormSet=null;if(ok){ui.dtMsg=esc(lab)+(L.length?" : "+esc(tlFmt(L)):"")+"<br>"+esc(msg);ui.tlEn="";ui.tlSp="";ui.tlOn="";ui.tlCe="";ui.tlBn="";}}
@@ -5430,7 +5432,48 @@ function favApply(){if(!isAdmin||!pointsMap)return;tlAll.filter(x=>x.act==="fave
   if(U&&favConsumed(x.sujet)){if(f)bt.update(doc(db,"faveurs",f.id),{statut:"donnee",donneLe:serverTimestamp()});tlAll.filter(y=>y.act==="mendiants"&&y.sujet===x.sujet).forEach(y=>bt.delete(doc(db,"tempslibre",y.id)));}
   bt.update(doc(db,"tempslibre",x.id),{reponse:note});
   bt.commit().then(()=>{if(f&&f.guet)return tlComp(A,"faveur","Cette faveur venait d'un guetteur de la Guilde des voleurs ("+(f.lieu||"les bas quartiers")+") : la Guilde viendra réclamer un service en retour, ou a noté que "+A.nom+" a la bourse bien garnie.");}).catch(e=>{console.warn("faveur",e);FAV_DONE.delete(x.id);});});}
-const REL_ACT={rue:"🪙 Des bas quartiers",fete:"🍷 Fête",temple:"🙏 Temple",guilde:"🧭 Guilde",mendiants:"🪙 Mendiants",perso:"✍️ Noté par toi",dm:"📜 Ajouté par le Maître de la Guilde"};
+// ---------- Hauts faits : l'app compte ce que chaque personnage accomplit ; au palier, un titre et souvent une récompense troll. Cachés tant qu'ils ne sont pas débloqués.
+// Compteurs gardés dans feuille.celeb.hf (fl : spectacles ratés, fete : fêtes, ko : chutes à 0 PV, ent : jours d'entraînement, vus : hauts faits déjà remis).
+const HF_N=100;
+const HF=[
+ {id:"gueux",i:"🪙",t:"Roi des Gueux",c:"Donner à "+HF_N+" mendiants",k:S=>S.dons>=HF_N,r:"Une couronne de capsules de bouteille, maudite 😈 (et tous les mendiants s'inclinent sur ton passage).",item:{n:"Couronne de capsules du Roi des Gueux",eq:"tete",src:"champion:eternel",notes:"Capsules rouillées et ficelle. Les mendiants s'inclinent. Ne s'enlève jamais."}},
+ {id:"chouchou",i:"🏟️",t:"Chouchou de l'Arène",c:"Perdre 50 combats d'arène",k:S=>S.arD>=50,r:"La foule t'adore quand même : un bouquet de fleurs fanées et +20 de célébrité.",cel:20,item:{n:"Bouquet de fleurs fanées",notes:"Lancé par la foule après ta 50e défaite. Elle t'aime quand même."}},
+ {id:"boucher",i:"🏟️",t:"Boucher du Sable",c:"Gagner "+HF_N+" combats d'arène",k:S=>S.arV>=HF_N,r:"Un tablier de boucher brodé à ton nom, offert par l'arène.",item:{n:"Tablier du Boucher du Sable",notes:"Brodé à ton nom en fil rouge. Taché. Fièrement porté."}},
+ {id:"tomates",i:"🍅",t:"Tomates Pourries",c:"Faire 20 spectacles avec un 1 naturel",k:S=>S.n1>=20,r:"Une tomate pourrie qui ne se jette pas. Jamais. 😈",item:{n:"Tomate pourrie (souvenir)",src:"champion:eternel",notes:"Souvenir de tes 20 pires prestations. Elle ne pourrit plus. Elle ne se jette pas."}},
+ {id:"rockstar",i:"🎸",t:"Rock Star",c:"Donner "+HF_N+" spectacles",k:S=>S.show>=HF_N,r:"Des groupies te suivent partout (elles sont dans ton carnet des relations).",contact:"Tes groupies : une douzaine d'admirateurs hurlants qui te suivent de ville en ville"},
+ {id:"veteran",i:"📜",t:"Vieux de la vieille",c:"Terminer 50 quêtes",k:S=>S.quetes>=50,r:"Les recrues de la Guilde te demandent conseil (et te traitent de « grand-papa »)."},
+ {id:"mission",i:"📜",t:"Toujours en mission",c:"Terminer 100 quêtes",k:S=>S.quetes>=100,r:"Une médaille de la Guilde plaquée… cuivre.",item:{n:"Médaille de la Guilde (plaquée cuivre)",eq:"bijou",notes:"Pour 100 quêtes. La Guilde a eu un petit problème de budget."}},
+ {id:"aimant",i:"⚠️",t:"Aimant à Problèmes",c:"Collectionner "+HF_N+" complications",k:S=>S.comp>=HF_N,r:"L'univers t'envoie un mot d'excuse.",item:{n:"Mot d'excuse de l'univers",notes:"« Désolé pour tout ça. Ça va continuer. — L'univers »"}},
+ {id:"fouineur",i:"🔍",t:"Fouineur",c:"Mener "+HF_N+" enquêtes",k:S=>S.enq>=HF_N,r:"Une loupe géante (désavantage en Discrétion quand tu la tiens).",item:{n:"Loupe géante du Fouineur",notes:"Grande comme une poêle. Désavantage en Discrétion quand tu la tiens."}},
+ {id:"fetard",i:"🍷",t:"Fêtard Légendaire",c:"Faire "+HF_N+" fêtes",k:S=>S.fete>=HF_N,r:"Une gueule de bois permanente… et 3 contacts de plus dans ton carnet.",contacts:3},
+ {id:"cafard",i:"💀",t:"Increvable",c:"Tomber 20 fois à 0 PV",k:S=>S.ko>=20,r:"Rien ne te tue : avantage à vie aux jets de sauvegarde contre la mort."},
+ {id:"polyglotte",i:"🎓",t:"Polyglotte",c:"Parler 10 langues",k:S=>S.langs>=10,r:"Tu parles même le Poulet 🐔 (ajouté à tes langues).",langue:"Poulet"},
+ {id:"magnat",i:"🏪",t:"Magnat",c:"Posséder un commerce de 10 000 po",k:S=>S.biz>=10000,r:"Un chapeau haut-de-forme en or.",item:{n:"Haut-de-forme en or du Magnat",eq:"tete",notes:"En or. Lourd. Indispensable."}},
+ {id:"bling",i:"👑",t:"Sa Majesté le Bling",c:"Réunir les 8 trésors du champion",k:S=>S.bling,r:"La Couronne du Roi du Bling, pour toujours."}];
+function hfStats(a,F){const D=F.dt||{},Ar=D.arene||{},H=((F.celeb||{}).hf)||{},mine=tlAll.filter(x=>x.aid===a.id);
+  return {dons:new Set(mine.filter(x=>x.act==="mendiants"||x.act==="faveur").map(x=>x.sujet)).size,arV:+Ar.v||0,arD:+Ar.d||0,show:+((F.celeb||{}).n)||0,flop:+H.fl||0,n1:+H.n1||0,
+    quetes:questsOf(a).length,comp:mine.filter(x=>x.type==="complication").length,enq:mine.filter(x=>x.type==="enquete").length,fete:+H.fete||0,ko:+H.ko||0,ent:+H.ent||0,
+    langs:String(((F.maitr||{}).langues)||"").split(/[,;\n]/).map(x=>x.trim()).filter(x=>x&&!/^poulet$/i.test(x)).length,biz:+((D.biz||{}).val)||0,bling:(F.inv||[]).some(x=>x.n===AR_ROI.n)};}
+function hfBump(F,o,k,n){const Ce=Object.assign({},F.celeb||{},o.celeb||{}),H=Object.assign({},Ce.hf||{});H[k]=(+H[k]||0)+(n||1);Ce.hf=H;o.celeb=Ce;return o;}
+const HF_SYNC=new Set();
+async function hfSync(a,F){if(!a||!F||!user)return;const mine=a.proprietaire===user.uid;if(!mine&&!isAdmin)return;const vus=(((F.celeb||{}).hf||{}).vus)||[],S=hfStats(a,F),nw=HF.filter(h=>h.k(S)&&vus.indexOf(h.id)<0&&!HF_SYNC.has(a.id+h.id));if(!nw.length)return;
+  nw.forEach(h=>HF_SYNC.add(a.id+h.id));
+  try{const ref=doc(db,"feuilles",a.id),sn=await getDoc(ref),F2=sn.exists()?sn.data():{},Ce=Object.assign({},F2.celeb||{}),H=Object.assign({},Ce.hf||{}),V=(H.vus||[]).slice(),inv=(F2.inv||[]).slice(),o={};let M=null;
+    const todo=nw.filter(h=>V.indexOf(h.id)<0);if(!todo.length)return;
+    todo.forEach(h=>{V.push(h.id);if(h.item&&!inv.some(y=>y.n===h.item.n))inv.push(Object.assign({qte:1,valeur:0,type:"autre"},h.item));if(h.cel)Ce.pts=(+Ce.pts||0)+h.cel;
+      if(h.langue){M=M||Object.assign({armures:"",armes:"",outils:"",langues:""},F2.maitr||{});if(!new RegExp("(^|,\\s*)"+h.langue+"(\\s*,|$)","i").test(M.langues))M.langues=(String(M.langues||"").trim()?String(M.langues).trim()+", ":"")+h.langue;}});
+    H.vus=V;Ce.hf=H;if(!Ce.titre)Ce.titre=todo[todo.length-1].t;o.celeb=Ce;o.inv=inv;if(M)o.maitr=M;o.proprietaire=a.proprietaire||"";
+    await setDoc(ref,o,{merge:true});if(ui.feu&&feuId===a.id){ui.feu.celeb=Ce;ui.feu.inv=inv;if(M)ui.feu.maitr=M;}
+    for(const h of todo){await tlRec(a,{type:"activite",act:"haut-fait",sujet:h.id,bid:dtRegOf(a),detail:("🏅 Haut fait : « "+h.t+" » ("+h.c.toLowerCase()+"). "+h.r+" Un article du Crieur ?").slice(0,300)});
+      if(h.contact)await tlRec(a,{type:"contact",act:"hf",bid:dtRegOf(a),detail:h.contact});
+      for(let i=0;i<(h.contacts||0);i++)await tlRec(a,{type:"contact",act:"fete",bid:dtRegOf(a),detail:(dtPick(TL_CONTACT.nom)+", "+dtPick(TL_CONTACT.metier)+" rencontré au fond d'une fête mémorable (allié)").slice(0,300)});}
+    ui.hfNew=todo.map(h=>h.i+" "+h.t).join(", ");render();}catch(e){console.warn("hauts faits",e);nw.forEach(h=>HF_SYNC.delete(a.id+h.id));}}
+function hfBox(a,F){setTimeout(()=>hfSync(a,F),0);const vus=(((F.celeb||{}).hf)||{}).vus||[],S=hfStats(a,F),got=HF.filter(h=>vus.indexOf(h.id)>=0||h.k(S)),tit=(F.celeb||{}).titre||"";
+  let h='<section class="feubox hfbox"><h3>🏅 Hauts faits ('+got.length+' / '+HF.length+')</h3>'+(ui.hfNew?'<p class="relmsg">🎉 Nouveau haut fait : '+esc(ui.hfNew)+' !</p>':'')+
+    '<ul class="hflist">'+HF.map(x=>{const ok=got.indexOf(x)>=0;return ok?'<li class="ok"><strong>'+x.i+' '+esc(x.t)+'</strong> · <span class="desc">'+esc(x.c)+'</span><br>'+esc(x.r)+'</li>':'<li class="lock">❔ <strong>???</strong> <span class="desc">'+x.i+' un haut fait caché…</span></li>';}).join("")+'</ul>';
+  const T=got.map(x=>x.t);if(T.length)h+='<label for="hf-tit-'+esc(a.id)+'">Titre affiché<select id="hf-tit-'+esc(a.id)+'" data-hft="'+esc(a.id)+'"><option value="">Aucun</option>'+T.map(t=>'<option'+(t===tit?' selected':'')+'>'+esc(t)+'</option>').join("")+'</select></label>';
+  return h+'</section>';}
+const REL_ACT={hf:"🏅 Haut fait",rue:"🪙 Des bas quartiers",fete:"🍷 Fête",temple:"🙏 Temple",guilde:"🧭 Guilde",mendiants:"🪙 Mendiants",perso:"✍️ Noté par toi",dm:"📜 Ajouté par le Maître de la Guilde"};
 // Un contact qui sait enseigner : « 🎓 peut enseigner : X (langue|outil) » à la fin de sa ligne
 function relTeachOf(x){const m=String(x.detail||"").match(/^(.*?)(?:, | : ).*· 🎓 peut enseigner : (.+) \((langue|outil)\)$/)||String(x.detail||"").match(/^(.*?) · 🎓 peut enseigner : (.+) \((langue|outil)\)$/);return m?{n:m[1],c:m[2],k:m[3]}:null;}
 function relTeach(x,a,F){const T=relTeachOf(x);if(!T)return '';const ex=dtForms(F.dt||{}).find(y=>dtFoKey(y)===dtFoKey(T));
@@ -5531,12 +5574,12 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
       const n=[chk("Discrétion","Discrétion",d0),chk("Escamotage","Escamotage",d0),(()=>{const x=tlD20(best);x.l="Repérage";x.dd=d0;L.push(x);return x.tot>=d0;})()].filter(Boolean).length;
       if(n===3){cp=v*100;msg="Le coup parfait : +"+v+" po.";}else if(n===2){cp=v*50;msg="À moitié réussi : +"+Math.floor(v/2)+" po.";}else if(n===1){msg="Il a fallu tout lâcher : rien.";}else{cp=-v*100;msg="Pris ! Amende de "+v+" po.";comp="Pris en flagrant délit à "+rn+" ("+lab+") : amende payée. Réputation et suites à décider.";}}
     if(r==="fete"){const c=+((document.getElementById("tl-fe")||{}).value||ui.tlFe||10),FT=TL_FETE[c]||TL_FETE[10];if(cN(renown(A,bid))<FT.min){ui.dtMsg="Pour une fête "+FT.l.toLowerCase()+" à "+esc(rn)+", il faut y être au moins « "+esc(nTitre(FT.min))+" ».";return true;}
-      lab="Fête "+FT.l.toLowerCase()+" ("+c+" po)";cp=-c*100;const x=tlD20(tlBonus(A,F0,"Persuasion"));x.l="Persuasion";L.push(x);const t=x.tot,star=FT.star&&cN(renown(A,bid))>=FT.star;let nC=t>=21?3:t>=16?2:t>=11?1:0;if(star)nC=Math.max(nC,1);
+      lab="Fête "+FT.l.toLowerCase()+" ("+c+" po)";ui.hfFete=1;cp=-c*100;const x=tlD20(tlBonus(A,F0,"Persuasion"));x.l="Persuasion";L.push(x);const t=x.tot,star=FT.star&&cN(renown(A,bid))>=FT.star;let nC=t>=21?3:t>=16?2:t>=11?1:0;if(star)nC=Math.max(nC,1);
       for(let i=0;i<nC;i++){const ins=Math.random()<TL_INSTR_CH?dtPick(TL_INSTR[c]||TL_INSTR[10]):null;contacts.push(dtPick(TL_CONTACT.nom)+", "+dtPick(FT.m)+" à "+rn+" (allié"+(star&&t<11?", la noblesse voulait t'avoir à sa table":"")+")"+(ins?" · 🎓 peut enseigner : "+ins[0]+" ("+ins[1]+")":""));}if(t<=5&&!star)contacts.push(dtPick(TL_CONTACT.nom)+", "+dtPick(FT.m)+" à "+rn+" (ennemi)");
       msg=t<=5?"Tu t'es fait un ennemi.":nC?"Tu t'es fait "+(nC>1?nC+" contacts":"un contact")+" : "+contacts.join(" ; ")+".":"Une bonne soirée, sans plus.";}
     if(!comp&&Math.random()<0.15)comp=dtPick(TL_COMP[r]);
     ui.dtBusy=true;
-    const ok=await run("Temps libre",async()=>{await dtDo(A,duree,lab+" à "+rn+" : "+msg,F=>{if(arPatch){ui.dtArene=arPatch;}if(!cp)return {};if(cp>0)return {bourse:bourseCredit(F.bourse,cp)};const b2=bourseDebit(F.bourse,-cp);if(!b2)throw new Error("Pas assez d'argent dans ta bourse.");return {bourse:b2};});
+    const ok=await run("Temps libre",async()=>{await dtDo(A,duree,lab+" à "+rn+" : "+msg,F=>{if(arPatch){ui.dtArene=arPatch;}const o0=ui.hfFete?hfBump(F,{},"fete"):{};ui.hfFete=0;if(!cp)return o0;if(cp>0)return Object.assign(o0,{bourse:bourseCredit(F.bourse,cp)});const b2=bourseDebit(F.bourse,-cp);if(!b2)throw new Error("Pas assez d'argent dans ta bourse.");return Object.assign(o0,{bourse:b2});});
       if(comp)await tlComp(A,r,comp+" ("+rn+")");for(const c of contacts)await tlRec(A,{type:"contact",act:r,bid,detail:c});if(deb)await tlComp(A,r,"Dette de "+deb+" po envers un tripot de "+rn+".");});
     ui.dtBusy=false;if(ok)ui.dtMsg=esc(lab)+" : "+esc(tlFmt(L))+"<br>"+esc(msg)+(comp?"<br>⚠️ <strong>Complication :</strong> "+esc(comp):"");return true;}
   return false;}
@@ -5605,7 +5648,7 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
     const C=dtCel(F0),T=DT_SHOW.find(x=>R.tot>=x[0]);let po=0;if(T){for(let i=0;i<T[1];i++)po+=1+Math.floor(Math.random()*6);po=Math.round(po*dtMult(F0));}const cel=T?T[2]:0,nn=T?(R.tot>=20?2:1):0;
     const extra=T?'🎻 '+esc(rn)+' : cachet '+po+' po · +'+cel+' célébrité':'🎻 '+esc(rn)+' : public froid, rien dans l\'étui ce soir.';try{feuShare(R,A.id,extra);}catch(e){}
     ui.dtBusy=true;
-    const ok=await run("Spectacle",()=>dtDo(A,1,"Spectacle à "+rn+" ("+R.tot+") : "+(T?po+" po, +"+cel+" célébrité":"rien"),F=>{const Ce=Object.assign({},F.celeb||{});const k0=dtCel(F).k;Ce.pts=(+Ce.pts||0)+cel;Ce.n=(+Ce.n||0)+1;
+    const ok=await run("Spectacle",()=>dtDo(A,1,"Spectacle à "+rn+" ("+R.tot+") : "+(T?po+" po, +"+cel+" célébrité":"rien"),F=>{const Ce=Object.assign({},F.celeb||{});const k0=dtCel(F).k;Ce.pts=(+Ce.pts||0)+cel;Ce.n=(+Ce.n||0)+1;if(!T||R.nat===1){const H=Object.assign({},Ce.hf||{});if(!T)H.fl=(+H.fl||0)+1;if(R.nat===1)H.n1=(+H.n1||0)+1;Ce.hf=H;}
       const o={celeb:Ce};if(po)o.bourse=bourseCredit(F.bourse,po*100);ui.dtUp=dtCel({celeb:Ce}).k>k0?dtCel({celeb:Ce}).c:null;
       const band=(Ce.band||[]).slice(),ch=ui.dtUp?1:R.tot>=25?0.5:R.tot>=20?0.25:0;ui.dtNew=null;
       if(band.length<DT_BAND_MAX&&Math.random()<ch){ui.dtNew=dtRecrue();band.push(ui.dtNew);Ce.band=band;}return o;}));
