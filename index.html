@@ -304,6 +304,7 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .arov.k-miss{border-color:#777;background:#f2efe8}.arov.k-miss span{color:#5a5248}
 .arov.k-res{border-color:#c46a12;background:#fdf0e0}.arov.k-imm{border-color:#5a2a8a;background:#f3ecfb}
 .arov.k-tour,.arov.k-init{background:#fbeec5}
+.arov.k-crowd{background:linear-gradient(160deg,#fff6e0,#ffe3ec);border-color:#c9467a;box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 0 0 3px #f2b8cf}.arov.k-crowd span{color:#6b1f3f}
 .arov.k-tl{max-height:86vh;overflow:auto}.arov .tlovdd{display:flex;flex-direction:column;gap:6px;align-items:stretch}.tlovr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tlovr small{flex:1 1 90px;text-align:left;font-size:12px;color:#e8d5a8}.tlovr b{font:700 18px/1 var(--display,serif);color:#fbe9c8;min-width:26px}.tlovr em{font-style:normal;font-size:12px;padding:2px 6px;border-radius:6px}.tlovr em.ok{background:#2f6b2a;color:#eaffea}.tlovr em.ko{background:#7a1f16;color:#ffe5df}.tlovd{display:inline-flex;gap:4px}
 .arov .tlovm{margin-top:10px;font-size:15px;line-height:1.4;color:#2b1d0c;text-align:left}
 .arov.k-fail{background:linear-gradient(160deg,#3a1410,#6b1d14 55%,#2a0c08);border-color:#e0b04a;box-shadow:0 12px 36px rgba(0,0,0,.5),inset 0 0 0 3px #e0b04a,0 0 30px rgba(224,80,40,.45);animation:arFailIn .5s cubic-bezier(.2,1.4,.4,1)}
@@ -5214,7 +5215,7 @@ function arHit(S,x,o){arMark(S);o=o||{};const E=S.e,H=glHit(x),D=tbDmgF(x.dmg||"
     if(E.cls==="brute"){d=Math.floor(d/2);less=1;ex.push("la brute en rage encaisse la moitié");}}
   if(E.cls==="assassin"&&!E.dodged){E.dodged=1;d=Math.floor(d/2);less=1;ex.push("esquive instinctive : moitié");}
   const ty=arDtOf(x),RS=arResApply(S,d,ty,less);if(RS.imm)ex.push("immunisé");else if(RS.d<d&&!less)ex.push("résistance");d=RS.d;
-  E.pv-=d;if(!RS.imm)arSay(S,arPF(S)+" fait "+arDmgTxt(d,ty)+" !","dmg");t+=(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"");if(x.eff&&!RS.imm){S.cond=x.eff;t+=", "+esc(cn(x.eff));arSay(S,arEN(S)+" est maintenant "+cn(x.eff)+" !","info");}return t+".";}
+  E.pv-=d;if(!RS.imm)arSay(S,arPF(S)+" fait "+arDmgTxt(d,ty)+" !","dmg");if(crit)arCritFoule(S,true);t+=(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"");if(x.eff&&!RS.imm){S.cond=x.eff;t+=", "+esc(cn(x.eff));arSay(S,arEN(S)+" est maintenant "+cn(x.eff)+" !","info");}return t+".";}
 // sauvegarde du joueur contre une manœuvre de l'adversaire
 function arSave(S,k,dd){const adv=k==="for"&&S.rage,r=arD20((S.sav||{})[k]||0,adv,false);if(S.insp&&r.tot<dd){r.tot+=arRoll("1d"+S.insp);S.insp=0;}return {ok:r.tot>=dd,tot:r.tot,adv};}
 function arFoeAtk(S,o){arMark(S);o=o||{};const E=S.e,P=S.p,dis=S.cond&&GL_DIS.indexOf(S.cond)>=0,adv=o.adv||S.pc==="restrained"||S.pc==="stunned"||!!S.foeAdv,at=E.at+(E.cls==="chasseur"&&E.miss?2:0),dis2=dis||!!E.disN,r=arD20(at,adv,dis2);S.foeAdv=0;E.disN=0;o.m=(o.m||1)*(E.xa?((E.cls==="bretteur"||E.cls==="pugiliste")?2/3:0.5):1);
@@ -5228,7 +5229,7 @@ function arFoeAtk(S,o){arMark(S);o=o||{};const E=S.e,P=S.p,dis=S.cond&&GL_DIS.in
   if(E.weak){d=Math.floor(d/2);E.weak=0;ex.push("mal armé : moitié");}
   if(S.rage){d=Math.floor(d/2);ex.push("ta rage encaisse la moitié");arSay(S,"L'attaque a fait moins de dégâts que prévu…","res");}
   if(P.tmp>0){const a=Math.min(P.tmp,d);P.tmp-=a;d-=a;ex.push("forme bestiale : −"+a+" absorbés");}
-  const pv0=P.pv;P.pv=Math.max(0,P.pv-d);arSay(S,arEN(S)+" te fait "+arDmgTxt(d,arFoeArme(E).ty)+" !","dmgE");if(!S.rq)S.rq={tot:r.tot,nat:r.nat,ca:P.ca,crit,d:pv0-P.pv};return {hit:true,crit,t:t+(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"")+"."};}
+  const pv0=P.pv;P.pv=Math.max(0,P.pv-d);arSay(S,arEN(S)+" te fait "+arDmgTxt(d,arFoeArme(E).ty)+" !","dmgE");if(crit)arCritFoule(S,false);if(!S.rq)S.rq={tot:r.tot,nat:r.nat,ca:P.ca,crit,d:pv0-P.pv};return {hit:true,crit,t:t+(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"")+"."};}
 // Plateau de dés de l'arène : chaque jet du tour (joueur puis adversaire) s'y affiche ; réutilisé plus tard avec les sprites
 let AR_TRAY=[],AR_WHO="p",AR_TID=0,AR_DSEQ=0;
 // Bulles façon Pokémon : chaque étape du tour (« C'est ton tour », l'attaque, « Ça touche !! », les dégâts) s'affiche 3 secondes, une à la fois.
@@ -5279,6 +5280,9 @@ function arFail(S,side,o){o=o||{};const P=S.p,E=S.e,me=side==="p",nm=me?arPN(S):
   const f=t=>String(t).split("{n}").join(nm).split("{o}").join(op).split("{d}").join(d).split("{w}").join(tt(o.w||"ton arme")),ff=t=>arFr(f(t)),eff=ff(AR_FAILFX[me?"p":"e"][fx]),txt=ff(c.d);
   arSay(S,c.t,"fail",6500,{c:{t:c.t,d:txt,e:eff}});const line="💥 <strong>Échec critique : "+esc(c.t)+"</strong> — "+esc(eff);
   if(me&&fx==="free"&&P.pv>0)extra=" "+arFoeAtk(S,{l:op+" profite de l'ouverture",ic:"⚡"}).t;return line+extra;}
+// Coups critiques : en plus des dés doublés, une bulle de réaction de la foule (pur décor, aucun effet de jeu)
+const AR_CRIT_P=["🌹 Une pluie de roses tombe des gradins sur {n} !", "📣 Toute l'arène scande « {n} ! {n} ! {n} ! »", "👑 Dans la loge d'honneur, un noble se lève pour applaudir {n}.", "💐 Une admiratrice lance un bouquet aux pieds de {n}.", "🥁 Les tambours de l'arène s'emballent pour {n} !", "🎺 Un trompette de l'arène sonne une fanfare improvisée.", "🤝 {o} hoche la tête, impressionné : « Joli coup. »", "🪙 Des pièces pleuvent sur le sable ! Personne ne les ramasse, mais quel spectacle.", "🙌 La foule se lève d'un bond, ivre de joie.", "📜 Un barde au premier rang griffonne déjà une chanson sur ce coup.", "🧒 Un enfant dans les gradins imite le geste de {n} avec un bâton.", "😮 Un silence stupéfait… puis un tonnerre d'applaudissements."],AR_CRIT_E=["😱 La foule hurle pour {o} ! Ça fait mal à l'orgueil.", "🍅 Un spectateur te lance une tomate. Il a parié sur {o}.", "📣 Les gradins scandent le nom de {o}.", "🙄 {o} salue la foule pendant que tu te relèves.", "🎺 Une fanfare joue… pour {o}.", "😬 Dans la loge, un noble détourne les yeux, gêné pour toi.", "💐 Quelqu'un lance des fleurs à {o}. Ce n'était pas pour toi.", "📜 Le barde du premier rang note ce coup. Tu figureras dans la chanson, mais pas en héros."];
+function arCritFoule(S,me){const t=dtPick(me?AR_CRIT_P:AR_CRIT_E),f=x=>x.split("{n}").join(arPN(S)).split("{o}").join(arEN(S));arSay(S,f(t),"crowd");}
 function arFoeIni(E){return Math.max(0,Math.floor(((+E.at||2)-2)/2))+(E.cls==="assassin"||E.cls==="bretteur"?2:0)+(E.bete?1:0);}
 function arTrayAdd(w,t,v,o){if(AR_TRAY.length<24)AR_TRAY.push(Object.assign({w,t,v,id:++AR_DSEQ},o||{}));}
 function arRoll(f){const R=diceRoll(f,"",null);if(R)(R.d||[]).forEach((v,i)=>arTrayAdd(AR_WHO,(R.dt||[])[i]||20,v));return R?R.tot:0;}
