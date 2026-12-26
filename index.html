@@ -5344,7 +5344,8 @@ function favConsumed(fid){const r=favUse(fid);if(!r)return false;const o=favUseO
 function favAdvLeft(A,F){const L=((F&&F.dt&&F.dt.log)||[]);let n=0;tlAll.filter(x=>x.aid===A.id&&x.act==="faveur"&&String(x.res||"").indexOf("avdt")===0).forEach(x=>{const tot=+(String(x.res).split(":")[1]||1),used=L.filter(e=>(+e.ms||0)>(+x.ms||0)).length;n+=Math.max(0,tot-used);});return n;}
 let TL_ADV=false;
 // Inspirations du mendiant encore disponibles pour un personnage (une par grosse faveur utilisée ainsi ; « fav-fin » quand elle sert)
-function favInspLeft(aid){return tlAll.filter(x=>x.aid===aid&&x.act==="faveur"&&x.res==="pinsp"&&!tlAll.some(y=>y.act==="fav-fin"&&y.sujet===x.sujet));}
+const FAV_INSP_USED=new Set();// caché tout de suite au clic, sans attendre la base
+function favInspLeft(aid){return tlAll.filter(x=>x.aid===aid&&x.act==="faveur"&&x.res==="pinsp"&&!FAV_INSP_USED.has(x.sujet)&&!tlAll.some(y=>y.act==="fav-fin"&&y.sujet===x.sujet));}
 function favPanel(a,F,x){const t=favTier(x),fid=x.sujet,op=ui.favOpt||"";
   let h='<div class="favpanel">';
   Object.keys(FAV_SEC).forEach(sec=>{h+='<p class="favsec">'+esc(FAV_SEC[sec])+'</p><div class="tbtourb">'+FAV_USES.filter(u=>u.s===sec).map(u=>{const ok=t>=u.min;return '<button class="btn sm'+(op===u.k?' on':'')+'" type="button" data-a="fav-opt" data-v="'+u.k+'"'+(ok?'':' disabled title="Il faut une '+FAV_TN[u.min]+' faveur"')+'>'+u.l+(ok?'':' 🔒')+'</button>';}).join("")+'</div>';});
@@ -14471,7 +14472,7 @@ async function tbActSend(b,TX){const T=TX||tbDoc&&tbDoc.tour,qid=tbSubQ;if(!T||!
     if(x.eff){A.eff=x.eff;if(x.eff==="txt")A.efx=x.efx||x.n;}if(x.dur)A.dur=x.dur;if(x.conc)A.conc=true;A.sp=x.n;if(x.notes)A.f=[A.f,x.notes].filter(Boolean).join(" · ");{const HF=tbHealF(x,lv,R,F);if(HF){A.heal=HF;A.f="Soins "+HF;}}
     if(lv>0){const e=F.sorts.empl[lv]||{},u=(e.u||[]).slice(),j=u.indexOf(false);if(j>=0){u[j]=true;const S=feuClean(F).sorts;S.empl[lv]=Object.assign({},S.empl[lv]||{max:u.length},{u});await setDoc(doc(db,"feuilles",T.a),{sorts:S},{mergeFields:["sorts"]}).catch(e=>console.error(e));}}}
   else if(k==="obj"){const x=F.inv[i];if(!x)return;A.n="Utilise "+x.n;A.obj=x.n;}
-  else if(k==="minsp"){const fid=b.getAttribute("data-v")||"",av=aventuriers.find(x=>x.id===T.a);A.n="✨ Inspiration du mendiant";A.f="avantage à un jet (faveur des mendiants)";if(av&&fid)tlRec(av,{type:"activite",act:"fav-fin",sujet:fid,bid:dtRegOf(av),detail:(av.nom+" a utilisé son Inspiration du mendiant en partie.").slice(0,300)}).catch(e=>console.warn(e));}
+  else if(k==="minsp"){const fid=b.getAttribute("data-v")||"",av=aventuriers.find(x=>x.id===T.a);A.n="✨ Inspiration du mendiant";A.f="avantage à un jet (faveur des mendiants)";if(fid){if(FAV_INSP_USED.has(fid))return;FAV_INSP_USED.add(fid);}if(av&&fid)tlRec(av,{type:"activite",act:"fav-fin",sujet:fid,bid:dtRegOf(av),detail:(av.nom+" a utilisé son Inspiration du mendiant en partie.").slice(0,300)}).catch(e=>console.warn(e));}
   else if(k==="cap"){const g=id=>document.getElementById(id),n=String((g("tb-cap-n")||{}).value||"").trim().slice(0,80);if(!n){const el=g("tb-cap-n");if(el)el.focus();return;}const dd=Math.round(+(g("tb-cap-dd")||{}).value||0),car=(g("tb-cap-car")||{}).value||"";A.n=n;if(dd){A.dd=dd;A.car=car;A.f="DD "+dd+(car?" "+CAR_L[car]:"");}if(T.inv)A.n=T.n+" : "+A.n;}
   else if(k==="fcap"){const FA=feuFormeAct(a,F),x=FA&&fsCapItems(fsCap(FA,fsPal(a)))[i];if(!x)return;A.n="🐾 "+x.n;A.f=String(x.t||"").slice(0,160);const dd=(x.t.match(/DD\s*(\d+)/)||[])[1],car=Object.keys(CAR_L).find(k2=>new RegExp(CAR_L[k2],"i").test(x.t));if(dd){A.dd=+dd;if(car)A.car=car;}}
   else if(k==="fin"){A.n=T.inv?T.n+" a fini son tour":"J'ai fini mon tour";}
