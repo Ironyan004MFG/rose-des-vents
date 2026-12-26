@@ -5448,7 +5448,7 @@ const HF=[
  {id:"fetard",i:"🍷",t:"Fêtard Légendaire",c:"Faire "+HF_N+" fêtes",k:S=>S.fete>=HF_N,r:"Une gueule de bois permanente… et 3 contacts de plus dans ton carnet.",contacts:3},
  {id:"cafard",i:"💀",t:"Increvable",c:"Tomber 20 fois à 0 PV",k:S=>S.ko>=20,r:"Rien ne te tue : avantage à vie aux jets de sauvegarde contre la mort."},
  {id:"polyglotte",i:"🎓",t:"Polyglotte",c:"Parler 10 langues",k:S=>S.langs>=10,r:"Tu parles même le Poulet 🐔 (ajouté à tes langues).",langue:"Poulet"},
- {id:"magnat",i:"🏪",t:"Magnat",c:"Posséder un commerce de 5 000 po",k:S=>S.biz>=5000,r:"Un chapeau haut-de-forme en or.",item:{n:"Haut-de-forme en or du Magnat",eq:"tete",notes:"En or. Lourd. Indispensable."}},
+ {id:"magnat",i:"🏪",t:"Magnat",c:"Posséder un commerce de 10 000 po",k:S=>S.biz>=10000,r:"Un chapeau haut-de-forme en or.",item:{n:"Haut-de-forme en or du Magnat",eq:"tete",notes:"En or. Lourd. Indispensable."}},
  {id:"bling",i:"👑",t:"Sa Majesté le Bling",c:"Réunir les 8 trésors du champion",k:S=>S.bling,r:"La Couronne du Roi du Bling, pour toujours."}];
 function hfStats(a,F){const D=F.dt||{},Ar=D.arene||{},H=((F.celeb||{}).hf)||{},mine=tlAll.filter(x=>x.aid===a.id);
   return {dons:new Set(mine.filter(x=>x.act==="mendiants"||x.act==="faveur").map(x=>x.sujet)).size,arV:+Ar.v||0,arD:+Ar.d||0,show:+((F.celeb||{}).n)||0,flop:+H.fl||0,
