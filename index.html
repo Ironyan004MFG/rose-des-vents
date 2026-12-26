@@ -282,6 +282,18 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .arvs{font-family:var(--display);font-size:22px;color:#a0322a}
 .dtbox .arbar{display:block;height:10px;border-radius:5px;background:rgba(0,0,0,.15);overflow:hidden}.dtbox .arbar i{display:block;height:100%;background:linear-gradient(90deg,#7ab648,#d8b45e)}
 .dtbox .arlog{list-style:none;padding:0;margin:6px 0;font-size:14px}.dtbox .arlog li{padding:2px 0;border-bottom:1px dotted rgba(120,90,40,.25)}
+.dtbox .artray{margin:6px 0;padding:6px 8px;border-radius:8px;background:linear-gradient(#2a1d10,#3b2a17);box-shadow:inset 0 2px 6px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:4px;min-height:44px}
+.dtbox .artray.empty{align-items:center;justify-content:center}.dtbox .artray.empty .desc{color:#cbb48a}
+.dtbox .artrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.dtbox .artnm{font-size:12px;color:#e8d5a8;min-width:70px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ardie{position:relative;display:inline-block;width:38px;height:38px}.ardie svg{width:100%;height:100%;display:block}
+.ardie.me svg *{fill:#d8b45e;stroke:#6b4a12;stroke-width:2}.ardie.foe svg *{fill:#9b2c22;stroke:#3d0e09;stroke-width:2}
+.ardie b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 14px/1 var(--display,serif);color:#1c1206}.ardie.foe b{color:#fbe9d8}
+.ardie i{position:absolute;right:-2px;bottom:-4px;font:9px/1 sans-serif;color:#cbb48a;font-style:normal}
+.ardie.n20 svg *{fill:#5fbf5a;stroke:#1f5b1c}.ardie.n20{filter:drop-shadow(0 0 6px #9f9)}.ardie.n1 svg *{fill:#333;stroke:#000}.ardie.n1 b{color:#ff6b5a}
+.ardie.drop{opacity:.35;transform:scale(.85)}
+.ardie.anim{animation:arroll .55s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes arroll{0%{transform:translateY(-14px) rotate(-260deg) scale(.4);opacity:0}70%{transform:translateY(2px) rotate(12deg) scale(1.08);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.ardie.anim{animation:none}}
 .dtbox .arfin{font-weight:700;font-size:1.05em}
 .dtbox .tlcar{margin:4px 0;padding-left:18px}
 .dtbox .tlcar li{margin:4px 0}
@@ -5112,11 +5124,19 @@ function arFoeAtk(S,o){o=o||{};const E=S.e,P=S.p,dis=S.cond&&GL_DIS.indexOf(S.co
   if(S.rage){d=Math.floor(d/2);ex.push("ta rage encaisse la moitié");}
   if(P.tmp>0){const a=Math.min(P.tmp,d);P.tmp-=a;d-=a;ex.push("forme bestiale : −"+a+" absorbés");}
   P.pv=Math.max(0,P.pv-d);return {hit:true,crit,t:t+(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"")+"."};}
-function arRoll(f){const R=diceRoll(f,"",null);return R?R.tot:0;}
-function arD20(b,adv,dis){const a=1+Math.floor(Math.random()*20),c=1+Math.floor(Math.random()*20),n=adv&&!dis?Math.max(a,c):dis&&!adv?Math.min(a,c):a;return {nat:n,tot:n+b};}
+// Plateau de dés de l'arène : chaque jet du tour (joueur puis adversaire) s'y affiche ; réutilisé plus tard avec les sprites
+let AR_TRAY=[],AR_WHO="p",AR_TID=0;
+function arTrayAdd(w,t,v,o){if(AR_TRAY.length<24)AR_TRAY.push(Object.assign({w,t,v},o||{}));}
+function arRoll(f){const R=diceRoll(f,"",null);if(R)(R.d||[]).forEach((v,i)=>arTrayAdd(AR_WHO,(R.dt||[])[i]||20,v));return R?R.tot:0;}
+function arD20(b,adv,dis){const a=1+Math.floor(Math.random()*20),c=1+Math.floor(Math.random()*20),two=(adv||dis)&&!(adv&&dis),n=adv&&!dis?Math.max(a,c):dis&&!adv?Math.min(a,c):a;arTrayAdd(AR_WHO,20,a,{k:!two||a===n,b});if(two)arTrayAdd(AR_WHO,20,c,{k:c===n&&a!==n,b});return {nat:n,tot:n+b};}
+function arDie(d,i,an){const sh=d.t===20?'<polygon points="20,2 37,11 37,29 20,38 3,29 3,11"/>':d.t===12?'<polygon points="20,2 36,13 30,36 10,36 4,13"/>':d.t===8||d.t===10?'<polygon points="20,2 37,20 20,38 3,20"/>':d.t===4?'<polygon points="20,3 37,35 3,35"/>':'<rect x="5" y="5" width="30" height="30" rx="6"/>';
+  return '<span class="ardie '+(d.w==="e"?'foe':'me')+(d.t===20&&d.v===20?' n20':'')+(d.t===20&&d.v===1?' n1':'')+(d.k===false?' drop':'')+(an?' anim':'')+'" style="animation-delay:'+(i*0.12).toFixed(2)+'s" title="d'+d.t+' : '+d.v+(d.b!=null?' ('+(d.b>=0?'+':'')+d.b+' → '+(d.v+d.b)+')':'')+'"><svg viewBox="0 0 40 40" aria-hidden="true">'+sh+'</svg><b>'+d.v+'</b><i>d'+d.t+'</i></span>';}
+function arTrayView(S,a,E){const T=S.tray||[];if(!T.length)return '<div class="artray empty"><span class="desc">🎲 Les dés du tour apparaîtront ici.</span></div>';const an=ui.arTrayAn!==S.tid;if(an)setTimeout(()=>{ui.arTrayAn=S.tid;},50);
+  const me=T.filter(d=>d.w!=="e"),fo=T.filter(d=>d.w==="e");let i=0;
+  return '<div class="artray" aria-label="Dés du tour">'+(me.length?'<div class="artrow"><span class="artnm">'+esc(a.nom)+'</span>'+me.map(d=>arDie(d,i++,an)).join("")+'</div>':'')+(fo.length?'<div class="artrow"><span class="artnm">'+esc(E.s||E.n)+'</span>'+fo.map(d=>arDie(d,(i++)+2,an)).join("")+'</div>':'')+'</div>';}
 function arView(a,F){const S=ui.arF;if(!S)return "";const E=S.e,P=S.p,bar=(v,m)=>'<span class="arbar"><i style="width:'+Math.max(0,Math.round(v/m*100))+'%"></i></span>';
   let h='<div class="arfight"><div class="arside"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+(S.rage?' · <strong>😤 en rage</strong>':'')+(P.tmp>0?' · 🐻 +'+P.tmp+' PV temp.':'')+(S.insp?' · 🎶 inspiré':'')+(S.pc==="restrained"?' · <strong>entravé</strong>':'')+(S.ba?' · <em>action bonus utilisée</em>':'')+'</p></div><div class="arvs">VS</div><div class="arside"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p>'+(E.cls?'<p class="desc">'+esc(arFoeTxt(E))+'</p>':'')+'</div></div>';
-  h+='<ul class="arlog">'+S.log.slice(-7).map(l=>'<li>'+l+'</li>').join("")+'</ul>';
+  h+='<ul class="arlog">'+S.log.slice(-7).map(l=>'<li>'+l+'</li>').join("")+'</ul>'+arTrayView(S,a,E);
   if(S.fin)return h+'<p class="arfin">'+S.fin+'</p><div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-close">Quitter l\'arène</button></div>';
   if(S.warn)h+='<p class="desc warn">⚠️ '+esc(S.warn)+'</p>';
   const M=S.menu||"",A=glActs(F),slotTxt=n=>n?' · niv. '+n+' ('+(S.slots[n]||0)+' empl.)':'';
@@ -5130,7 +5150,7 @@ function arView(a,F){const S=ui.arF;if(!S)return "";const E=S.e,P=S.p,bar=(v,m)=
   return h;}
 function arPotDice(n){return /majeur/i.test(n)?"8d4+8":/supérieur|superieur/i.test(n)?"4d4+4":/suprême|supreme/i.test(n)?"10d4+20":"2d4+2";}
 // tour de l'ennemi
-function arEnemyTurn(S){const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0)return;E.turn=(E.turn||0)+1;
+function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0)return;E.turn=(E.turn||0)+1;
   if(S.cond&&GL_SKIP.indexOf(S.cond)>=0){S.log.push("😵 "+nm+" est "+esc(((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1]||"").toLowerCase())+" et perd son tour.");S.cond="";return;}
   const c=E.cls,lo=E.pv<E.max*0.5,push=x=>{S.log.push(x.t);return x;},dd=8+E.at;
   if(c==="champion"&&!E.loh&&E.pv<E.max*0.3){E.loh=1;const h=Math.min(E.max-E.pv,5*E.L);E.pv+=h;S.log.push("✝️ "+nm+" pose les mains sur ses plaies : +"+h+" PV.");S.cond="";return;}
@@ -5150,7 +5170,7 @@ function arEnemyTurn(S){const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0)return;E.t
 function arEndTurn(S){if(S.e.pv<=0)return;if(S.surge){S.surge=false;S.log.push("⚡ Sursaut : tu rejoues aussitôt !");return;}
   arEnemyTurn(S);if(S.stunNext&&S.p.pv>0){S.stunNext=0;S.log.push("💫 Étourdi, tu perds ton tour.");S.pc="stunned";arEnemyTurn(S);S.pc="";}S.ba=0;S.snk=0;S.vise=false;}
 function arCheckEnd(S){if(S.e.pv<=0)S.fin="🏆 "+esc(S.e.s||S.e.n)+" s'effondre. Victoire !";else if(S.p.pv<=0)S.fin="💫 Tu t'effondres sur le sable. Défaite…";return !!S.fin;}
-async function arAct(A,b,a){const S=ui.arF;if(!S||S.fin)return;const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;S.warn="";
+async function arAct(A,b,a){const S=ui.arF;if(!S||S.fin)return;const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;S.warn="";if(a!=="dt-ar-menu"){AR_TRAY=[];AR_WHO="p";S.tray=AR_TRAY;S.tid=++AR_TID;}
   if(a==="dt-ar-menu"){S.menu=S.menu===b.getAttribute("data-v")?"":b.getAttribute("data-v");return;}
   if(a==="dt-ar-flee"){S.p.pv=0;S.log.push("🏳️ Tu lèves la main : abandon.");S.fin="🏳️ Abandon. C'est une défaite.";await arEnd(A,false);return;}
   if(a==="dt-ar-pot"){const i=+b.getAttribute("data-v"),it=(F.inv||[])[i];if(!it||!(+it.qte-((S.potU||{})[i]||0)>0))return;if(S.ba){S.warn="Tu as déjà utilisé ton action bonus ce tour (boire une potion en est une).";return;}S.ba=1;const d=arRoll(arPotDice(it.n||""));S.p.pv=Math.min(S.p.max,S.p.pv+d);S.log.push("🧪 Tu bois « "+esc(it.n)+" » : +"+d+" PV.");S.pots=(S.pots||[]).concat([String(it.n)]);S.potU=S.potU||{};S.potU[i]=(S.potU[i]||0)+1;
