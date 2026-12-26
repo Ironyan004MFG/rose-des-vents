@@ -5975,7 +5975,7 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
     let po=0;if(T){for(let i=0;i<T[1];i++)po+=1+Math.floor(Math.random()*6);po=Math.round(po*dtMult(F0)*(hfHas(F0,"rockstar")?1.5:1)*Q.m);}const cel=T?Math.ceil(T[2]*Q.c):0,nn=T?(ok3>=3?2:1):0;
     ui.dtBusy=true;
     const ok=await run("Spectacle",()=>dtDo(A,Q.j,"Spectacle "+Q.l.toLowerCase()+" ("+GL.toLowerCase()+") à "+rn+" ("+SUM+"/"+DT3+") : "+(T?po+" po, +"+cel+" célébrité":"rien"),F=>{const Ce=Object.assign({},F.celeb||{});const k0=dtCel(F).k;Ce.pts=(+Ce.pts||0)+cel;Ce.n=(+Ce.n||0)+1;if(!T||n1){const H=Object.assign({},Ce.hf||{});if(!T)H.fl=(+H.fl||0)+1;if(n1)H.n1=(+H.n1||0)+1;Ce.hf=H;}
-      const o={celeb:Ce};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(n1){const inv=(F.inv||[]).slice(),k=inv.findIndex(y=>y.n==="Tomate pourrie"&&y.src==="champion:eternel");if(k>=0)inv[k]=Object.assign({},inv[k],{qte:(+inv[k].qte||1)+1});else inv.push({n:"Tomate pourrie",qte:1,valeur:0,type:"autre",src:"champion:eternel",notes:"Reçue en plein visage sur un 1 naturel. Elle ne pourrit plus. Elle ne s'en va jamais."});o.inv=inv;}
+      const o={celeb:Ce};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(n1){const inv=(F.inv||[]).slice();inv.push({n:"Tomate pourrie",qte:1,valeur:0,type:"autre",src:"champion:eternel",notes:"Reçue en plein visage sur un 1 naturel. Elle ne pourrit plus. Elle ne s'en va jamais."});o.inv=inv;}
       if(SP==="regionale"&&lieu)Object.assign(o,dtPosPatch(reg,lieu===rn0?"":lieu));else if(SP==="globale")Object.assign(o,dtPosPatch(reg,""));
       ui.dtUp=dtCel({celeb:Ce}).k>k0?dtCel({celeb:Ce}).c:null;
       const band=(Ce.band||[]).slice(),ch=Math.max(ui.dtUp?1:top?0.5:ok3>=3?0.25:0,hfHas(F,"rockstar")?0.1:0);ui.dtNew=null;
