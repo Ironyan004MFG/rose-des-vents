@@ -5042,8 +5042,8 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
     '<div class="mpform dtdm"><label for="dt-gik">DM : donner un instructeur<select id="dt-gik"><option value="langue">Une langue</option><option value="outil">Un outil ou un instrument</option></select></label><label for="dt-gic">Laquelle ?<input id="dt-gic" maxlength="40" placeholder="Ex. Elfique"></label><label for="dt-gin">Instructeur<input id="dt-gin" maxlength="80" placeholder="Ex. le contact rencontré à la fête"></label><button class="btn sm" type="button" data-a="dt-fo-give" data-id="'+esc(a.id)+'">Donner</button></div>';
   return h+'</section>';}
 // ---------- Temps libre : enquêtes (réponse du DM dans À traiter) et activités risquées avec complications ----------
-// Spectacles : où jouer, comme pour les enquêtes. Plus loin = plus de route, mais un public neuf (cachet et célébrité multipliés) ; la notoriété va à la région où l'on joue.
-const DT_SHP={locale:{j:1,m:1,c:1,l:"Locale",d:"là où tu es"},regionale:{j:1.5,m:1.5,c:1.5,l:"Régionale",d:"en tournée dans un village ou un bourg de la région (½ jour de route)"},globale:{j:2.5,m:2,c:2,l:"Globale",d:"dans une autre région (1 jour ½ de route aller-retour)"}};
+// Spectacles : où jouer, comme pour les enquêtes. Plus loin = plus de route, même cachet et même célébrité ; la notoriété va à la région où l'on joue.
+const DT_SHP={locale:{j:1,m:1,c:1,l:"Locale",d:"là où tu es"},regionale:{j:1.5,m:1,c:1,l:"Régionale",d:"en tournée dans un village ou un bourg de la région (½ jour de route)"},globale:{j:2.5,m:1,c:1,l:"Globale",d:"dans une autre région (1 jour ½ de route aller-retour)"}};
 function dtShP(){return DT_SHP[ui.dtShP]?ui.dtShP:"locale";}
 const TL_ENQ={locale:{j:1,dd:10,l:"locale"},regionale:{j:3,dd:13,l:"régionale"},globale:{j:5,dd:16,l:"globale"}};
 const TL_BAREME=[[-99,"Fausse piste","une information trompeuse mais crédible"],[-5,"Rien","rien d'utile"],[0,"Maigre","une piste vague, un nom ou un lieu"],[5,"Bon","une information vraie et utile"],[10,"Excellent","une information précise, avec un détail en plus"]];
