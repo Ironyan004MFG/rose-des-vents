@@ -283,6 +283,9 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .arfight{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;margin:8px 0;padding:10px;border-radius:8px;background:rgba(60,40,20,.08)}
 .dtbox .arside p{margin:2px 0}.dtbox .arnm{font-weight:700}
 .dtbox .arvs{font-family:var(--display);font-size:22px;color:#a0322a}
+.dtbox .armenu{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.dtbox .armenu .btn{width:100%;padding-left:6px;padding-right:6px}
+.dtbox .armenu+.tbtourl{margin-top:4px}.dtbox .arflee{text-align:right;margin-top:10px}.dtbox .arflee .linkbtn{font-size:13px;opacity:.75}
+@media (max-width:640px){.dtbox .armenu{grid-template-columns:1fr 1fr}.dtbox .arfight{grid-template-columns:1fr;gap:4px}.dtbox .arvs{text-align:center;font-size:16px;line-height:1}}
 .dtbox .arbar{display:block;height:10px;border-radius:5px;background:rgba(0,0,0,.15);overflow:hidden}.dtbox .arbar i{display:block;height:100%;background:linear-gradient(90deg,#7ab648,#d8b45e)}
 .dtbox .arlog{list-style:none;padding:0;margin:6px 0;font-size:14px}.dtbox .arlog li{padding:2px 0;border-bottom:1px dotted rgba(120,90,40,.25)}
 .dtbox .artray{margin:6px 0;padding:6px 8px;border-radius:8px;background:linear-gradient(#2a1d10,#3b2a17);box-shadow:inset 0 2px 6px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:4px;min-height:44px}
@@ -5251,14 +5254,15 @@ function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const O
   if(!S.ini)return h+'<div class="tbtourb"><button class="btn gold" type="button" data-a="dt-ar-init">🎲 Lancer l\'initiative</button></div>';
   if(S.rw)return h+'<div class="arreac"><p><strong>⚡ Réaction ?</strong> <span class="desc">'+esc(E.s||E.n)+' t\'a touché ('+S.rq.tot+' contre ta CA '+S.rq.ca+', −'+S.rq.d+' PV). Vite !</span></p><div class="arbarre"><i></i></div><div class="tbtourb">'+S.rw.opts.map(o=>'<button class="btn gold sm" type="button" data-a="dt-ar-reac" data-v="'+o.k+'">'+esc(o.l)+' <em>'+esc(o.d)+'</em></button>').join("")+'<button class="btn sm" type="button" data-a="dt-ar-reac" data-v="">Laisser passer</button></div></div>';
   const M=S.menu||"",A=glActs(F),slotTxt=n=>n?' · niv. '+n+' ('+(S.slots[n]||0)+' empl.)':'';
-  h+='<div class="tbtourb">'+[["atk","⚔️ Attaquer"],["sort","✨ Sort"],["soin","🧪 Se soigner"]].concat(S.cls&&S.cls.length?[["cap","🌟 Capacités"]]:[]).map(x=>'<button class="btn sm'+(M===x[0]?' on':'')+'" type="button" data-a="dt-ar-menu" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm" type="button" data-a="dt-ar-flee">🏳️ Abandonner</button></div>';
-  if(M==="cap")return h+'<ul class="tbtourl">'+arCaps(S).map(c=>'<li><button class="btn sm" type="button" data-a="dt-ar-cap" data-v="'+c.k+'"'+(c.ok&&!(c.ba&&S.ba)?'':' disabled')+'><strong>'+esc(tt(c.l))+'</strong>'+(c.r?' · '+esc(c.r):'')+' <em>'+esc(c.d)+'</em></button></li>').join("")+'</ul>';
+  h+='<div class="tbtourb armenu">'+[["atk","⚔️ Attaquer"],["sort","✨ Sort"],["soin","🧪 Se soigner"]].concat(S.cls&&S.cls.length?[["cap","🌟 Capacités"]]:[]).map(x=>'<button class="btn sm'+(M===x[0]?' on':'')+'" type="button" data-a="dt-ar-menu" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>';
+  const flee='<div class="arflee"><button class="linkbtn" type="button" data-a="dt-ar-flee">🏳️ Abandonner le combat</button></div>';
+  if(M==="cap")return h+'<ul class="tbtourl">'+arCaps(S).map(c=>'<li><button class="btn sm" type="button" data-a="dt-ar-cap" data-v="'+c.k+'"'+(c.ok&&!(c.ba&&S.ba)?'':' disabled')+'><strong>'+esc(tt(c.l))+'</strong>'+(c.r?' · '+esc(c.r):'')+' <em>'+esc(c.d)+'</em></button></li>').join("")+'</ul>'+flee;
   if(M){let L=A.map((x,i)=>Object.assign({i},x)).filter(x=>(x.t||"atk")===M||(M==="sort"&&x.t==="auto"));let pots=[];
     if(M==="soin"&&!S.ba)pots=(F.inv||[]).map((x,i)=>Object.assign({i},x,{qte:+x.qte-((S.potU||{})[i]||0)})).filter(x=>/potion de soins/i.test(x.n||"")&&x.qte>0);
     h+='<ul class="tbtourl">'+L.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-act" data-v="'+x.i+'"><strong>'+esc(tt(x.n))+'</strong> <em>'+esc([x.t==="soin"?"":x.t==="auto"?(/DD/i.test(x.hit||"")?x.hit:"sans jet"):x.hit,x.dmg,x.eff?(PT_CONDS.find(k=>k[0]===x.eff)||[,""])[1]:""].filter(Boolean).join(" · "))+slotTxt(+x.niv||0)+'</em></button></li>').join("")+
       pots.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-pot" data-v="'+x.i+'"><strong>🧪 '+esc(x.n)+'</strong> <em>×'+Math.floor(+x.qte)+'</em></button></li>').join("")+'</ul>';
     if(!L.length&&!pots.length)h+='<p class="desc">Rien ici : remplis ta fiche de gladiateur'+(M==="soin"?' ou achète des potions de soins':'')+'.</p>';}
-  return h;}
+  return h+flee;}
 function arPotDice(n){return /majeur/i.test(n)?"8d4+8":/supérieur|superieur/i.test(n)?"4d4+4":/suprême|supreme/i.test(n)?"10d4+20":"2d4+2";}
 // tour de l'ennemi
 function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0)return;E.turn=(E.turn||0)+1;
