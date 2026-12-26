@@ -5447,13 +5447,13 @@ const HF=[
  {id:"fouineur",i:"🔍",t:"Fouineur",c:"Mener "+HF_N+" enquêtes",k:S=>S.enq>=HF_N,r:"Une loupe géante (désavantage en Discrétion quand tu la tiens).",item:{n:"Loupe géante du Fouineur",notes:"Grande comme une poêle. Désavantage en Discrétion quand tu la tiens."}},
  {id:"fetard",i:"🍷",t:"Fêtard Légendaire",c:"Faire "+HF_N+" fêtes",k:S=>S.fete>=HF_N,r:"Une gueule de bois permanente… et 3 contacts de plus dans ton carnet.",contacts:3},
  {id:"cafard",i:"💀",t:"Increvable",c:"Tomber 20 fois à 0 PV",k:S=>S.ko>=20,r:"Rien ne te tue : avantage à vie aux jets de sauvegarde contre la mort."},
- {id:"polyglotte",i:"🎓",t:"Polyglotte",c:"S'entraîner "+HF_N+" jours",k:S=>S.ent>=HF_N,r:"Tu parles même le Poulet 🐔 (ajouté à tes langues).",langue:"Poulet"},
+ {id:"polyglotte",i:"🎓",t:"Polyglotte",c:"Parler 10 langues",k:S=>S.langs>=10,r:"Tu parles même le Poulet 🐔 (ajouté à tes langues).",langue:"Poulet"},
  {id:"magnat",i:"🏪",t:"Magnat",c:"Posséder un commerce de 5 000 po",k:S=>S.biz>=5000,r:"Un chapeau haut-de-forme en or.",item:{n:"Haut-de-forme en or du Magnat",eq:"tete",notes:"En or. Lourd. Indispensable."}},
  {id:"bling",i:"👑",t:"Sa Majesté le Bling",c:"Réunir les 8 trésors du champion",k:S=>S.bling,r:"La Couronne du Roi du Bling, pour toujours."}];
 function hfStats(a,F){const D=F.dt||{},Ar=D.arene||{},H=((F.celeb||{}).hf)||{},mine=tlAll.filter(x=>x.aid===a.id);
   return {dons:new Set(mine.filter(x=>x.act==="mendiants"||x.act==="faveur").map(x=>x.sujet)).size,arV:+Ar.v||0,arD:+Ar.d||0,show:+((F.celeb||{}).n)||0,flop:+H.fl||0,
     quetes:questsOf(a).length,comp:mine.filter(x=>x.type==="complication").length,enq:mine.filter(x=>x.type==="enquete").length,fete:+H.fete||0,ko:+H.ko||0,ent:+H.ent||0,
-    biz:+((D.biz||{}).val)||0,bling:(F.inv||[]).some(x=>x.n===AR_ROI.n)};}
+    langs:String(((F.maitr||{}).langues)||"").split(/[,;\n]/).map(x=>x.trim()).filter(x=>x&&!/^poulet$/i.test(x)).length,biz:+((D.biz||{}).val)||0,bling:(F.inv||[]).some(x=>x.n===AR_ROI.n)};}
 function hfBump(F,o,k,n){const Ce=Object.assign({},F.celeb||{},o.celeb||{}),H=Object.assign({},Ce.hf||{});H[k]=(+H[k]||0)+(n||1);Ce.hf=H;o.celeb=Ce;return o;}
 const HF_SYNC=new Set();
 async function hfSync(a,F){if(!a||!F||!user)return;const mine=a.proprietaire===user.uid;if(!mine&&!isAdmin)return;const vus=(((F.celeb||{}).hf||{}).vus)||[],S=hfStats(a,F),nw=HF.filter(h=>h.k(S)&&vus.indexOf(h.id)<0&&!HF_SYNC.has(a.id+h.id));if(!nw.length)return;
