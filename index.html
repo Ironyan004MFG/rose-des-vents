@@ -5142,7 +5142,7 @@ function arView(a,F){const S=ui.arF;if(!S)return "";const E=S.e,P=S.p,bar=(v,m)=
   const M=S.menu||"",A=glActs(F),slotTxt=n=>n?' · niv. '+n+' ('+(S.slots[n]||0)+' empl.)':'';
   h+='<div class="tbtourb">'+[["atk","⚔️ Attaquer"],["sort","✨ Sort"],["soin","🧪 Se soigner"]].concat(S.cls&&S.cls.length?[["cap","🌟 Capacités"]]:[]).map(x=>'<button class="btn sm'+(M===x[0]?' on':'')+'" type="button" data-a="dt-ar-menu" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm" type="button" data-a="dt-ar-flee">🏳️ Abandonner</button></div>';
   if(M==="cap")return h+'<ul class="tbtourl">'+arCaps(S).map(c=>'<li><button class="btn sm" type="button" data-a="dt-ar-cap" data-v="'+c.k+'"'+(c.ok&&!(c.ba&&S.ba)?'':' disabled')+'><strong>'+esc(c.l)+'</strong>'+(c.r?' · '+esc(c.r):'')+' <em>'+esc(c.d)+'</em></button></li>').join("")+'</ul>';
-  if(M){let L=A.map((x,i)=>Object.assign({i},x)).filter(x=>(x.t||"atk")===M);let pots=[];
+  if(M){let L=A.map((x,i)=>Object.assign({i},x)).filter(x=>(x.t||"atk")===M||(M==="sort"&&x.t==="auto"));let pots=[];
     if(M==="soin"&&!S.ba)pots=(F.inv||[]).map((x,i)=>Object.assign({i},x,{qte:+x.qte-((S.potU||{})[i]||0)})).filter(x=>/potion de soins/i.test(x.n||"")&&x.qte>0);
     h+='<ul class="tbtourl">'+L.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-act" data-v="'+x.i+'"><strong>'+esc(x.n)+'</strong> <em>'+esc([x.t==="soin"?"":x.t==="auto"?"sans jet":x.hit,x.dmg,x.eff?(PT_CONDS.find(k=>k[0]===x.eff)||[,""])[1]:""].filter(Boolean).join(" · "))+slotTxt(+x.niv||0)+'</em></button></li>').join("")+
       pots.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-pot" data-v="'+x.i+'"><strong>🧪 '+esc(x.n)+'</strong> <em>×'+Math.floor(+x.qte)+'</em></button></li>').join("")+'</ul>';
