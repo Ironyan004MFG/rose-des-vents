@@ -2089,7 +2089,7 @@ function card(q){
   h+='<dl class="facts"><dt>Lieu</dt><dd>'+esc(q.lieu||"—")+'</dd><dt>Récompense</dt><dd>'+recHtml(q)+'</dd><dt>Niveau</dt><dd>'+esc(q.niveau||"—")+'</dd><dt>Joueurs</dt><dd>'+esc(q.joueurs||"—")+'</dd>';
   if(q.date)h+='<dt>Date</dt><dd>'+esc(q.date)+'</dd>';
   if(ui.dm){const g=questGain(q,"reussite");h+='<dt>Renommée</dt><dd>×'+questMult(q)+' (réussite : +'+g.n+' notoriété, +'+g.r+' réputation) <em>(DM)</em></dd>';}
-  if(q.rapport&&q.statut!=="ouverte"){const r=q.rapport;h+='<dt>Rapport</dt><dd><strong>'+esc(RESULTS[r.resultat]||"")+'</strong>'+(r.date?' · '+esc(r.date):'')+(r.resume?'<br><a class="raplink" href="#rapport-'+esc(q.id)+'">📜 Rapport de quête <span aria-hidden="true">→</span></a>':'')+(qsAll[q.id]?'<br><a class="raplink" href="#stats-'+esc(q.id)+'">📊 Statistiques de la quête <span aria-hidden="true">→</span></a>':'')+'</dd>';}
+  if(q.rapport&&q.statut!=="ouverte"){const r=qRapport(q);h+='<dt>Rapport</dt><dd><strong>'+esc(RESULTS[r.resultat]||"")+'</strong>'+(r.date?' · '+esc(r.date):'')+(r.resume?'<br><a class="raplink" href="#rapport-'+esc(q.id)+'">📜 Rapport de quête <span aria-hidden="true">→</span></a>':'')+(qsAll[q.id]?'<br><a class="raplink" href="#stats-'+esc(q.id)+'">📊 Statistiques de la quête <span aria-hidden="true">→</span></a>':'')+'</dd>';}
   if(qsAll[q.id]&&!(q.rapport&&q.statut!=="ouverte"))h+='<dt>Statistiques</dt><dd><a class="raplink" href="#stats-'+esc(q.id)+'">📊 Statistiques de la quête <span aria-hidden="true">→</span></a></dd>';
   if(ui.dm&&q.statut==="encours"&&(q.redacteur||q.rapportBrouillon)){const rs=signupsFor(q.id).find(x=>x.uid===q.redacteur);h+='<dt>Rapport</dt><dd>'+(q.rapportBrouillon&&q.rapportBrouillon.resume?'Proposé par '+esc(q.rapportBrouillon.auteur||"un joueur")+' ✓':'Demandé à '+esc(rs?rs.nom:"un joueur")+', en attente')+'</dd>';}
   h+='<dt>Inscrits</dt><dd>'+signupList(q)+'</dd></dl>'+planLine(q)+'<div class="actions">';
@@ -3001,6 +3001,8 @@ function carteDue(){const k=carteCount(),n=carteSeuil();return k.neg>=n?"negatif
 const SENS_L={positif:"positive",mixte:"mitigée",negatif:"crise"};
 function newsFor(bid){return nouvelles.filter(n=>!bid||n.region===bid||(bid&&n.region==="cote")).sort((a,b)=>tms(b.date)-tms(a.date));}
 function tms(t){return t&&t.toMillis?t.toMillis():0;}
+// Rapport de quête affiché : celui du joueur (rapportBrouillon) est publié d'office s'il a été envoyé après la clôture ; le DM est seulement notifié dans À traiter.
+function qRapport(q){const r=q&&q.rapport;if(!r)return r;const b=q.rapportBrouillon;if(b&&b.resume&&(q.statut==="terminee"||q.statut==="archivee")&&b.resume!==r.resume&&(!b.majLe||tms(b.majLe)>=tms(r.termineLe)))return Object.assign({},r,{resume:b.resume});return r;}
 function newsChars(n){const l=(n.aventuriers||[]).map(id=>aventuriers.find(a=>a.id===id)).filter(Boolean);
   return l.length?'<p class="nchars">'+l.map(a=>'<a class="nchar" href="#perso-'+esc(a.id)+'">'+(a.image?'<img src="'+esc(a.image)+'" alt="">':'')+esc(a.nom)+'</a>').join("")+'</p>':'';}
 // Croquis de l'auteur (dessins à la plume) glissés dans l'article : p = après quel paragraphe (0 = avant le premier)
@@ -3020,7 +3022,7 @@ function sheetNews(aid){const l=nouvelles.filter(n=>(n.aventuriers||[]).indexOf(
 function charPicker(pfx,sel){sel=sel||[];const l=aventuriers.slice().sort((a,b)=>String(a.nom).localeCompare(String(b.nom),"fr"));
   return l.length?'<div class="cpick" role="group" aria-label="Aventuriers mentionnés">'+l.map(a=>'<label class="cpk" for="'+pfx+'-'+esc(a.id)+'"><input type="checkbox" id="'+pfx+'-'+esc(a.id)+'" data-'+pfx+'="'+esc(a.id)+'"'+(sel.indexOf(a.id)>=0?' checked':'')+'><span>'+esc(a.nom)+'</span></label>').join("")+'</div>':'<p class="desc">Aucun aventurier au registre.</p>';}
 // Brouillon d'article « crieur public » à partir d'un rapport de mission (le DM le retouche avant de publier).
-function draftFromQuest(q){const r=q.rapport||{},b=office(q.bureau),parts=(r.participants||[]);
+function draftFromQuest(q){const r=qRapport(q)||{},b=office(q.bureau),parts=(r.participants||[]);
   const names=parts.map(x=>x.nom),who=names.length>1?names.slice(0,-1).join(", ")+" et "+names[names.length-1]:(names[0]||"des aventuriers de la Guilde");
   const lieu=q.lieu?" ("+q.lieu+")":"";
   const intro={reussite:"Oyez, oyez, bonnes gens de "+(b?b.nom:"la côte")+" ! ",partielle:"Oyez, oyez ! On murmure à "+(b?b.nom:"la côte")+" que ",echec:"Oyez, oyez… Triste nouvelle à "+(b?b.nom:"la côte")+" : "}[r.resultat]||"Oyez, oyez ! ";
@@ -3451,7 +3453,7 @@ function todoItems(){
   tlTodo(it);
   /* « Groupes à former » retiré du À traiter : on le voit déjà dans Expéditions */
   quetes.filter(q=>q.statut==="encours"&&q.rapportBrouillon&&q.rapportBrouillon.resume).forEach(q=>it.push({k:"report",t:'<strong>'+esc(q.titre)+'</strong> : rapport reçu de '+esc(q.rapportBrouillon.auteur||"un joueur"),act:'<a class="mini" href="#'+esc(q.bureau)+'" data-a="goto-quest" data-id="'+esc(q.id)+'">Terminer</a>'}));
-  quetes.filter(q=>(q.statut==="terminee"||q.statut==="archivee")&&q.rapportBrouillon&&q.rapportBrouillon.resume&&q.rapport&&q.rapportBrouillon.resume!==q.rapport.resume).forEach(q=>it.push({k:"report",t:'<strong>'+esc(q.titre)+'</strong> : rapport de mission reçu de '+esc(q.rapportBrouillon.auteur||"un joueur")+'<details class="crrep"><summary>Lire</summary><div class="wikibody">'+esc(q.rapportBrouillon.resume).replace(/\n/g,"<br>")+'</div></details>',act:'<button class="mini" data-a="report-publish" data-id="'+esc(q.id)+'">Publier dans les Chroniques</button>'}));
+  quetes.filter(q=>q.rapport&&q.rapportBrouillon&&q.rapportBrouillon.resume&&(qRapport(q)||{}).resume!==q.rapport.resume).forEach(q=>it.push({k:"report",t:'<strong>'+esc(q.titre)+'</strong> : rapport de mission de '+esc(q.rapportBrouillon.auteur||"un joueur")+', publié dans les Chroniques<details class="crrep"><summary>Lire</summary><div class="wikibody">'+esc(q.rapportBrouillon.resume).replace(/\n/g,"<br>")+'</div></details>',act:'<button class="mini" data-a="report-publish" data-id="'+esc(q.id)+'">Vu</button>'}));
   quetes.filter(q=>q.statut==="encours"&&!(q.rapportBrouillon&&q.rapportBrouillon.resume)).forEach(q=>it.push({k:"run",t:'<strong>'+esc(q.titre)+'</strong> : en cours'+(q.date?' · '+esc(q.date):''),act:'<a class="mini" href="#'+esc(q.bureau)+'" data-a="goto-quest" data-id="'+esc(q.id)+'">Voir</a>'}));
   quetes.filter(q=>q.rapport&&(q.statut==="terminee"||q.statut==="archivee")&&!nouvelles.some(n=>n.quete===q.id)).sort((a,b)=>tms(b.rapport.termineLe)-tms(a.rapport.termineLe)).forEach(q=>{
     const C=crieur||{},dem=(C.demandes||{})[q.id],br=(C.brouillons||{})[q.id],pj=q.rapportBrouillon&&q.rapportBrouillon.resume,dmr=ptReport(q)||(q.rapport&&q.rapport.resume)||"";
@@ -3834,7 +3836,7 @@ function chroniclesView(){
     :'<p class="hint">Aucune mission en cours pour le moment.</p>';
   top+='</section><h2 class="chr-h">Missions accomplies</h2>';
   if(!done.length)return top+'<p class="empty">Aucune mission n\'a encore été accomplie. Les premières pages des Chroniques restent à écrire…</p>';
-  return top+'<div class="chron">'+done.map(q=>{const r=q.rapport,b=office(q.bureau);
+  return top+'<div class="chron">'+done.map(q=>{const r=qRapport(q),b=office(q.bureau);
     return '<article class="chr"><div class="chr-top">'+rankSeal(q.rang)+'<span class="kind">'+esc(b?b.nom:"")+(r.date?' · '+esc(r.date):'')+'</span><span class="stamp res-'+esc(r.resultat)+'">'+esc(RESULTS[r.resultat]||"")+'</span></div>'+
       '<h2>'+esc(q.titre)+'</h2>'+(r.resume?'<p class="desc">'+esc(rapExtrait(r.resume))+'</p>':'')+
       ((r.participants||[]).length?'<p class="chr-parts"><strong>Participants :</strong> '+r.participants.map(x=>esc(x.nom)).join(", ")+'</p>':'')+chrLinks(q)+'</article>';}).join("")+'</div>';
@@ -3847,7 +3849,7 @@ const RAP_FROM={expeditions:"Expéditions",chroniques:"Chroniques de la Guilde",
 function rapportView(qid){const q=quetes.find(x=>x.id===qid);
   if(!loaded.q)return '<p class="hint">Chargement…</p>';
   if(!q||!q.rapport||q.statut==="ouverte")return '<p class="empty">Ce rapport n\'existe pas ou n\'est pas encore publié.</p>';
-  const r=q.rapport,b=office(q.bureau),P=r.participants||[];
+  const r=qRapport(q),b=office(q.bureau),P=r.participants||[];
   let h='<article class="rapport">';
   h+='<div class="chr-top">'+rankSeal(q.rang)+'<span class="stamp res-'+esc(r.resultat)+'">'+esc(RESULTS[r.resultat]||"")+'</span></div>';
   h+='<h2>'+esc(q.titre)+'</h2>';
@@ -17139,7 +17141,7 @@ document.addEventListener("submit",async e=>{
     const auteur=(signupsFor(q.id).find(x=>x.uid===user.uid)||{}).nom||user.displayName||"un joueur";
     ui.reportWrite=null;
     await run("Rapport",()=>setDoc(doc(db,"quetes",q.id),{rapportBrouillon:{resume:texte,auteur:String(auteur).slice(0,60),majLe:serverTimestamp()},majLe:serverTimestamp()},{merge:true}));
-    ui.signupMsg={id:q.id,text:"Rapport envoyé au DM. Merci !"};render();return;
+    ui.signupMsg={id:q.id,text:q.statut==="terminee"?"Rapport publié dans les Chroniques. Merci !":"Rapport envoyé au DM : il sera publié dans les Chroniques à la clôture de la quête. Merci !"};render();return;
   }
   if(e.target.id==="adjform"){
     const a=aventuriers.find(y=>y.id===v("j-adv")),bid=v("j-b"),n=Math.round(+v("j-pts")||0),nn=Math.round(+v("j-ptsn")||0),why=v("j-why").slice(0,200);if(!a||(!n&&!nn))return;
