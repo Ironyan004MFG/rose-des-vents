@@ -255,6 +255,7 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .gssell,.gsadd form{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:14px 0;max-width:760px}.gssell h3{width:100%;margin:0}.gssell .desc{width:100%;margin:0}.gssell label,.gsadd label{display:flex;flex-direction:column;font-size:13px}.gssell .toast{width:100%}.gsadd{margin-top:12px}
 .dtbox .dtwhere{margin:4px 0;font-size:14px;color:var(--ink-soft)}
 .dtbox .tlforms{list-style:none;padding:0;margin:4px 0}.dtbox .tlforms li{margin:6px 0}.dtbox .tlforms .arlad{display:flex;gap:0;margin:4px 0}
+.relbox h4{margin:10px 0 2px;font-size:15px}.relbox .rellist{margin:2px 0 6px;padding-left:18px}.relbox .rellist li{margin:3px 0}.relbox .reltag{font-size:12px;opacity:.75}.relbox .relen{color:#8a2a1a}
 .dtbox .dtbal{font-size:1.15em;margin:2px 0 6px}
 .dtbox .dtact{margin:8px 0;border-top:1px solid rgba(216,180,94,.25);padding-top:6px}
 .dtbox .dtact>summary{cursor:pointer;font-weight:600}
@@ -2830,7 +2831,7 @@ function feuView(id){feuRollCss();
     '<label>Autres notes d\'équipement'+feuTa("equip",F.equip,4,"Armure portée, ce qui est sur le cheval, ce qui est resté à l\'auberge…")+'</label></section>';
   // compagnons
   if((a.compagnons||[]).length)h+='<section class="feubox sheetcompv"><h3>Compagnons</h3><ul>'+a.compagnons.map(c=>'<li>'+(c.token?'<img src="'+esc(c.token)+'" alt="" width="48" height="48">':'<span class="sctok ph" aria-hidden="true">'+(EC_INV[c.t]||EC_INV.autre).i+'</span>')+'<span><strong>'+esc(c.n||"")+'</strong><span class="desc">'+esc((EC_INV[c.t]||EC_INV.autre).l)+(c.ca!=null&&c.ca!==""?' · CA '+esc(c.ca):'')+(c.pv?' · PV '+esc(c.pv):'')+'</span>'+(c.st?feuCompJets(c):'')+(c.st?'<details class="scstv"><summary>Bloc de stats</summary><div class="wikibody">'+esc(c.st).replace(/\n/g,"<br>")+'</div></details>':'')+'</span></li>').join("")+'</ul><p class="desc">Ils se gèrent dans « Modifier le profil » de la fiche publique.</p></section>';
-  h+=donView(F,dm);h+='<section class="feubox"><h3>⏳ Temps libre</h3><p><strong>'+dtFmtJ(dtBal(a,F))+'</strong> de temps libre. <a class="btn sm" href="#tempslibre" data-a="tlp-sel" data-id="'+esc(a.id)+'">Ouvrir le Temps libre →</a></p></section>';
+  h+=donView(F,dm);h+='<section class="feubox"><h3>⏳ Temps libre</h3><p><strong>'+dtFmtJ(dtBal(a,F))+'</strong> de temps libre. <a class="btn sm" href="#tempslibre" data-a="tlp-sel" data-id="'+esc(a.id)+'">Ouvrir le Temps libre →</a></p></section>'+relBox(a,F,dm);
   h+='<section class="feubox"><h3>Notes</h3>'+feuTa("notes",F.notes,6,"Ce que ton personnage veut retenir : noms, indices, dettes, promesses…")+'</section>';
   h+='<div class="actions"><a class="btn ghost" href="#perso-'+esc(a.id)+'">← Fiche publique</a></div>';
   return h+'</form>'+feuLecModal();
@@ -5299,6 +5300,28 @@ function tlLieuOf(a,P){if(P==="locale"){const b=bureaux.find(x=>x.id===dtRegOf(a
   if(P==="regionale"){const L=TL_LIEUX[dtRegOf(a)]||[],c=ui.tlLieu&&(ui.tlLieu==="__autre"||L.some(x=>x[0]===ui.tlLieu))?ui.tlLieu:(L[0]?L[0][0]:"__autre");
     if(c!=="__autre")return c;const t=String((document.getElementById("tl-lieua")||{}).value||ui.tlLieuA||"").trim().slice(0,80);return t?"autre lieu : "+t:"";}
   return "";}
+// ---------- Carnet des relations (fiche joueur) : contacts de fêtes et du temps libre, instructeurs, groupe de musique, mendiants, relations ajoutées à la main ----------
+// Les relations vivent dans « tempslibre » (type contact) : act fete/temple (temps libre), mendiants (copie sans note DM d'une faveur), perso (ajoutée par le joueur), dm (ajoutée par le DM).
+function favAv(f){const A=aventuriers.find(x=>x.id===f.av)||aventuriers.find(x=>x.nom===f.nom);return A||null;}
+async function favMirror(f,A){if(!A)return;const m=f.montant==="or"?"d'or":f.montant==="argent"?"d'argent":"de cuivre";
+  await tlRec(A,{type:"contact",act:"mendiants",sujet:String(f.id||""),bid:f.ville||"",detail:("Les mendiants"+(f.lieu?" ("+f.lieu+")":"")+" se souviennent de ta pièce "+m+".").slice(0,300)});}
+const REL_ACT={fete:"🍷 Fête",temple:"🙏 Temple",guilde:"🧭 Guilde",mendiants:"🪙 Mendiants",perso:"✍️ Noté par toi",dm:"📜 Ajouté par le Maître de la Guilde"};
+function relBox(a,F,dm){tlListen();const L=tlAll.filter(x=>x.aid===a.id&&x.type==="contact"),ins=dtForms(F.dt||{}).filter(x=>x.ins&&dtFoOk(x)),band=((F.celeb||{}).band)||[];
+  const rn=b=>(bureaux.find(x=>x.id===b)||{}).nom||"";
+  const line=x=>{const en=/\(ennemi\)/.test(x.detail||"");return '<li class="'+(en?'relen':'')+'"><span class="reltag">'+esc(REL_ACT[x.act]||"🤝 Contact")+(rn(x.bid)?' · '+esc(rn(x.bid)):'')+'</span> '+esc(String(x.detail||"").replace(/ · 🎓 peut enseigner : .*$/,""))+(x.reponse&&x.reponse!=="(vu)"?' <em>— '+esc(x.reponse)+'</em>':'')+
+    (/🎓 peut enseigner/.test(x.detail||"")?' '+tlLine(x,true).replace(/^.*?(<button[\s\S]*<\/button>)?$/,"$1"):'')+(dm?' <button class="linkbtn" type="button" data-a="rel-del" data-id="'+esc(x.id)+'">Retirer</button>':'')+'</li>';};
+  const allies=L.filter(x=>x.act!=="mendiants"),mend=L.filter(x=>x.act==="mendiants");
+  let h='<section class="feubox relbox"><h3>🤝 Carnet des relations</h3><p class="desc">Les gens que '+esc(a.nom)+' connaît : contacts de fêtes et du temps libre, instructeurs, musiciens, mendiants… Ajoute aussi ceux que tu rencontres en quête.</p>';
+  h+='<h4>Contacts</h4>'+(allies.length?'<ul class="rellist">'+allies.map(line).join("")+'</ul>':'<p class="desc">Personne pour l\'instant. Les fêtes et le temps libre t\'en feront rencontrer.</p>');
+  if(ins.length)h+='<h4>🎓 Instructeurs</h4><ul class="rellist">'+ins.map(x=>'<li><strong>'+esc(x.ins)+'</strong> · t\'enseigne '+esc(x.k==="outil"?"l'outil":"la langue")+' « '+esc(x.c)+' » ('+dtFmtJ(+x.j||0)+' sur '+dtFmtJ(+x.t||0)+')</li>').join("")+'</ul>';
+  if(band.length)h+='<h4>🎼 '+esc((F.celeb||{}).groupe||"Ton groupe")+'</h4><ul class="rellist">'+band.map(m=>'<li><strong>'+esc(m.nom)+'</strong>, '+esc(m.race||"")+' · '+esc(dtRecrueTxt(m))+'</li>').join("")+'</ul>';
+  if(mend.length)h+='<h4>🪙 Les mendiants</h4><ul class="rellist">'+mend.map(line).join("")+'</ul>';
+  h+='<div class="mpform"><label for="rel-n-'+esc(a.id)+'">Ajouter une relation<input id="rel-n-'+esc(a.id)+'" maxlength="80" placeholder="Qui ? Ex. Brega, sergente du Guet"></label><label for="rel-d-'+esc(a.id)+'">Note<input id="rel-d-'+esc(a.id)+'" maxlength="200" placeholder="Où, comment, ce qu\'elle pense de toi…"></label><button class="btn sm" type="button" data-a="rel-add" data-id="'+esc(a.id)+'">Ajouter</button></div>';
+  return h+'</section>';}
+async function relAction(a,b){const id=b.getAttribute("data-id")||"";
+  if(a==="rel-add"){const A=aventuriers.find(x=>x.id===id);if(!A)return;const n=String((document.getElementById("rel-n-"+id)||{}).value||"").trim().slice(0,80),d=String((document.getElementById("rel-d-"+id)||{}).value||"").trim().slice(0,200);if(!n)return;
+    const isDm=ui.dm&&isAdmin&&A.proprietaire!==(user&&user.uid);await run("Relation",()=>tlRec(A,{type:"contact",act:isDm?"dm":"perso",bid:dtRegOf(A),detail:(n+(d?" : "+d:"")).slice(0,300)}));return;}
+  if(a==="rel-del"){if(!isAdmin)return;await run("Relation",()=>deleteDoc(doc(db,"tempslibre",id)));return;}}
 function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P=ui.tlP||"locale";
   let h='<details class="dtact"'+(ui.dtOpen==="enq"?' open':'')+'><summary data-a="dt-open" data-v="enq">🔍 Enquêter</summary><p class="desc">Écris ce que tu cherches. Locale : dans ta ville ; régionale : un lieu de la région ; globale : une autre région. Tu lances Intelligence (Investigation) ; le Maître de la Guilde te répond selon ton résultat.</p><div class="tbtourb">'+
     Object.keys(TL_ENQ).map(k=>'<button class="btn sm'+(P===k?' on':'')+'" type="button" data-a="dt-tlp" data-v="'+k+'" aria-pressed="'+(P===k)+'">'+TL_ENQ[k].l[0].toUpperCase()+TL_ENQ[k].l.slice(1)+' ('+dtFmtJ(TL_ENQ[k].j)+')</button>').join("")+'</div>'+
@@ -15294,7 +15317,7 @@ async function ecAction(a,id,b,v,q){const E=ecP(),c=ecCard();
   if(a==="pt-ec-don"&&ui.ecBeg&&c){const av=(document.getElementById("beg-pj")||{}).value,m=(document.getElementById("beg-m")||{}).value||"cuivre";const pj=(ui.pt.liste||[]).find(x=>x.ref===av);if(!pj)return false;
     const rep2=faveurs.filter(f=>f.av===av).length,F=favRoll(m,rep2,c.bureau||"",Math.random),fid=ptUid()+ptUid(),now=Date.now()/1000;
     c.don={b:ui.ecBeg.id,t:now,m};ui.ecBeg=null;ptLog("🪙 "+pj.nom+" donne une pièce "+(m==="cuivre"?"de cuivre":m==="argent"?"d'argent":"d'or")+" à un mendiant (faveur secrète en attente).");ptSave();ecPush(true);
-    await run("Faveur",()=>setDoc(doc(db,"faveurs",fid),{av,nom:pj.nom,montant:m,ville:c.bureau||"",lieu:c.nom||"",type:F.type,dm:F.dm,pj:F.pj,statut:"attente",quete:ui.pt.id||"",creeLe:serverTimestamp()}));return true;}
+    await run("Faveur",async()=>{await setDoc(doc(db,"faveurs",fid),{av,nom:pj.nom,montant:m,ville:c.bureau||"",lieu:c.nom||"",type:F.type,dm:F.dm,pj:F.pj,statut:"attente",quete:ui.pt.id||"",creeLe:serverTimestamp()});await favMirror({id:fid,av,nom:pj.nom,montant:m,ville:c.bureau||"",lieu:c.nom||""},favAv({av,nom:pj.nom})).catch(e=>console.error(e));});return true;}
   // vide la carte de tous les dessins (DM et joueurs)
   if(a==="pt-ec-desme"){if(!c)return false;c.des=[];ptSave();ecUpdLocal();ecPush(true);return true;}
   // « Dessins de tous » garde les auras ; « Nettoyer la carte » enlève tout, auras des jetons comprises
@@ -16250,7 +16273,7 @@ async function partyAction(a,id,b,e){
   else if(a==="pt-sb"){ui.ptSb=id;ch=false;}
   else if(a==="pt-fav"){ui.ptFav=ui.ptFav===id?null:id;ch=false;}
   else if(a==="pt-fav-go"||a==="pt-fav-roll"||a==="pt-fav-drop"){const f=faveurs.find(x=>x.id===v);if(!f)return;
-    if(a==="pt-fav-go"){const E=ecP();E.info=f.pj+"\n— Les mendiants se souviennent de "+f.nom+".";ecPush(true);ptLog("🪙 Faveur des mendiants pour "+f.nom+" : "+f.type+".");await run("Faveur",()=>updateDoc(doc(db,"faveurs",f.id),{statut:"donnee",donneLe:serverTimestamp(),quete:P.id||""}));}
+    if(a==="pt-fav-go"){const E=ecP();E.info=f.pj+"\n— Les mendiants se souviennent de "+f.nom+".";ecPush(true);ptLog("🪙 Faveur des mendiants pour "+f.nom+" : "+f.type+".");await run("Faveur",()=>updateDoc(doc(db,"faveurs",f.id),{statut:"donnee",donneLe:serverTimestamp(),quete:P.id||""}));const mr=tlAll.find(x=>x.act==="mendiants"&&x.sujet===f.id);if(mr)updateDoc(doc(db,"tempslibre",mr.id),{reponse:("Ils t'ont rendu la pareille : "+f.type+".").slice(0,2000)}).catch(e=>console.error(e));}
     else if(a==="pt-fav-roll"){const n=favRoll(f.montant,faveurs.filter(x=>x.av===f.av).length-1,f.ville,Math.random);ch=false;await run("Faveur",()=>updateDoc(doc(db,"faveurs",f.id),{type:n.type,dm:n.dm,pj:n.pj}));}
     else{ch=false;await run("Faveur",()=>updateDoc(doc(db,"faveurs",f.id),{statut:"oubliee"}));}}
   else if(a==="pt-sbclose"){if(e.target!==b)return;ui.ptSb=null;ch=false;}
@@ -16593,6 +16616,7 @@ document.addEventListener("click",async e=>{
   else if(a==="feu-del"&&b.getAttribute("data-arm")!=="1"){const o=b.textContent,os=b.getAttribute("style")||"";b.setAttribute("data-arm","1");b.textContent="Supprimer ?";b.setAttribute("style","background:#9b2b1e;color:#fff;border-color:#9b2b1e;white-space:nowrap");setTimeout(()=>{if(b.isConnected&&b.getAttribute("data-arm")==="1"){b.removeAttribute("data-arm");b.textContent=o;b.setAttribute("style",os);}},3500);return;}
   else if(a==="tlp-tab"){ui.tlTab=b.getAttribute("data-v")||"faire";render();return;}
   else if(a==="tlp-sel"){ui.tlSel=b.getAttribute("data-id")||"";try{localStorage.setItem("rdv-tlsel",ui.tlSel);}catch(e2){}if(b.tagName!=="A")render();return;}
+  else if(a==="rel-add"||a==="rel-del"){await relAction(a,b);render();return;}
   else if(a.indexOf("dt-")===0){if(b.tagName==="SUMMARY")e.preventDefault();await dtAction(a,b);render();return;}
   else if(a==="feu-roll"){feuRoll(b);return;}
   else if(a==="feu-croll"){feuCRoll(b);return;}
