@@ -5573,8 +5573,8 @@ const TL_LIEUX={
 const VOY_ROUTE=[["waterdeep","daggerford",30],["daggerford","baldurs-gate",220],["waterdeep","neverwinter",170],["neverwinter","luskan",120],["luskan","mirabar",150],["waterdeep","triboar",160],["neverwinter","triboar",150],["triboar","mirabar",220],["triboar","silverymoon",280]];
 const VOY_MER=[["luskan","neverwinter",130],["neverwinter","waterdeep",180],["waterdeep","baldurs-gate",300]];
 const VOY_MODE={pied:{l:"🥾 À pied",v:24,d:"gratuit, mais long"},carriole:{l:"🛒 En carriole (d'un comptoir à l'autre)",v:30,cpMi:3,d:"3 pc par mille, sur les routes entre les bureaux"},cheval:{l:"🐎 À cheval (location)",v:40,cpJ:200,d:"2 po par jour de location"},bateau:{l:"⛵ En bateau",v:72,cpMi:10,d:"1 pa par mille, seulement entre les ports (Luskan, Neverwinter, Waterdeep, Baldur's Gate)"}};
-// Plafond : un voyage ne dure jamais plus qu'une enquête globale (5 jours à pied) ; les moyens plus rapides gardent leur avance (4, 3, 2 jours)
-const VOY_MAX=TL_ENQ.globale.j;
+// Plafond : voyager seul coûte moins qu'une enquête globale (qui inclut le voyage et l'enquête) : 3 jours max à pied ; les moyens plus rapides gardent leur avance
+const VOY_MAX=TL_ENQ.globale.j-2;
 function voyFmt(cp){cp=Math.round(cp);const po=Math.floor(cp/100),pa=Math.floor(cp%100/10),pc=cp%10;return [po?po+" po":"",pa?pa+" pa":"",pc?pc+" pc":""].filter(Boolean).join(" ")||"0 po";}
 function voyDist(E,a,b){const D={},Q=new Set(bureaux.map(x=>x.id));Q.forEach(k=>D[k]=Infinity);D[a]=0;while(Q.size){let u=null;Q.forEach(k=>{if(u==null||D[k]<D[u])u=k;});Q.delete(u);if(D[u]===Infinity)break;E.forEach(e=>{const v=e[0]===u?e[1]:e[1]===u?e[0]:null;if(v&&D[u]+e[2]<D[v])D[v]=D[u]+e[2];});}return D[b];}
 function voyPlan(a,dest,mode){const here=dtRegOf(a),ici=dtLieuIci(a),M=VOY_MODE[mode]||VOY_MODE.pied;
