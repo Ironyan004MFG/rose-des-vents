@@ -4989,14 +4989,21 @@ function tlPageView(){
   if(!feuLoaded||!ui.feu)return h+'<p class="hint">Chargement de la fiche de '+esc(a.nom)+'…</p></div>';
   return h+dtBox(a,ui.feu,dm)+'</div>';}
 
-function dtLastReg(a){const L=questsOf(a).filter(q=>q.bureau&&bureaux.some(b=>b.id===q.bureau)).sort((x,y)=>tms(y.rapport.termineLe)-tms(x.rapport.termineLe));
-  const P=tlAll.filter(x=>x.aid===a.id&&x.act==="faveur"&&String(x.res||"").indexOf("pass:")===0).sort((x,y)=>(y.ms||0)-(x.ms||0))[0];if(P&&(!L.length||(+P.ms||0)>tms(L[0].rapport.termineLe))){const to=String(P.res).slice(5);if(bureaux.some(b=>b.id===to))return to;}
-  return L.length?L[0].bureau:"";}
+// Position du personnage : le plus récent entre sa dernière quête (on repart du bureau de Guilde de la mission), un « passage » des mendiants,
+// et ses déplacements de temps libre (enquête ou spectacle régional / global : feuille.pos = {r: région, l: village ou "" pour la ville du bureau, ms}).
+function dtPos(a){const L=questsOf(a).filter(q=>q.bureau&&bureaux.some(b=>b.id===q.bureau)).sort((x,y)=>tms(y.rapport.termineLe)-tms(x.rapport.termineLe));let o=L.length?{r:L[0].bureau,l:"",ms:tms(L[0].rapport.termineLe)}:null;
+  const P=tlAll.filter(x=>x.aid===a.id&&x.act==="faveur"&&String(x.res||"").indexOf("pass:")===0).sort((x,y)=>(y.ms||0)-(x.ms||0))[0];if(P&&(!o||(+P.ms||0)>o.ms)){const to=String(P.res).slice(5);if(bureaux.some(b=>b.id===to))o={r:to,l:"",ms:+P.ms||0};}
+  const F=ui.feu&&feuId===a.id?ui.feu:null,Q=F&&F.pos;if(Q&&bureaux.some(b=>b.id===Q.r)&&(!o||(+Q.ms||0)>o.ms))o={r:Q.r,l:String(Q.l||""),ms:+Q.ms||0};return o;}
+function dtLastReg(a){const o=dtPos(a);return o?o.r:"";}
+// Lieu précis (village) ; vide = la ville du bureau de la région. Le DM qui force une autre région remet à la ville.
+function dtLieuIci(a){const o=dtPos(a);if(!o||(ui.dm&&isAdmin&&ui.dtReg&&ui.dtReg!==o.r))return "";return o.l||"";}
+function dtIciNom(a){const r=dtRegOf(a),b=bureaux.find(x=>x.id===r),l=dtLieuIci(a);return l||(b?b.nom:r);}
+function dtPosPatch(r,l){return {pos:{r:String(r),l:String(l||"").replace(/^autre lieu : /,"").slice(0,80),ms:Date.now()}};}
 // Région du temps libre : là où le personnage a fait sa dernière quête (Waterdeep, siège de la Guilde, s'il n'en a pas encore fait). Le DM peut la changer.
 function dtRegOf(a){return (ui.dm&&isAdmin&&ui.dtReg)||dtLastReg(a)||"waterdeep";}
 function dtRegField(a,k){const cur=dtRegOf(a),nm=(bureaux.find(b=>b.id===cur)||{}).nom||cur;
   if(ui.dm&&isAdmin)return '<label for="dt-reg'+k+'">Où ? (DM)<select id="dt-reg'+k+'" data-dt="reg">'+bureaux.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===cur?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label>';
-  return '<p class="dtwhere">📍 À <strong>'+esc(nm)+'</strong>'+(dtLastReg(a)?', là où tu es (ta dernière quête ou ton dernier voyage).':', au siège de la Guilde.')+'</p>';}
+  const l=dtLieuIci(a);return '<p class="dtwhere">📍 À <strong>'+esc(l||nm)+'</strong>'+(l?' (région de '+esc(nm)+')':'')+(dtLastReg(a)?', là où tu es (ta dernière quête ou ton dernier déplacement).':', au siège de la Guilde.')+'</p>';}
 function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(a),lvl=charLevel(a)||1;
   let h='<section class="feubox dtbox" id="dtbox"><h3>⏳ Temps libre</h3><p class="dtbal"><strong>'+dtFmtJ(bal)+'</strong> de temps libre</p>'+
     '<p class="desc">Tu gagnes des jours chaque fois que la Guilde boucle une quête. Les règles de chaque activité sont dans <a href="#tempslibre" data-a="tlp-tab" data-v="guide">📖 Comment ça marche</a>.</p>';
@@ -5021,9 +5028,11 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
     '<label for="dt-genre">Prestation<select id="dt-genre" data-dt="genre">'+Object.keys(DT_GENRES).map(k=>'<option value="'+k+'"'+(k===GN?' selected':'')+'>'+DT_GENRES[k].l+(PR.indexOf(k)>=0?' ✓':'')+'</option>').join("")+'</select></label>'+
     '<p class="desc">'+(PR.length?'Tu maîtrises : '+PR.map(k=>(DT_GENRES[k]||{}).l||k).join(", ")+'.':'Tu ne maîtrises encore aucun genre de prestation.')+(okG?'':' <strong class="warn">« '+esc(DT_GENRES[GN].l.replace(/^\S+ /,""))+' » : sans maîtrise, −10 à ton jet.</strong>')+'</p>'+
     (dm?'<div class="tbtourb"><span class="desc">DM : maîtrises</span>'+Object.keys(DT_GENRES).map(k=>'<button class="btn sm'+(PR.indexOf(k)>=0?' on':'')+'" type="button" data-a="dt-prest" data-id="'+esc(a.id)+'" data-v="'+k+'">'+DT_GENRES[k].l+'</button>').join("")+'</div>':'')+
-    '<p class="desc">1 jour. Trois jets : <strong>'+esc(JJ.join(", "))+'</strong>. On additionne les trois, contre un seuil de '+(3*(10+2*C.k))+' (il monte avec ta célébrité : les grandes salles sont exigeantes). Au seuil : 4d6 po (ovation) ; 15 de plus, ou au seuil avec un 20 naturel : 6d6 (triomphe) ; jusqu\'à 10 de moins : 2d6 ; jusqu\'à 20 de moins : 1d6 ; en dessous : rien. Entre les deux (1d6 ou 2d6), une complication peut survenir. Le cachet est multiplié par ta célébrité et ta troupe (+20 % par membre). Un 1 naturel… gare aux tomates. Une ovation ou un triomphe peut attirer une recrue de ton genre (musiciens, assistants, acrobates…), et chaque nouveau palier en amène une. Un bon spectacle te fait connaître dans la région où tu joues (jusqu\'à « Connu » ; au-delà, il faut des quêtes).</p>'+
-    '<div class="mpform">'+dtRegField(a,"")+''+
-    '<button class="btn gold sm" type="button" data-a="dt-show" data-id="'+esc(a.id)+'"'+(bal<1||ui.dtBusy?' disabled':'')+'>🎲 Monter sur scène</button></div></details>';
+    '<p class="desc">Trois jets : <strong>'+esc(JJ.join(", "))+'</strong>. On additionne les trois, contre un seuil de '+(3*(10+2*C.k))+' (il monte avec ta célébrité : les grandes salles sont exigeantes). Au seuil : 4d6 po (ovation) ; 15 de plus, ou au seuil avec un 20 naturel : 6d6 (triomphe) ; jusqu\'à 10 de moins : 2d6 ; jusqu\'à 20 de moins : 1d6 ; en dessous : rien. Entre les deux (1d6 ou 2d6), une complication peut survenir. Le cachet est multiplié par ta célébrité et ta troupe (+20 % par membre). Un 1 naturel… gare aux tomates. Une ovation ou un triomphe peut attirer une recrue de ton genre (musiciens, assistants, acrobates…), et chaque nouveau palier en amène une. Un bon spectacle te fait connaître dans la région où tu joues (jusqu\'à « Connu » ; au-delà, il faut des quêtes).</p>'+
+    (()=>{const SP=dtShP(),Q=DT_SHP[SP];return '<div class="mpform">'+dtRegField(a,"")+
+    '<label for="dt-shp">Où ?<select id="dt-shp" data-dt="shp">'+Object.keys(DT_SHP).map(k=>'<option value="'+k+'"'+(k===SP?' selected':'')+'>'+DT_SHP[k].l+' · '+String(DT_SHP[k].j).replace(".",",")+' jour'+(DT_SHP[k].j>1?'s':'')+(DT_SHP[k].m>1?' · cachet et célébrité ×'+String(DT_SHP[k].m).replace(".",","):'')+'</option>').join("")+'</select></label>'+
+    '<p class="desc">'+esc(Q.l)+' : '+esc(Q.d)+'.'+(SP==="globale"?' Ta notoriété grimpe dans la région où tu joues.':'')+'</p>'+(SP==="regionale"?tlLieuField(a):SP==="globale"?tlGlobField(a):'')+
+    '<button class="btn gold sm" type="button" data-a="dt-show" data-id="'+esc(a.id)+'"'+(bal<Q.j-1e-9||ui.dtBusy?' disabled':'')+'>🎲 Monter sur scène ('+String(Q.j).replace(".",",")+' j)</button></div>';})()+'</details>';
   h+=tlBox(a,F,dm,bal);
   // Journal
   const L=(D.log||[]).slice().reverse();
@@ -5032,6 +5041,9 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
     '<div class="mpform dtdm"><label for="dt-gik">DM : donner un instructeur<select id="dt-gik"><option value="langue">Une langue</option><option value="outil">Un outil ou un instrument</option></select></label><label for="dt-gic">Laquelle ?<input id="dt-gic" maxlength="40" placeholder="Ex. Elfique"></label><label for="dt-gin">Instructeur<input id="dt-gin" maxlength="80" placeholder="Ex. le contact rencontré à la fête"></label><button class="btn sm" type="button" data-a="dt-fo-give" data-id="'+esc(a.id)+'">Donner</button></div>';
   return h+'</section>';}
 // ---------- Temps libre : enquêtes (réponse du DM dans À traiter) et activités risquées avec complications ----------
+// Spectacles : où jouer, comme pour les enquêtes. Plus loin = plus de route, mais un public neuf (cachet et célébrité multipliés) ; la notoriété va à la région où l'on joue.
+const DT_SHP={locale:{j:1,m:1,c:1,l:"Locale",d:"là où tu es"},regionale:{j:1.5,m:1.5,c:1.5,l:"Régionale",d:"en tournée dans un village ou un bourg de la région (½ jour de route)"},globale:{j:2.5,m:2,c:2,l:"Globale",d:"dans une autre région (1 jour ½ de route aller-retour)"}};
+function dtShP(){return DT_SHP[ui.dtShP]?ui.dtShP:"locale";}
 const TL_ENQ={locale:{j:1,dd:10,l:"locale"},regionale:{j:3,dd:13,l:"régionale"},globale:{j:5,dd:16,l:"globale"}};
 const TL_BAREME=[[-99,"Fausse piste","une information trompeuse mais crédible"],[-5,"Rien","rien d'utile"],[0,"Maigre","une piste vague, un nom ou un lieu"],[5,"Bon","une information vraie et utile"],[10,"Excellent","une information précise, avec un détail en plus"]];
 const TL_EXC=["Exceptionnel","tout ce qu'il cherchait, plus un secret ou un avantage"];
@@ -5548,15 +5560,16 @@ const TL_LIEUX={
  waterdeep:[["Amphail","village de haras où les nobles de Waterdeep élèvent leurs chevaux"],["Rassalantar","hameau-relais sur la Longue Route, au nord de Waterdeep"],["Kheldell","village de bûcherons et de druides à l'orée du Bois de l'Ouest"],["La forêt d'Ardeep","vieille forêt elfique, ruines et chasseurs"]],
  daggerford:[["Secomber","village de pêcheurs et de halfelins au confluent de l'Unicorn Run"],["Goldenfields","immense ferme-temple qui nourrit Waterdeep"],["Bowshot","hameau au bord de la Délimbiyr"],["Liam's Hold","fortin isolé sur la route"],["Zelbross","village de bergers des collines"]],
  "baldurs-gate":[["Beregost","ville marchande et son temple de Lathander"],["Nashkel","village minier, près des mines de fer"],["Candlekeep","forteresse-bibliothèque, où l'on n'entre qu'avec un livre en offrande"],["Ulgoth's Beard","village de pêcheurs au nord de Baldur's Gate"],["Rivington","faubourg de l'autre côté du Chionthar"],["Elturel","ville sainte en amont du Chionthar"]]};
-function tlLieuField(a){const reg=dtRegOf(a),L=TL_LIEUX[reg]||[],cur=ui.tlLieu&&(ui.tlLieu==="__autre"||L.some(x=>x[0]===ui.tlLieu))?ui.tlLieu:(L[0]?L[0][0]:"__autre"),X=L.find(x=>x[0]===cur);
+function tlLieuxDe(a){const reg=dtRegOf(a),ici=dtLieuIci(a),b=bureaux.find(x=>x.id===reg),V=ici&&b?[[b.nom,"la ville du bureau de la Guilde de la région"]]:[];return V.concat((TL_LIEUX[reg]||[]).filter(x=>x[0]!==ici));}
+function tlLieuField(a){const reg=dtRegOf(a),L=tlLieuxDe(a),cur=ui.tlLieu&&(ui.tlLieu==="__autre"||L.some(x=>x[0]===ui.tlLieu))?ui.tlLieu:(L[0]?L[0][0]:"__autre"),X=L.find(x=>x[0]===cur);
   return '<label for="tl-lieu">Où dans la région ?<select id="tl-lieu" data-dt="lieu">'+L.map(x=>'<option'+(x[0]===cur?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'<option value="__autre"'+(cur==="__autre"?' selected':'')+'>Autre lieu…</option></select></label>'+
     (cur==="__autre"?'<label for="tl-lieua">Lequel ?<input id="tl-lieua" maxlength="80" placeholder="Ex. le moulin des Frères Dorn" value="'+esc(ui.tlLieuA||"")+'" data-dt="lieua"></label>':'')+
     (X?'<p class="desc">'+esc(X[0])+' : '+esc(X[1])+'.</p>':'');}
 function tlGlobField(a){const here=dtRegOf(a),L=bureaux.filter(b=>b.id!==here),cur=L.some(b=>b.id===ui.tlGlob)?ui.tlGlob:"";
   return '<label for="tl-glob">Quelle région ?<select id="tl-glob" data-dt="glob"><option value=""'+(cur?'':' selected')+'>N\'importe où sur la Côte des Épées</option>'+L.map(b=>'<option value="'+esc(b.id)+'"'+(b.id===cur?' selected':'')+'>'+esc(b.nom)+'</option>').join("")+'</select></label>';}
 // Lieu choisi pour une enquête, gardé dans « detail » du carnet
-function tlLieuOf(a,P){if(P==="locale"){const b=bureaux.find(x=>x.id===dtRegOf(a));return b?b.nom:"";}
-  if(P==="regionale"){const L=TL_LIEUX[dtRegOf(a)]||[],c=ui.tlLieu&&(ui.tlLieu==="__autre"||L.some(x=>x[0]===ui.tlLieu))?ui.tlLieu:(L[0]?L[0][0]:"__autre");
+function tlLieuOf(a,P){if(P==="locale")return dtIciNom(a);
+  if(P==="regionale"){const L=tlLieuxDe(a),c=ui.tlLieu&&(ui.tlLieu==="__autre"||L.some(x=>x[0]===ui.tlLieu))?ui.tlLieu:(L[0]?L[0][0]:"__autre");
     if(c!=="__autre")return c;const t=String((document.getElementById("tl-lieua")||{}).value||ui.tlLieuA||"").trim().slice(0,80);return t?"autre lieu : "+t:"";}
   return "";}
 // ---------- Carnet des relations (fiche joueur) : contacts de fêtes et du temps libre, instructeurs, groupe de musique, mendiants, relations ajoutées à la main ----------
@@ -5810,7 +5823,7 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
   if(a==="dt-enq"){const P=ui.tlP||"locale",E=TL_ENQ[P],suj=String((document.getElementById("tl-suj")||{}).value||ui.tlSuj||"").trim().slice(0,200);if(!suj){ui.dtMsg="Écris d'abord ce que tu cherches.";return true;}const lieu=tlLieuOf(A,P);if(P==="regionale"&&!lieu){ui.dtMsg="Écris le lieu où tu vas enquêter.";return true;}
     const F0=ui.feu&&feuId===A.id?ui.feu:null,bid=P==="globale"?(bureaux.some(b=>b.id===ui.tlGlob&&b.id!==dtRegOf(A))?ui.tlGlob:""):(dtRegOf(A)),R=diceD20(tlBonus(A,F0,"Investigation"),A.nom,"#d8b45e",ui.feuAdv||"","Investigation (enquête "+E.l+")");ui.feuAdv="";if(!R)return true;try{tbBonApply(R);}catch(e){}R.ms=Date.now();
     const G=tlGrade(R,E.dd);try{feuShare(R,A.id,'🔍 Résultat : « '+G[0]+' »');}catch(e){}ui.dtBusy=true;
-    const ok=await run("Enquête",async()=>{await dtDo(A,E.j,"Enquête "+E.l+" : "+suj,()=>({}));await tlRec(A,Object.assign({type:"enquete",sujet:suj,portee:P,bid,jet:R.tot,nat:R.nat,res:G[0]},P==="regionale"&&lieu?{detail:lieu.slice(0,300)}:{}));});
+    const ok=await run("Enquête",async()=>{const bn=(bureaux.find(x=>x.id===dtRegOf(A))||{}).nom;await dtDo(A,E.j,"Enquête "+E.l+" : "+suj,()=>P==="regionale"&&lieu?dtPosPatch(dtRegOf(A),lieu===bn?"":lieu):P==="globale"&&bid?dtPosPatch(bid,""):({}));await tlRec(A,Object.assign({type:"enquete",sujet:suj,portee:P,bid,jet:R.tot,nat:R.nat,res:G[0]},P==="regionale"&&lieu?{detail:lieu.slice(0,300)}:{}));});
     ui.dtBusy=false;if(ok){ui.tlSuj="";ui.tlLieuA="";ui.dtMsg="🔍 Résultat « "+G[0]+" » ("+R.tot+"). Le Maître de la Guilde te répondra dans ton carnet.";}return true;}
   if(a==="dt-risk"){const r=ui.tlR||"jeu",F0=ui.feu&&feuId===A.id?ui.feu:null,bid=dtRegOf(A),rn=(bureaux.find(x=>x.id===bid)||{}).nom||bid;const dd=()=>5+Math.floor(Math.random()*10)+1+Math.floor(Math.random()*10)+1;
     let L=[],cp=0,deb=0,msg="",comp=null,contacts=[],lab="";
@@ -5906,16 +5919,17 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
       const inv=(F.inv||[]).slice(),it=Object.assign({notes:"Fabriqué par "+A.nom},P.item),same=inv.find(y=>String(y.n||"").trim()===it.n&&!y.lec&&!y.coins);if(same)same.qte=(Math.floor(+same.qte||1))+it.qte;else inv.push(it);return {bourse:b,inv};}))
       .then(ok=>{if(ok)ui.dtMsg="✓ "+esc(P.n)+(P.qte>1?" ×"+P.qte:"")+" fabriqué"+(P.qte>1?"s":"")+" : dans ton inventaire. −"+dtFmtJ(P.j)+", −"+gsFmt(P.cp/100)+".";});
     ui.dtBusy=false;return;}
-  if(a==="dt-show"){const F0=(ui.feu&&feuId===A.id)?ui.feu:{};if(dtBal(A,F0)<1){ui.dtMsg="Pas assez de temps libre.";return;}
+  if(a==="dt-show"){const F0=(ui.feu&&feuId===A.id)?ui.feu:{},SP=dtShP(),Q=DT_SHP[SP];if(dtBal(A,F0)<Q.j-1e-9){ui.dtMsg="Pas assez de temps libre ("+String(Q.j).replace(".",",")+" jour"+(Q.j>1?"s":"")+" pour un spectacle "+Q.l.toLowerCase()+").";return;}
     // Trois jets, trois compétences propres au genre (−10 chacun sans maîtrise du genre), contre un DD qui monte avec la célébrité (les grandes salles sont exigeantes)
-    const PRg=dtPrest(F0),GN=DT_GENRES[ui.dtGenre]?ui.dtGenre:(PRg[0]||"musique"),G=DT_GENRES[GN],pen=PRg.indexOf(GN)>=0?0:-10,GL=G.l.replace(/^\S+ /,""),reg=dtRegOf(A),rn=(bureaux.find(x=>x.id===reg)||{}).nom||reg;
+    const PRg=dtPrest(F0),GN=DT_GENRES[ui.dtGenre]?ui.dtGenre:(PRg[0]||"musique"),G=DT_GENRES[GN],pen=PRg.indexOf(GN)>=0?0:-10,GL=G.l.replace(/^\S+ /,""),reg0=dtRegOf(A),oth=bureaux.filter(b=>b.id!==reg0),reg=SP==="globale"?(oth.some(b=>b.id===ui.tlGlob)?ui.tlGlob:(oth.length?dtPick(oth).id:reg0)):reg0,rn0=(bureaux.find(x=>x.id===reg)||{}).nom||reg,lieu=SP==="regionale"?tlLieuOf(A,"regionale"):SP==="locale"?dtLieuIci(A):"",rn=lieu?lieu.replace(/^autre lieu : /,"")+" ("+rn0+")":rn0;
     // Le résultat se joue sur le TOTAL des trois jets, contre 3 × DD (le DD monte avec la célébrité) ; les 1 naturels comptent quand même un par un (tomates)
     const C=dtCel(F0),dd=10+2*C.k,DT3=3*dd,L=G.j.map(sk=>{const ks=[].concat(sk),k=ks.reduce((x,y)=>tlBonus(A,F0,y)>tlBonus(A,F0,x)?y:x),x=tlD20(tlBonus(A,F0,k)+pen);x.l=k;return x;});
     const SUM=L.reduce((t,x)=>t+x.tot,0),top=SUM>=DT3+15||(SUM>=DT3&&L.some(x=>x.nat===20)),ok3=top?4:SUM>=DT3?3:SUM>=DT3-10?2:SUM>=DT3-20?1:0,n1=L.some(x=>x.nat===1),T=top?DT_SHOW[0]:ok3===3?DT_SHOW[1]:ok3===2?DT_SHOW[2]:ok3===1?DT_SHOW[3]:null;
-    let po=0;if(T){for(let i=0;i<T[1];i++)po+=1+Math.floor(Math.random()*6);po=Math.round(po*dtMult(F0)*(hfHas(F0,"rockstar")?1.5:1));}const cel=T?T[2]:0,nn=T?(ok3>=3?2:1):0;
+    let po=0;if(T){for(let i=0;i<T[1];i++)po+=1+Math.floor(Math.random()*6);po=Math.round(po*dtMult(F0)*(hfHas(F0,"rockstar")?1.5:1)*Q.m);}const cel=T?Math.ceil(T[2]*Q.c):0,nn=T?(ok3>=3?2:1):0;
     ui.dtBusy=true;
-    const ok=await run("Spectacle",()=>dtDo(A,1,"Spectacle ("+GL.toLowerCase()+") à "+rn+" ("+SUM+"/"+DT3+") : "+(T?po+" po, +"+cel+" célébrité":"rien"),F=>{const Ce=Object.assign({},F.celeb||{});const k0=dtCel(F).k;Ce.pts=(+Ce.pts||0)+cel;Ce.n=(+Ce.n||0)+1;if(!T||n1){const H=Object.assign({},Ce.hf||{});if(!T)H.fl=(+H.fl||0)+1;if(n1)H.n1=(+H.n1||0)+1;Ce.hf=H;}
+    const ok=await run("Spectacle",()=>dtDo(A,Q.j,"Spectacle "+Q.l.toLowerCase()+" ("+GL.toLowerCase()+") à "+rn+" ("+SUM+"/"+DT3+") : "+(T?po+" po, +"+cel+" célébrité":"rien"),F=>{const Ce=Object.assign({},F.celeb||{});const k0=dtCel(F).k;Ce.pts=(+Ce.pts||0)+cel;Ce.n=(+Ce.n||0)+1;if(!T||n1){const H=Object.assign({},Ce.hf||{});if(!T)H.fl=(+H.fl||0)+1;if(n1)H.n1=(+H.n1||0)+1;Ce.hf=H;}
       const o={celeb:Ce};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(n1){const inv=(F.inv||[]).slice(),k=inv.findIndex(y=>y.n==="Tomate pourrie"&&y.src==="champion:eternel");if(k>=0)inv[k]=Object.assign({},inv[k],{qte:(+inv[k].qte||1)+1});else inv.push({n:"Tomate pourrie",qte:1,valeur:0,type:"autre",src:"champion:eternel",notes:"Reçue en plein visage sur un 1 naturel. Elle ne pourrit plus. Elle ne s'en va jamais."});o.inv=inv;}
+      if(SP==="regionale"&&lieu)Object.assign(o,dtPosPatch(reg,lieu===rn0?"":lieu));else if(SP==="globale")Object.assign(o,dtPosPatch(reg,""));
       ui.dtUp=dtCel({celeb:Ce}).k>k0?dtCel({celeb:Ce}).c:null;
       const band=(Ce.band||[]).slice(),ch=Math.max(ui.dtUp?1:top?0.5:ok3>=3?0.25:0,hfHas(F,"rockstar")?0.1:0);ui.dtNew=null;
       if(band.length<DT_BAND_MAX&&Math.random()<ch){ui.dtNew=dtRecrue(GN);band.push(ui.dtNew);Ce.band=band;}return o;}));
@@ -17351,7 +17365,7 @@ document.addEventListener("change",e=>{
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="mpp"){mpPInput(e.target);return;}
   if(e.target.id==="nwcq-add"){nwCqAdd(e.target);return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gl")){glReadEd();render();return;}
-  {const g=e.target.getAttribute&&e.target.getAttribute("data-dt");if(g){const v=e.target.value;ui.dtMsg="";if(g==="it")ui.dtIt=v;else if(g==="lv")ui.dtLv=v;else if(g==="sp")ui.dtSp=v;else if(g==="mg")ui.dtMg=v;else if(g==="q")ui.dtQ=v;else if(g==="reg")ui.dtReg=v;else if(g==="genre")ui.dtGenre=v;else if(g==="cd")ui.tlCd=v;else if(g==="ck")ui.tlCk=v;else if(g==="cc")ui.tlCc=v;else if(g==="lieu")ui.tlLieu=v;else if(g==="rar")ui.tlRar=v;else if(g==="glob")ui.tlGlob=v;else if(g==="lieua"){ui.tlLieuA=v;return;}else if(g==="suj"){ui.tlSuj=v;return;}else if({en:1,cs:1,on:1,ce:1,bn:1}[g]){ui[{en:"tlEn",cs:"tlSp",on:"tlOn",ce:"tlCe",bn:"tlBn"}[g]]=v;return;}else if(g==="bt")ui.tlBt=v;else if({mc:1,mj:1,ek:1,ej:1,rp:1,gt:1,cu:1,cn:1,or:1}[g]){ui[{mc:"tlMc",mj:"tlMj",ek:"tlEk",ej:"tlEj",rp:"tlRp",gt:"tlGt",cu:"tlCu",cn:"tlSn",or:"tlOr"}[g]]=v;}else if(g==="mise")ui.tlMise=v;else if(g==="cr")ui.tlCr=v;else if(g==="fe")ui.tlFe=v;else if(g==="ar")ui.tlAr=v;else if(g==="are")ui.tlAre=v;render();return;}}
+  {const g=e.target.getAttribute&&e.target.getAttribute("data-dt");if(g){const v=e.target.value;ui.dtMsg="";if(g==="it")ui.dtIt=v;else if(g==="lv")ui.dtLv=v;else if(g==="sp")ui.dtSp=v;else if(g==="mg")ui.dtMg=v;else if(g==="q")ui.dtQ=v;else if(g==="reg")ui.dtReg=v;else if(g==="genre")ui.dtGenre=v;else if(g==="cd")ui.tlCd=v;else if(g==="ck")ui.tlCk=v;else if(g==="cc")ui.tlCc=v;else if(g==="lieu")ui.tlLieu=v;else if(g==="rar")ui.tlRar=v;else if(g==="glob")ui.tlGlob=v;else if(g==="shp")ui.dtShP=v;else if(g==="lieua"){ui.tlLieuA=v;return;}else if(g==="suj"){ui.tlSuj=v;return;}else if({en:1,cs:1,on:1,ce:1,bn:1}[g]){ui[{en:"tlEn",cs:"tlSp",on:"tlOn",ce:"tlCe",bn:"tlBn"}[g]]=v;return;}else if(g==="bt")ui.tlBt=v;else if({mc:1,mj:1,ek:1,ej:1,rp:1,gt:1,cu:1,cn:1,or:1}[g]){ui[{mc:"tlMc",mj:"tlMj",ek:"tlEk",ej:"tlEj",rp:"tlRp",gt:"tlGt",cu:"tlCu",cn:"tlSn",or:"tlOr"}[g]]=v;}else if(g==="mise")ui.tlMise=v;else if(g==="cr")ui.tlCr=v;else if(g==="fe")ui.tlFe=v;else if(g==="ar")ui.tlAr=v;else if(g==="are")ui.tlAre=v;render();return;}}
   if(e.target.getAttribute&&/^mp[iqv]$/.test(e.target.getAttribute("data-gs")||"")){const g=e.target.getAttribute("data-gs");ui.mpD=mpVal("mp-d");if(g==="mpi"){ui.mpSel=+e.target.value;ui.mpQ=1;ui.mpP="";ui.mpV=null;}else if(g==="mpq"){ui.mpQ=+e.target.value;ui.mpP="";ui.mpV=null;}else if(g==="mpv"){ui.mpV=e.target.value;ui.mpP="";}else ui.mpP=e.target.value;render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="ck"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};if(e.target.checked){const x=((ui.gsSellF||{}).inv||[]).find(y=>String(y.i)===i);ui.gsSel[i]=x?Math.max(1,Math.floor(+x.qte||1)):1;}else delete ui.gsSel[i];ui.gsMsg="";render();return;}
   if(e.target.getAttribute&&e.target.getAttribute("data-gs")==="q"){const i=e.target.getAttribute("data-i");ui.gsSel=ui.gsSel||{};ui.gsSel[i]=+e.target.value||1;setTimeout(render,0);return;}
