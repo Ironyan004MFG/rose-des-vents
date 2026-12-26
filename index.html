@@ -289,6 +289,10 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .artray.empty{align-items:center;justify-content:center}.dtbox .artray.empty .desc{color:#cbb48a}
 .dtbox .artrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.dtbox .artnm{font-size:12px;color:#e8d5a8;min-width:70px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dtbox .artwait em{color:#e8c98a;animation:arpulse 1s ease-in-out infinite alternate}.dtbox .arwait{font-style:italic}@keyframes arpulse{from{opacity:.4}to{opacity:1}}
+.dtbox .arturn{margin:6px 0;padding:6px 10px;border-radius:8px;font-family:var(--display,serif);letter-spacing:.04em;text-align:center;font-weight:700}
+.dtbox .arturn.me{background:rgba(216,180,94,.22);color:#6b4a12;border:1px solid #d8b45e}.dtbox .arturn.foe{background:rgba(155,44,34,.15);color:#7a1f16;border:1px solid #9b2c22}
+.dtbox .arside{transition:box-shadow .3s,transform .3s;border-radius:8px;padding:4px}.dtbox .arside.actif{box-shadow:0 0 0 2px #d8b45e,0 0 14px rgba(216,180,94,.6);transform:scale(1.03)}.dtbox .arside.actif.foe{box-shadow:0 0 0 2px #9b2c22,0 0 14px rgba(155,44,34,.55)}
+.dtbox .arlog .arsep{display:block;text-align:center;font-size:12px;opacity:.6;letter-spacing:.1em}
 .ardie{position:relative;display:inline-block;width:38px;height:38px}.ardie svg{width:100%;height:100%;display:block}
 .ardie.me svg *{fill:#d8b45e;stroke:#6b4a12;stroke-width:2}.ardie.foe svg *{fill:#9b2c22;stroke:#3d0e09;stroke-width:2}
 .ardie b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 14px/1 var(--display,serif);color:#1c1206}.ardie.foe b{color:#fbe9d8}
@@ -5172,7 +5176,8 @@ function arTrayView(S,a,E){const T=S.tray||[];if(!T.length)return '<div class="a
   const me=T.filter(d=>d.w!=="e"),fo=T.filter(d=>d.w==="e");let i=0;
   return '<div class="artray" aria-label="Dés du tour">'+(me.length?'<div class="artrow"><span class="artnm">'+esc(a.nom)+'</span>'+me.map(d=>arDie(d,(d.id>seen?i++:0),d.id>seen)).join("")+'</div>':'')+(S.wait?'<div class="artrow artwait"><span class="artnm">'+esc(E.s||E.n)+'</span><em>prépare sa riposte…</em></div>':fo.length?'<div class="artrow"><span class="artnm">'+esc(E.s||E.n)+'</span>'+fo.map(d=>arDie(d,(d.id>seen?i++:0),d.id>seen)).join("")+'</div>':'')+'</div>';}
 function arView(a,F){const S=ui.arF;if(!S)return "";const E=S.e,P=S.p,bar=(v,m)=>'<span class="arbar"><i style="width:'+Math.max(0,Math.round(v/m*100))+'%"></i></span>';
-  let h='<div class="arfight"><div class="arside"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+(S.rage?' · <strong>😤 en rage</strong>':'')+(P.tmp>0?' · 🐻 +'+P.tmp+' PV temp.':'')+(S.insp?' · 🎶 inspiré':'')+(S.pc==="restrained"?' · <strong>entravé</strong>':'')+(S.ba?' · <em>action bonus utilisée</em>':'')+'</p></div><div class="arvs">VS</div><div class="arside"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p>'+(E.cls?'<p class="desc">'+esc(arFoeTxt(E))+'</p>':'')+'</div></div>';
+  const act=S.fin?"":S.wait?"e":"p";
+  let h=(S.fin?'':'<p class="arturn '+(act==="e"?'foe':'me')+'">'+(act==="e"?'🗡️ Tour '+(S.rnd||1)+' · Au tour de '+esc(E.s||E.n)+'…':'⚔️ Tour '+(S.rnd||1)+' · À toi de jouer, '+esc(a.nom)+' !')+'</p>')+'<div class="arfight"><div class="arside'+(act==="p"?' actif':'')+'"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+(S.rage?' · <strong>😤 en rage</strong>':'')+(P.tmp>0?' · 🐻 +'+P.tmp+' PV temp.':'')+(S.insp?' · 🎶 inspiré':'')+(S.pc==="restrained"?' · <strong>entravé</strong>':'')+(S.ba?' · <em>action bonus utilisée</em>':'')+'</p></div><div class="arvs">VS</div><div class="arside'+(act==="e"?' actif foe':'')+'"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p>'+(E.cls?'<p class="desc">'+esc(arFoeTxt(E))+'</p>':'')+'</div></div>';
   h+='<ul class="arlog">'+S.log.slice(-7).map(l=>'<li>'+l+'</li>').join("")+'</ul>'+arTrayView(S,a,E);
   if(S.fin)return h+'<p class="arfin">'+S.fin+'</p><div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-close">Quitter l\'arène</button></div>';
   if(S.warn)h+='<p class="desc warn">⚠️ '+esc(S.warn)+'</p>';
@@ -5208,7 +5213,7 @@ function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0
 // L'adversaire joue après une courte pause : on voit d'abord ton coup (et tes dés), puis sa riposte
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
 async function arNext(A,S){if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);return;}if(S.surge){arEndTurn(S);return;}
-  S.wait=true;render();await sleepMs(1300);if(ui.arF!==S)return;AR_WHO="e";arEndTurn(S);S.wait=false;if(arCheckEnd(S))await arEnd(A,S.e.pv<=0);render();}
+  S.wait=true;render();await sleepMs(1300);if(ui.arF!==S)return;AR_WHO="e";arEndTurn(S);S.wait=false;if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);render();return;}S.rnd=(S.rnd||1)+1;S.log.push('<span class="arsep">— Tour '+S.rnd+' —</span>');render();}
 function arEndTurn(S){if(S.e.pv<=0)return;if(S.surge){S.surge=false;S.log.push("⚡ Sursaut : tu rejoues aussitôt !");return;}
   arEnemyTurn(S);if(S.stunNext&&S.p.pv>0){S.stunNext=0;S.log.push("💫 Étourdi, tu perds ton tour.");S.pc="stunned";arEnemyTurn(S);S.pc="";}S.ba=0;S.snk=0;S.vise=!!S.advN;S.advN=0;if(S.caT){S.p.ca-=S.caT;S.caT=0;}}
 function arCheckEnd(S){if(S.e.pv<=0)S.fin="🏆 "+esc(S.e.s||S.e.n)+" s'effondre. Victoire !";else if(S.p.pv<=0)S.fin="💫 Tu t'effondres sur le sable. Défaite…";return !!S.fin;}
