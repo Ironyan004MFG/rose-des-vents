@@ -32,7 +32,10 @@ def cases(path):
 def vers_canevas(im):
     a = np.array(im).astype(int); c = croix(a)
     if len(c) < 4: raise SystemExit('croix magenta manquantes dans une case')
-    xs = sorted(x for x, _ in c[:4]); ys = sorted(y for _, y in c[:4])
+    # une croix par coin : la plus proche du coin attendu (ignore les logos ou marques magenta, ex. « AI-generated content »)
+    W, H = im.size; att = [(TC[0] * W / T, TC[0] * H / T), (TC[1] * W / T, TC[0] * H / T), (TC[0] * W / T, TC[1] * H / T), (TC[1] * W / T, TC[1] * H / T)]
+    c = [min(c, key=lambda p: (p[0] - ex) ** 2 + (p[1] - ey) ** 2) for ex, ey in att]
+    xs = sorted(x for x, _ in c); ys = sorted(y for _, y in c)
     x0, x1 = (xs[0] + xs[1]) / 2, (xs[2] + xs[3]) / 2; y0, y1 = (ys[0] + ys[1]) / 2, (ys[2] + ys[3]) / 2
     sx = (TC[1] - TC[0]) / (x1 - x0); sy = (TC[1] - TC[0]) / (y1 - y0)
     out = im.transform((T, T), Image.AFFINE, (1 / sx, 0, x0 - TC[0] / sx, 0, 1 / sy, y0 - TC[0] / sy), resample=Image.BICUBIC, fillcolor=(255, 255, 255))
