@@ -5013,7 +5013,7 @@ const AR_ROUND=[["Athlétisme","L'adversaire charge : tu tiens bon et le repouss
 function arAdv(t){if(Math.random()<0.3)return {n:dtPick(AR_ADV.bete),bete:1};return {n:dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(AR_ADV.qui)+" "+dtPick(AR_ADV.arme)};}
 // ---------- Arène, version combat au tour par tour (comme Pokémon ou Final Fantasy) ----------
 // Fiche de gladiateur (feuille.glad.act) : attaques, sorts et soins, avec Toucher (+X ou DD X + carac.), Dégâts ou Soins (dés) et un effet prédéfini.
-const GL_T=[["atk","Attaque"],["sort","Sort"],["soin","Soin"]];
+const GL_T=[["atk","Attaque"],["sort","Sort"],["auto","Sort sans jet"],["soin","Soin"]];
 const GL_SKIP=["stunned","paralyzed","incapacitated","charmed","unconscious","petrified"],GL_ADV=["prone","restrained","blinded","grappled","paralyzed","stunned","unconscious"],GL_DIS=["prone","restrained","blinded","poisoned","frightened"];
 // Adversaires par tour du tournoi (pour un niveau 4 ; ajustés au niveau du personnage)
 const AR_STAT=[{pv:22,ca:12,at:4,dg:"1d8+2",sv:1},{pv:32,ca:13,at:5,dg:"1d10+3",sv:2},{pv:45,ca:14,at:5,dg:"2d6+3",sv:2},{pv:60,ca:15,at:6,dg:"2d8+3",sv:3},{pv:80,ca:16,at:7,dg:"2d10+4",sv:4},{pv:110,ca:17,at:8,dg:"3d8+4",sv:5}];
@@ -5021,6 +5021,7 @@ function glActs(F){return (((F||{}).glad||{}).act||[]).filter(x=>x&&x.n);}
 function glHit(x){const s=String(x.hit||"").replace(/−/g,"-"),dd=s.match(/DD\s*(\d+)/i);if(dd)return {dd:+dd[1],car:x.car||"dex"};const b=tbHitBon(s);return b==null?null:{b};}
 function glCheck(x){const H=glHit(x),D=tbDmgF(x.dmg||"");
   if(x.t==="soin")return D?"":"Écris les dés de soins (ex. 1d8+3).";
+  if(x.t==="auto")return D||x.eff?"":"Choisis un effet (ex. Aveuglé pour Nappe de brouillard) ou écris des dégâts.";
   if(!H)return "Le « Toucher » doit être un bonus (ex. +6) ou un DD (ex. DD 14).";
   if(!D&&!x.eff)return "Écris des dégâts (ex. 1d10+4) ou choisis un effet.";return "";}
 function glImport(a,F){const L=[],R=feuCalcs(a,F),dice=t=>(String(t||"").match(/\d*\s*d\s*\d+(\s*[+-]\s*\d+(?!\d|\s*d\s*\d))?/i)||[""])[0].replace(/\s/g,"");
@@ -5030,10 +5031,10 @@ function glImport(a,F){const L=[],R=feuCalcs(a,F),dice=t=>(String(t||"").match(/
   return L.slice(0,20);}
 function glSheet(a,F){if(!ui.glEd||ui.glEdFor!==a.id){ui.glEd=glActs(F).map(x=>Object.assign({},x));ui.glEdFor=a.id;}const L=ui.glEd;
   const CO=PT_CONDS.filter(k=>k[0]!=="exhaustion");
-  let h='<details class="dtact glsheet"'+(ui.glOpen?' open':'')+'><summary data-a="dt-gl-open">🛡️ Fiche de gladiateur</summary><p class="desc">Tes actions dans l\'arène : chaque ligne a son Toucher (+6, ou DD 14 et la caractéristique de sauvegarde), ses dégâts ou soins (1d10+4) et un effet. Tes PV et ta CA viennent de ta fiche.</p>';
+  let h='<details class="dtact glsheet"'+(ui.glOpen?' open':'')+'><summary data-a="dt-gl-open">🛡️ Fiche de gladiateur</summary><p class="desc">Tes actions dans l\'arène : chaque ligne a son Toucher (+6, ou DD 14 et la caractéristique de sauvegarde), ses dégâts ou soins (1d10+4) et un effet. Un « Sort sans jet » marche à coup sûr (ex. Nappe de brouillard : effet Aveuglé sur l\'adversaire). Tes PV et ta CA viennent de ta fiche.</p>';
   h+='<div class="gltable">'+L.map((x,i)=>{const e=glCheck(x);return '<div class="glrow'+(e?' bad':'')+'"><input aria-label="Nom" maxlength="40" value="'+esc(x.n||"")+'" data-gl="'+i+'.n" placeholder="Nom">'+
     '<select aria-label="Type" data-gl="'+i+'.t">'+GL_T.map(t=>'<option value="'+t[0]+'"'+((x.t||"atk")===t[0]?' selected':'')+'>'+t[1]+'</option>').join("")+'</select>'+
-    (x.t==="soin"?'<span></span><span></span>':'<input aria-label="Toucher" maxlength="12" value="'+esc(x.hit||"")+'" data-gl="'+i+'.hit" placeholder="+6 ou DD 14"><select aria-label="Sauvegarde" data-gl="'+i+'.car"'+(/DD/i.test(x.hit||"")?'':' disabled')+'><option value="">Sauv.</option>'+["for","dex","con","int","sag","cha"].map(c=>'<option value="'+c+'"'+(x.car===c?' selected':'')+'>'+c.toUpperCase()+'</option>').join("")+'</select>')+
+    (x.t==="soin"||x.t==="auto"?'<span class="desc">'+(x.t==="auto"?'Pas de jet : à coup sûr':'')+'</span><span></span>':'<input aria-label="Toucher" maxlength="12" value="'+esc(x.hit||"")+'" data-gl="'+i+'.hit" placeholder="+6 ou DD 14"><select aria-label="Sauvegarde" data-gl="'+i+'.car"'+(/DD/i.test(x.hit||"")?'':' disabled')+'><option value="">Sauv.</option>'+["for","dex","con","int","sag","cha"].map(c=>'<option value="'+c+'"'+(x.car===c?' selected':'')+'>'+c.toUpperCase()+'</option>').join("")+'</select>')+
     '<input aria-label="'+(x.t==="soin"?'Soins':'Dégâts')+'" maxlength="30" value="'+esc(x.dmg||"")+'" data-gl="'+i+'.dmg" placeholder="'+(x.t==="soin"?'Soins : 1d8+3':'Dégâts : 1d10+4')+'">'+
     (x.t==="soin"?'<span></span>':'<select aria-label="Effet" data-gl="'+i+'.eff"><option value="">Effet : aucun</option>'+CO.map(k=>'<option value="'+k[0]+'"'+(x.eff===k[0]?' selected':'')+'>'+esc(k[1])+'</option>').join("")+'</select>')+
     '<select aria-label="Emplacement" data-gl="'+i+'.niv">'+[0,1,2,3,4,5,6,7,8,9].map(n=>'<option value="'+n+'"'+((+x.niv||0)===n?' selected':'')+'>'+(n?'Empl. niv. '+n:'À volonté')+'</option>').join("")+'</select>'+
@@ -5121,7 +5122,7 @@ function arView(a,F){const S=ui.arF;if(!S)return "";const E=S.e,P=S.p,bar=(v,m)=
   if(M==="cap")return h+'<ul class="tbtourl">'+arCaps(S).map(c=>'<li><button class="btn sm" type="button" data-a="dt-ar-cap" data-v="'+c.k+'"'+(c.ok&&!(c.ba&&S.ba)?'':' disabled')+'><strong>'+esc(c.l)+'</strong>'+(c.r?' · '+esc(c.r):'')+' <em>'+esc(c.d)+'</em></button></li>').join("")+'</ul>';
   if(M){let L=A.map((x,i)=>Object.assign({i},x)).filter(x=>(x.t||"atk")===M);let pots=[];
     if(M==="soin"&&!S.ba)pots=(F.inv||[]).map((x,i)=>Object.assign({i},x,{qte:+x.qte-((S.potU||{})[i]||0)})).filter(x=>/potion de soins/i.test(x.n||"")&&x.qte>0);
-    h+='<ul class="tbtourl">'+L.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-act" data-v="'+x.i+'"><strong>'+esc(x.n)+'</strong> <em>'+esc([x.t==="soin"?"":x.hit,x.dmg,x.eff?(PT_CONDS.find(k=>k[0]===x.eff)||[,""])[1]:""].filter(Boolean).join(" · "))+slotTxt(+x.niv||0)+'</em></button></li>').join("")+
+    h+='<ul class="tbtourl">'+L.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-act" data-v="'+x.i+'"><strong>'+esc(x.n)+'</strong> <em>'+esc([x.t==="soin"?"":x.t==="auto"?"sans jet":x.hit,x.dmg,x.eff?(PT_CONDS.find(k=>k[0]===x.eff)||[,""])[1]:""].filter(Boolean).join(" · "))+slotTxt(+x.niv||0)+'</em></button></li>').join("")+
       pots.map(x=>'<li><button class="btn sm" type="button" data-a="dt-ar-pot" data-v="'+x.i+'"><strong>🧪 '+esc(x.n)+'</strong> <em>×'+Math.floor(+x.qte)+'</em></button></li>').join("")+'</ul>';
     if(!L.length&&!pots.length)h+='<p class="desc">Rien ici : remplis ta fiche de gladiateur'+(M==="soin"?' ou achète des potions de soins':'')+'.</p>';}
   return h;}
@@ -5173,6 +5174,7 @@ async function arAct(A,b,a){const S=ui.arF;if(!S||S.fin)return;const F=ui.feu&&f
     const nv=+x.niv||0;let used=0;if(nv){used=[1,2,3,4,5,6,7,8,9].find(n=>n>=nv&&(S.slots[n]||0)>0)||0;if(!used){S.warn="Plus d'emplacement de sort de niveau "+nv+" ou plus pour « "+x.n+" ». Joue autre chose.";return;}S.slots[used]--;}
     const E=S.e,D=tbDmgF(x.dmg||""),roll=crit=>D?(D.f?arRoll(crit?tbCritF(D.f):D.f):D.flat||0):0,cn=k=>((PT_CONDS.find(c=>c[0]===k)||[,""])[1]||"").toLowerCase();let t="";
     if(x.t==="soin"){const d=roll(false);S.p.pv=Math.min(S.p.max,S.p.pv+d);t="💚 "+esc(x.n)+" : +"+d+" PV.";}
+    else if(x.t==="auto"){const d=roll(false);t="🌫️ "+esc(x.n);if(d){E.pv-=d;t+=" : −"+d+" PV";}if(x.eff){S.cond=x.eff;t+=(d?", et ":" : ")+esc(E.s||E.n)+" devient "+esc(cn(x.eff));}t+=".";}
     else{const H=glHit(x);
       if(H.dd!=null){const r=arD20(E.sv);const ok=r.tot>=H.dd;let d=roll(false);if(ok)d=Math.floor(d/2);t="✨ "+esc(x.n)+" (DD "+H.dd+") : "+esc(E.s||E.n)+" "+(ok?"résiste ("+r.tot+")":"échoue ("+r.tot+")");
         if(d){E.pv-=d;t+=", −"+d+" PV";}if(!ok&&x.eff){S.cond=x.eff;t+=", et devient "+esc(cn(x.eff));}t+=".";}
