@@ -766,7 +766,8 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .ptsecchk{position:absolute;left:4px;top:18px}
 .ptfold{position:absolute;right:0;top:14px;border:1px solid #b8955a;background:#f4ead0;color:#5a3d1a;border-radius:6px;padding:2px 9px;cursor:pointer;font-size:13px}.ptfold:hover{background:#e8d29a}
 .ptsec.shut{padding-bottom:2px}.ptsec.shut>.wikibody:first-of-type{opacity:.75}.ptsec.shut>.wikibody:first-of-type h2{font-size:1.05em;margin:.5em 0}.ptsec .wikibody:first-of-type h2{padding-right:70px}
-.cald.deb{outline:2px solid #6b9b3a;outline-offset:-2px}.calbdeb{position:absolute;left:2px;top:0;font-size:10px;font-weight:400}.stamp.st-deb{background:#e3f0d4;color:#2f5a12;border-color:#6b9b3a}
+.cald.deb{outline:2px solid #6b9b3a;outline-offset:-2px}.calbdeb{position:absolute;left:2px;top:0;font-size:10px;font-weight:400}.stamp.st-resa{background:#dcebf7;color:#1d4f7a;border-color:#4f86b8}.stamp.st-libre{background:#f4efe2;color:#6b5a2e;border-color:#b9a46a}
+.stamp.st-deb{background:#e3f0d4;color:#2f5a12;border-color:#6b9b3a}
 .ptfoldall{display:flex;gap:6px;justify-content:flex-end;margin:4px 0}
 .ptsecchk input{width:22px;height:22px;cursor:pointer}
 .ptlaunch{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}.ptmap{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 10px}
@@ -2116,7 +2117,7 @@ function planModal(q){
     const sym=v?DISPO_SYM[v]:"·",lbl=v?DISPO_LBL[v]:"Pas de réponse";
     return '<td class="pc '+(v?'v-'+v:'v-none')+'">'+(mine?'<button class="pbtn" data-a="plan-set" data-id="'+esc(p.id)+'" data-dm="'+(isDm?1:0)+'" aria-label="'+esc(fmtPlan(p))+' : '+lbl+'. Changer" title="'+lbl+'">'+sym+'</button>':'<span title="'+lbl+'" aria-label="'+lbl+'">'+sym+'</span>')+'</td>';};
   let h='<div class="modal-bg" data-a="plan-close"><div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="pl-t"><h2 id="pl-t">Planification : « '+esc(q.titre)+' »</h2>'+
-    '<p class="desc">Une seule date par quête : le premier inscrit qui réserve choisit le créneau, parmi les disponibilités du DM. Les autres indiquent s\'ils viennent : ✓ disponible, ? peut-être, ✗ pas disponible. Pour changer de date, celui qui a réservé (ou le DM) retire la réservation.</p>';
+    '<p class="desc">Une seule date par quête : celui qui réserve la quête choisit le créneau, parmi les disponibilités du DM ; les autres s\'inscrivent ensuite. Les autres indiquent s\'ils viennent : ✓ disponible, ? peut-être, ✗ pas disponible. Pour changer de date, celui qui a réservé (ou le DM) retire la réservation.</p>';
   if(!ds.length)h+='<p class="empty">Aucune date réservée pour l\'instant.</p>';
   else{
     h+='<div class="tablewrap"><table class="plantable"><thead><tr><th scope="col">Aventurier</th>'+ds.map(p=>{const del=open&&(ui.dm||(p.par&&p.par.uid===me));
@@ -2134,7 +2135,7 @@ function card(q){
   const ch=charge(q);
   let h='<article id="q-'+esc(q.id)+'" class="note'+(q.statut==="terminee"||q.statut==="archivee"?" done":"")+(ch.level==="super"?" super":"")+(q.debutants?" deb":"")+'">';
   if(q.debutants)h+='<div class="debban" role="note">'+debSeal()+'<span>Pour aventurier débutant</span>'+debSeal()+'</div>';
-  h+='<div class="note-top"><div style="display:flex;flex-direction:column;gap:4px">'+rankSeal(q.rang)+'<span class="kind">'+esc(q.type)+'</span></div><div class="stamps"><span class="stamp st-'+esc(q.statut)+'">'+esc(STATUS[q.statut]||q.statut)+'</span>'+(ch.level==="super"?'<span class="stamp st-super">Supercharged</span>':'')+(q.debutants?'<span class="stamp st-deb" title="Quête courte réservée aux joueurs débutants">🌱 Débutants</span>':'')+'</div></div>';
+  h+='<div class="note-top"><div style="display:flex;flex-direction:column;gap:4px">'+rankSeal(q.rang)+'<span class="kind">'+esc(q.type)+'</span></div><div class="stamps"><span class="stamp st-'+esc(q.statut)+'">'+esc(STATUS[q.statut]||q.statut)+'</span>'+(ch.level==="super"?'<span class="stamp st-super">Supercharged</span>':'')+(q.debutants?'<span class="stamp st-deb" title="Quête courte réservée aux joueurs débutants">🌱 Débutants</span>':'')+(q.statut==="ouverte"?(planDates(q.id).length?'<span class="stamp st-resa" title="Une date est réservée : les inscriptions sont ouvertes">📅 Réservée</span>':'<span class="stamp st-libre" title="Personne n\'a encore réservé de date">À réserver</span>'):'')+'</div></div>';
   h+='<h2>'+esc(q.titre)+'</h2><p class="desc">'+esc(q.description)+'</p>';
   if(q.maj)h+='<p class="majline"><strong>Mise à jour :</strong> '+esc(q.maj)+'</p>';
   if(ch.level==="super")h+='<p class="superline">Plus d\'aventuriers que prévu : la mission sera plus dangereuse… et plus glorieuse.</p>';
@@ -2150,7 +2151,7 @@ function card(q){
   if(user&&q.redacteur===user.uid&&(q.statut==="encours"||q.statut==="terminee"))h+='<button class="btn gold" data-a="report-write" data-id="'+esc(q.id)+'">'+(q.rapportBrouillon&&q.rapportBrouillon.resume?'Modifier mon rapport de mission':'Écrire le rapport de mission')+'</button>';
   if(q.statut==="encours"&&user&&!user.isAnonymous&&(ui.dm||signupsFor(q.id).some(s=>s.uid===user.uid&&s.statut!=="refusee")))h+='<a class="btn gold" href="#table-'+esc(q.id)+'">🗺 Ouvrir la carte</a>';
   const already=user&&signupsFor(q.id).some(s=>s.uid===user.uid);
-  if(q.statut==="ouverte"&&!already)h+='<button class="btn" data-a="join" data-id="'+esc(q.id)+'">Je veux y aller</button>';
+  if(q.statut==="ouverte"&&!already)h+=planDates(q.id).length?'<button class="btn" data-a="join" data-id="'+esc(q.id)+'">Je veux y aller</button>':'<button class="btn" data-a="resa" data-id="'+esc(q.id)+'">📅 Je veux réserver</button><span class="desc"> Pas encore réservée : celui qui réserve choisit la date, puis tout le monde peut s\'inscrire.</span>';
   if(ui.dm){
     if(ui.confirmDel===q.id)h+='<button class="btn danger" data-a="del-yes" data-id="'+esc(q.id)+'">Supprimer la quête et ses inscriptions</button><button class="btn ghost" data-a="del-no">Annuler</button>';
     else h+=(q.statut==="ouverte"&&signupsFor(q.id).some(x=>x.statut!=="refusee")?'<button class="btn" data-a="group" data-id="'+esc(q.id)+'">Confirmer le groupe</button>':'')+(q.statut==="encours"?'<button class="btn" data-a="complete" data-id="'+esc(q.id)+'">Terminer la quête</button>':'')+(q.statut==="terminee"?'<button class="btn" data-a="archive" data-id="'+esc(q.id)+'">Archiver</button>':'')+(q.statut==="archivee"?'<button class="btn" data-a="unarchive" data-id="'+esc(q.id)+'">Désarchiver</button>':'')+(q.statut==="ouverte"||q.statut==="encours"?'<a class="btn gold" href="#partie-'+esc(q.id)+'">▶ Mode Partie</a>':'')+'<button class="btn ghost" data-a="edit" data-id="'+esc(q.id)+'">Modifier</button><button class="btn ghost" data-a="add-name" data-id="'+esc(q.id)+'">Ajouter un participant</button><button class="btn ghost" data-a="del" data-id="'+esc(q.id)+'">Supprimer</button>';
@@ -2389,8 +2390,12 @@ function activeSignups(avId,exceptQ){return inscriptions.filter(s=>s.aventurier=
 // Niveau d'un inscrit par rapport à la quête : "ok", "plus1" (a dépassé d'un niveau : toléré, avec avertissement), "hors" (plus d'un niveau au-dessus)
 function lvlState(a,q){const R=questLvRange(q),lv=a&&charLevel(a);if(!R||!lv||lv<=R[1])return "ok";return lv<=R[1]+LV_TOL?"plus1":"hors";}
 function lvlWarn(a,q){const st=lvlState(a,q);if(st==="ok")return "";const lv=charLevel(a);return ' <span class="lvwarn '+st+'" title="'+(st==="plus1"?'A dépassé le niveau recommandé (toléré)':'Plus d\'un niveau au-dessus : devrait laisser sa place')+'">⚠ niv. '+lv+(st==="plus1"?' (au-dessus de la recommandation)':' (hors niveau)')+'</span>';}
-function joinCheck(a,q){if(q.debutants&&a.statutJ!=="debutant")return {ok:false,why:"Quête « Débutants » : réservée aux joueurs qui débutent à D&D."};
-  if(activeSignups(a.id,q.id).length>=INSCR_MAX)return {ok:false,why:a.nom+" a déjà "+INSCR_MAX+" inscriptions actives. Une place se libère quand une de ces quêtes est jouée, ou en se désinscrivant."};
+// Réservation d'abord : une quête sans date ne prend qu'un « Je veux réserver » (1 réservation à venir par personnage) ;
+// une fois la date réservée, tout le monde peut s'inscrire, à autant de quêtes réservées qu'il veut. Le DM peut toujours ajouter quelqu'un lui-même.
+function charResa(avId){const t=todayIso();return planifs.find(p=>p.date>=t&&p.par&&p.par.uid&&signupsFor(p.quete).some(s=>s.aventurier===avId&&s.uid===p.par.uid))||null;}
+function joinCheck(a,q,o){o=o||{};if(q.debutants&&a.statutJ!=="debutant")return {ok:false,why:"Quête « Débutants » : réservée aux joueurs qui débutent à D&D."};
+  if(o.resa){const r=charResa(a.id),rq=r&&questById(r.quete);if(r)return {ok:false,why:a.nom+" a déjà une réservation à venir"+(rq?" (« "+rq.titre+" »)":"")+". Une seule réservation à la fois : elle revient quand sa date est passée."};}
+  else if(!planDates(q.id).length)return {ok:false,why:"Cette quête n'est pas encore réservée : il faut d'abord qu'un aventurier réserve une date (« Je veux réserver »)."};
   // pour s'inscrire, le personnage doit être dans la fourchette de niveau recommandée (le DM peut toujours ajouter quelqu'un lui-même)
   {const R=questLvRange(q),lv=charLevel(a);if(R&&lv){if(lv>R[1])return {ok:false,why:"Malheureusement, ton personnage est trop qualifié pour cette quête (niveau "+lv+" ; quête niveau "+q.niveau+"). Laisse la place aux plus jeunes aventuriers !"};
     if(lv<R[0])return {ok:false,why:"Ton personnage manque encore d'expérience pour cette quête (niveau "+lv+" ; quête niveau "+q.niveau+")."};}}const qi=gIdx(q.rang);if(qi<0)return {ok:true};const ci=gIdx(grank(a));if(qi<=ci+1)return {ok:true};
@@ -4068,14 +4073,14 @@ function render(){termsCtx=null;
   if(ui.dm&&!pty&&!mini)h+=dmPanel(b);
   h+=pty?partyView():dz?freeDiceView():vtr?(atCss(),vitrineView()):mini?miniView():dms?dmSpaceView():tlp?tlPageView():gsh?gsView():comp?compendiumView():compE?compEntryView(ui.office.slice(11)):gal?galleryView():mes?myCharsView():perso?(feuP?feuView(ui.office.slice(8)):sheetView(ui.office.slice(6))):mkp?marcheView(ui.office.slice(7)):rap?rapportView(ui.office.slice(8)):btp?butinView(ui.office.slice(6)):qst?statsView(ui.office.slice(6)):chr?chroniclesView():exp?expeditionsView():wk?wikiView():reg?renownView():b?boardView()+boardNews(b.id)+reputationSection(b.id,b.nom):mapView();
   const signed=user&&!user.isAnonymous;
-  h+='<footer><span>Pour partir en mission : choisis une quête, appuie sur « Je veux y aller » et choisis ton personnage. Le DM confirme les inscriptions.</span>'+
+  h+='<footer><span>Pour partir en mission : sur une quête 📅 réservée, appuie sur « Je veux y aller » ; sur une quête à réserver, « Je veux réserver » choisit la date. Le DM confirme les inscriptions.</span>'+
     '<span class="who">'+(signed?'Connecté : '+esc(user.displayName||user.email||"aventurier")+' · <a href="#personnages">Mes personnages</a> · <button class="linkbtn" data-a="logout">Déconnexion</button>':'<button class="linkbtn" data-a="login">Se connecter</button>')+
     (isAdmin?' · <a href="#dm">Espace DM</a>'+(dms||mini?' · <a href="#mini">Mini Guilde</a>':''):'')+' · <button class="linkbtn" data-a="dm">'+(ui.dm?"Quitter le mode DM":"Mode DM")+'</button></span></footer>';
   if(ui.signup){const sq=questById(ui.signup),mine=myChars();
-    if(sq)h+='<div class="modal-bg" data-a="sign-cancel"><form class="modal" id="signform" role="dialog" aria-modal="true" aria-labelledby="sg-t"><h2 id="sg-t">S\'inscrire à « '+esc(sq.titre)+' »</h2>'+
-      (mine.length?'<fieldset class="pick"><legend>Quel personnage part en mission ?</legend>'+mine.map((a,i)=>{const jc=joinCheck(a,sq),first=mine.findIndex(x=>joinCheck(x,sq).ok);return '<label class="pickrow'+(jc.ok?'':' off')+'" for="pk-'+i+'"><input type="radio" name="perso" id="pk-'+i+'" value="'+esc(a.id)+'"'+(i===first?' checked':'')+(jc.ok?'':' disabled')+'>'+(a.image?'<img class="av" src="'+esc(a.image)+'" alt="">':'<span class="av ph" aria-hidden="true">'+esc(String(a.nom||"?").charAt(0))+'</span>')+'<span><strong>'+esc(a.nom)+'</strong> '+gChip(a)+' <em>'+esc([a.espece,a.classe].filter(Boolean).join(" · "))+'</em>'+(jc.chap?'<span class="desc">Chaperon : '+esc(jc.chap.nom)+' ('+esc(GRANK_LBL[grank(jc.chap)])+')</span>':'')+(jc.ok?'':'<span class="why">'+esc(jc.why)+'</span>')+'</span></label>';}).join("")+'</fieldset>'+
+    if(sq)h+='<div class="modal-bg" data-a="sign-cancel"><form class="modal" id="signform" role="dialog" aria-modal="true" aria-labelledby="sg-t"><h2 id="sg-t">'+(ui.signupResa?'Réserver':'S\'inscrire à')+' « '+esc(sq.titre)+' »</h2>'+(ui.signupResa?'<p class="desc">📅 Tu réserves cette quête : ton personnage s\'inscrit, puis tu choisis la date parmi les disponibilités du DM. Les autres pourront ensuite s\'inscrire. Une seule réservation à venir par personnage.</p>':'')+
+      (mine.length?'<fieldset class="pick"><legend>Quel personnage part en mission ?</legend>'+mine.map((a,i)=>{const jc=joinCheck(a,sq,{resa:ui.signupResa}),first=mine.findIndex(x=>joinCheck(x,sq,{resa:ui.signupResa}).ok);return '<label class="pickrow'+(jc.ok?'':' off')+'" for="pk-'+i+'"><input type="radio" name="perso" id="pk-'+i+'" value="'+esc(a.id)+'"'+(i===first?' checked':'')+(jc.ok?'':' disabled')+'>'+(a.image?'<img class="av" src="'+esc(a.image)+'" alt="">':'<span class="av ph" aria-hidden="true">'+esc(String(a.nom||"?").charAt(0))+'</span>')+'<span><strong>'+esc(a.nom)+'</strong> '+gChip(a)+' <em>'+esc([a.espece,a.classe].filter(Boolean).join(" · "))+'</em>'+(jc.chap?'<span class="desc">Chaperon : '+esc(jc.chap.nom)+' ('+esc(GRANK_LBL[grank(jc.chap)])+')</span>':'')+(jc.ok?'':'<span class="why">'+esc(jc.why)+'</span>')+'</span></label>';}).join("")+'</fieldset>'+
         '<p>Ta demande apparaîtra « en attente » pour tout le monde. Le DM la confirme quand le groupe et la date sont fixés.</p>'+
-        '<div class="actions"><button class="btn" type="submit"'+(ui.busy||!mine.some(x=>joinCheck(x,sq).ok)?" disabled":"")+'>'+(ui.busy?"Envoi…":"M\'inscrire")+'</button><button class="btn ghost" type="button" data-a="sign-cancel">Annuler</button></div>'
+        '<div class="actions"><button class="btn" type="submit"'+(ui.busy||!mine.some(x=>joinCheck(x,sq,{resa:ui.signupResa}).ok)?" disabled":"")+'>'+(ui.busy?"Envoi…":ui.signupResa?"Réserver et choisir la date":"M\'inscrire")+'</button><button class="btn ghost" type="button" data-a="sign-cancel">Annuler</button></div>'
        :'<p>Tu n\'as pas encore de personnage. Crée ta fiche, puis reviens t\'inscrire.</p><div class="actions"><a class="btn" href="#personnages" data-a="sign-tosheet">Créer ma fiche</a><button class="btn ghost" type="button" data-a="sign-cancel">Annuler</button></div>')+
       '</form></div>';}
   if(ui.promptSheet&&user&&!user.isAnonymous&&!isAdmin&&loaded.a&&!myChars().length&&!ui.signup){
@@ -17128,8 +17133,8 @@ document.addEventListener("click",async e=>{
   else if(a==="showpnj"){ui.showPnj=!ui.showPnj;store("rdv-showpnj",ui.showPnj);render();return;}
   else if(a==="logout"){ui.dm=false;ui.authMsg="";ui.sheetEdit=null;await signOut(auth);}
   else if(a==="auth-ok"){ui.authMsg="";}
-  else if(a==="join"){
-    ui.signupMsg=null;
+  else if(a==="join"||a==="resa"){
+    ui.signupMsg=null;ui.signupResa=a==="resa";
     if(!user||user.isAnonymous){ui.needLogin=id;login("join");return;}
     ui.signup=id;render();const f=document.querySelector('#signform input[name=perso]');if(f)f.focus();return;}
   else if(a==="login"){login("player");return;}
@@ -17530,9 +17535,10 @@ document.addEventListener("submit",async e=>{
     try{
       const uid=auth.currentUser.uid;
       if(signupsFor(qid).some(s=>s.uid===uid))throw {code:"already"};
-      {const jc=joinCheck(ch,questById(qid));if(!jc.ok)throw {code:"rank",why:jc.why};}
+      {const jc=joinCheck(ch,questById(qid),{resa:ui.signupResa});if(!jc.ok)throw {code:"rank",why:jc.why};}
       await setDoc(doc(db,"inscriptions",qid+"__"+uid),{quete:qid,uid,aventurier:ch.id,nom:String(ch.nom).slice(0,40),statut:"attente",creeLe:serverTimestamp()});
-      ui.signupMsg={id:qid,text:"Demande envoyée ! Elle est visible par tous, en attente de la confirmation du DM."};
+      ui.signupMsg={id:qid,text:ui.signupResa?"Inscription envoyée : choisis maintenant la date de la quête.":"Demande envoyée ! Elle est visible par tous, en attente de la confirmation du DM."};
+      if(ui.signupResa)ui.plan=qid;
     }catch(err){
       console.error(err);
       ui.signupMsg={id:qid,err:true,text:err.code==="rank"?err.why:err.code==="already"?"Tu es déjà inscrit à cette quête.":(String(err.code||"").indexOf("permission-denied")>=0?"Inscription refusée : la quête n'est peut-être plus ouverte, ou tu as déjà une demande.":errText(err))};
