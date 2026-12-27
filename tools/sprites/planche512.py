@@ -29,7 +29,7 @@ def cases(path):
     im = Image.open(path).convert('RGB'); W, H = im.size
     return [im.crop((i * W // 2, j * H // 2, (i + 1) * W // 2, (j + 1) * H // 2)) for j in range(2) for i in range(2)]
 
-def vers_canevas(im):
+def vers_canevas(im, garder_magenta=False):
     a = np.array(im).astype(int); c = croix(a)
     if len(c) < 4: raise SystemExit('croix magenta manquantes dans une case')
     # une croix par coin : la plus proche du coin attendu (ignore les logos ou marques magenta, ex. « AI-generated content »)
@@ -40,7 +40,7 @@ def vers_canevas(im):
     sx = (TC[1] - TC[0]) / (x1 - x0); sy = (TC[1] - TC[0]) / (y1 - y0)
     out = im.transform((T, T), Image.AFFINE, (1 / sx, 0, x0 - TC[0] / sx, 0, 1 / sy, y0 - TC[0] / sy), resample=Image.BICUBIC, fillcolor=(255, 255, 255))
     o = np.array(out).astype(int)
-    o[(o[:, :, 0] > 215) & (o[:, :, 2] > 215) & (o[:, :, 1] < 70)] = 255      # magenta pur des croix seulement
+    if not garder_magenta: o[(o[:, :, 0] > 215) & (o[:, :, 2] > 215) & (o[:, :, 1] < 70)] = 255      # magenta pur des croix seulement (gardé pour un calque de peau)
     for (cx, cy) in ((26, 26), (486, 26), (26, 486), (486, 486)): o[cy - 16:cy + 17, cx - 16:cx + 17] = 255
     o[:10] = 255; o[-10:] = 255; o[:, :10] = 255; o[:, -10:] = 255             # filet gris entre les cases
     return o

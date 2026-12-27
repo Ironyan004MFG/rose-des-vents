@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rose des Vents : armure ChatGPT -> corps armuré entier (512) pour le Sprite Lab.
 
-    python3 armure512.py <planche.png> <nom> [homme:0,femme:2]
+    python3 armure512.py <planche.png> <nom> [homme:0,femme:2]      (ou homme:0+1,femme:2+3 avec les calques de peau magenta)
 
 La planche est celle de ChatGPT : cases « portée » (mannequin qui porte l'armure). On garde le corps armuré TEL QUEL
 (aucune découpe de pièces : brassards, épaulières, sandales restent exactement comme dessinés), recalé sur le mannequin.
@@ -61,10 +61,33 @@ def peau_armure(A, base):
     chaud = (r > g) & (g >= b * 0.9) & (c.sum(2) > 150) & (b >= 0.38 * r)
     return m | (zone & chaud)
 
-def corps_arme(planche, corps, case):
+def peau_calque(planche, case, case_m, rec):
+    """calque de peau dessiné par ChatGPT : même dessin, peau remplie de magenta pur. On le cale sur la case portée
+    (traits noirs superposés, décalage de 1 ou 2 pixels), puis on lui applique le même recalage que le corps armuré."""
+    cs = cases(planche); c0 = vers_canevas(cs[case]); c1 = vers_canevas(cs[case_m], garder_magenta=True)
+    d0 = c0[:, :, :3].sum(2) < 200; d1 = c1[:, :, :3].sum(2) < 200; best = (-1, 0, 0)
+    for dy in range(-12, 13):
+        for dx in range(-12, 13):
+            v = (np.roll(np.roll(d1, dy, 0), dx, 1) & d0).sum()
+            if v > best[0]: best = (v, dx, dy)
+    c = c1[:, :, :3]; m = (c[:, :, 0] > 170) & (c[:, :, 2] > 170) & (c[:, :, 1] < 120)
+    m = np.roll(np.roll(m, best[2], 0), best[1], 1)
+    dx, dy, s_ = rec
+    im = Image.fromarray((m * 255).astype(np.uint8))
+    m = np.array(im.transform((T, T), Image.AFFINE, (1 / s_, 0, 256 - 256 / s_ - dx / s_, 0, 1 / s_, 256 - 256 / s_ - dy / s_), resample=Image.BILINEAR)) > 127
+    m = ndimage.binary_opening(m); lb, n = ndimage.label(m)
+    if n:
+        sz = ndimage.sum(m, lb, range(1, n + 1)); m = np.isin(lb, [k + 1 for k, z in enumerate(sz) if z >= 30])
+    return m, (int(best[1]), int(best[2]), round(best[0] / max(1, d0.sum()), 2))
+
+def corps_arme(planche, corps, case, case_m=None):
     base = np.array(Image.open(os.path.join(SPR, 'corps', 'mannequin-' + corps + '.png')).convert('RGBA'))
     o, rec = recaler_zones(vers_canevas(cases(planche)[case]), base); A = rgba(o)
-    pm = peau_armure(A, base)
+    if case_m is None: pm = peau_armure(A, base)
+    else:
+        pm, rec_m = peau_calque(planche, case, case_m, rec); print(corps, 'calque de peau calé sur la case portée (dx, dy, recouvrement)', rec_m)
+        pm &= A[:, :, 3] > 128
+        Y_ = np.mgrid[0:T, 0:T][0]; pm |= peau_armure(A, base) & (Y_ > 430)     # orteils dans les sandales : pas peints sur le calque
     yn = cou(base); bm = base[:, :, 3] > 128
     wn = np.ptp(np.nonzero(bm[yn])[0]); Y, X = np.mgrid[0:T, 0:T]
     garde_cou = (Y >= yn - 8) & (abs(X - 256) <= wn // 2 + 2)          # le cou reste sous le fondu de la tête
@@ -77,7 +100,9 @@ if __name__ == '__main__':
     spec = sys.argv[3] if len(sys.argv) > 3 else 'homme:0,femme:2'
     os.makedirs(os.path.join(SPR, 'tenues'), exist_ok=True)
     for it in spec.split(','):
-        corps, case = it.split(':'); A, pm, rec = corps_arme(pl, corps, int(case))
+        corps, case = it.split(':'); cm = None
+        if '+' in case: case, cm = case.split('+'); cm = int(cm)          # « homme:0+1 » : case 1 = calque de peau magenta
+        A, pm, rec = corps_arme(pl, corps, int(case), cm)
         Image.fromarray(A).save(os.path.join(SPR, 'tenues', nom + '-' + corps + '.png'), optimize=True)
         Image.fromarray((pm * 255).astype(np.uint8)).convert('1').save(os.path.join(SPR, 'tenues', nom + '-' + corps + '-peau.png'), optimize=True)
         print(corps, 'recalage', rec)
