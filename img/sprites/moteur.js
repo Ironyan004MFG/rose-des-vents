@@ -1,9 +1,10 @@
 // Rose des Vents : moteur d'assemblage des sprites d'adversaires (vue de face, canevas 512 x 512).
 // Un personnage = un rendu ChatGPT entier (tête + corps), recalé sur le mannequin de son corps (homme / femme).
+// Avec une tête isolée (<nom>-tete.png + <nom>-tete-peau.png) : corps de la tenue entière, ou corps nu du mannequin (tenue « aucune »), puis la tête par-dessus.
 // Ordre : personnage, tenue, devant (barbe, tresses), arme. Tenue « entière » : corps armuré complet, puis la tête du personnage collée dessus. Rien n'est redessiné : les couches sont seulement empilées (alpha doux).
 // La peau est recolorée selon la variante choisie, uniquement là où le masque <personnage>-peau.png est blanc.
 (function(G){"use strict";
-const S=512;let M=null,ROOT="";const IMG={},MASK={},DEV={},TETE={};
+const S=512;let M=null,ROOT="";const IMG={},MASK={},DEV={},TETE={},TPEAU={};
 function hash(t){let h=2166136261;t=String(t||"");for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
 function loadImg(url){return new Promise((ok,ko)=>{const i=new Image();i.onload=()=>{const c=document.createElement("canvas");c.width=i.width;c.height=i.height;const g=c.getContext("2d");g.drawImage(i,0,0);ok(g.getImageData(0,0,i.width,i.height));};i.onerror=()=>ko(new Error("Image introuvable : "+url));i.src=url;});}
 const maskUrl=u=>u.replace(/\.png$/,"-peau.png"),devUrl=u=>u.replace(/\.png$/,"-devant.png"),teteUrl=u=>u.replace(/\.png$/,"-tete.png");
@@ -14,7 +15,8 @@ function allUrls(){const u=new Set();Object.values(M.corps).forEach(c=>u.add(c.m
 async function ensure(urls){await Promise.all(urls.filter(u=>u&&!IMG[u]).map(async u=>{IMG[u]=await loadImg(ROOT+u);
   if(/^personnages\//.test(u)){try{MASK[u]=await loadImg(ROOT+maskUrl(u));}catch(e){MASK[u]=null;}
     if(((M.devant||[]).indexOf(u))>=0){try{DEV[u]=await loadImg(ROOT+devUrl(u));}catch(e){DEV[u]=null;}}
-    try{TETE[u]=await loadImg(ROOT+teteUrl(u));}catch(e){TETE[u]=null;}}
+    try{TETE[u]=await loadImg(ROOT+teteUrl(u));}catch(e){TETE[u]=null;}
+    try{TPEAU[u]=TETE[u]?await loadImg(ROOT+teteUrl(u).replace(/\.png$/,"-peau.png")):null;}catch(e){TPEAU[u]=null;}}
   else if(/^tenues\//.test(u)){try{MASK[u]=await loadImg(ROOT+maskUrl(u));}catch(e){MASK[u]=null;}}}));}
 // tout : charge toutes les images (Sprite Lab). Sinon rien n'est chargé avant compose (voir prepare).
 async function load(manifestUrl,tout){ROOT=manifestUrl.replace(/[^/]*$/,"");M=await (await fetch(manifestUrl,{cache:"no-cache"})).json();if(tout)await ensure(allUrls());return M;}
@@ -22,7 +24,7 @@ function setLayer(url,imageData,mask){IMG[url]=imageData;if(mask!==undefined)MAS
 // une arme ou un casque se partage : le nain prend ceux de l'homme, la naine ceux de la femme (même haut du corps)
 function layerKey(kind,key,corps){const t=M[kind][key];if(!t||!t.couches)return null;const c=M.corps[corps]||{},alt=kind==="armes"?c.armes:null;return t.couches[corps]||(alt&&t.couches[alt])||t.couches.commun||null;}
 function persoKey(o){const l=persos(o.race,o.corps);return l.length?l[Math.min(l.length-1,o.perso||0)]:null;}
-function urlsOf(o){return [persoKey(o),layerKey("tenues",o.tenue,o.corps),layerKey("armes",o.arme,o.corps),M.corps[o.corps].mannequin];}
+function urlsOf(o){return [persoKey(o),layerKey("tenues",o.tenue,o.corps),layerKey("tenues","aucune",o.corps),layerKey("armes",o.arme,o.corps),M.corps[o.corps].mannequin];}
 async function prepare(o){await ensure(urlsOf(o));}
 // alpha doux : les bords anticrénelés du rendu restent lisses
 function over(out,L,recolor,mask){if(!L)return;const d=L.data,o=out.data,m=mask&&mask.data;for(let i=0;i<d.length;i+=4){const a=d[i+3];if(!a)continue;let r=d[i],g=d[i+1],b=d[i+2];
@@ -55,6 +57,11 @@ function compose(o){const R=M.races[o.race],pk=persoKey(o),P=pk?IMG[pk]:null,sho
   const peaux=R.peaux||[null],ramp=peaux[Math.min(peaux.length-1,o.peau||0)]||null,rc=makeRecolor(ramp,P,pk?MASK[pk]:null);
   const ten=IMG[layerKey("tenues",o.tenue,o.corps)],arm=IMG[layerKey("armes",o.arme,o.corps)];
   const TT=M.tenues[o.tenue],tk=layerKey("tenues",o.tenue,o.corps);
+  // tête isolée (ChatGPT, calée par les yeux, avec son calque de peau) : corps de la tenue (ou corps nu du mannequin), puis la tête entière par-dessus
+  if(pk&&TETE[pk]&&TPEAU[pk]){const H=TETE[pk],HM=TPEAU[pk],k2=(TT&&TT.entier&&tk&&IMG[tk]&&show.tenue!==false)?tk:layerKey("tenues","aucune",o.corps),B=k2?IMG[k2]:null,BM=k2?MASK[k2]:null,out=new ImageData(S,S);
+    if(B&&show.perso!==false||B&&k2===tk){const rb=ramp?makeRecolor(ramp,B,BM):matchRecolor(H,HM,B,BM);over(out,B,rb,BM);}
+    if(show.perso!==false)over(out,H,ramp?makeRecolor(ramp,H,HM):null,HM);
+    if(show.arme!==false)over(out,arm,null);return o.auSol?poser(out,o.corps):out;}
   if(TT&&TT.entier&&tk&&IMG[tk]&&show.tenue!==false){const B=IMG[tk],BM=MASK[tk],out=new ImageData(S,S);
     const rb=ramp?makeRecolor(ramp,B,BM):matchRecolor(P,pk?MASK[pk]:null,B,BM);
     over(out,B,rb,BM);if(show.perso!==false&&pk)overTete(out,TETE[pk]||P,rc,MASK[pk],B,BM,(M.corps[o.corps].cou||117)+2);
@@ -81,5 +88,5 @@ function check(L,nom,corps){const m=[];if(!L)return m;if(L.width!==S||L.height!=
   else m.push(nom+" : OK ("+px+" pixels)");return m;}
 function draw(canvas,imgData,scale){scale=scale||1;const w=Math.round(S*scale);canvas.width=w;canvas.height=w;const g=canvas.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   const t=document.createElement("canvas");t.width=S;t.height=S;t.getContext("2d").putImageData(imgData,0,0);g.drawImage(t,0,0,w,w);}
-G.RDVSprites={load,decalage,prepare,compose,fromName,check,draw,setLayer,hash,layerKey,persos,persoKey,get manifest(){return M;},get images(){return IMG;},get masks(){return MASK;},get devants(){return DEV;},get tetes(){return TETE;},S};
+G.RDVSprites={load,decalage,prepare,compose,fromName,check,draw,setLayer,hash,layerKey,persos,persoKey,get manifest(){return M;},get images(){return IMG;},get masks(){return MASK;},get devants(){return DEV;},get tetes(){return TETE;},get tetesPeau(){return TPEAU;},S};
 })(window);

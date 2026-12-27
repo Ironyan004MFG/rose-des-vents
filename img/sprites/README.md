@@ -27,3 +27,13 @@ Le rendu de ChatGPT n'est jamais redessiné ni ramené sur une grille de pixels 
 ## Peau
 
 La variante 0 garde la peau d'origine. Les autres variantes reportent la luminosité de chaque pixel de peau sur la rampe de la race (ombres et reflets conservés), uniquement dans le masque.
+
+## Têtes isolées (méthode actuelle)
+
+1. ChatGPT reçoit le gabarit de la tête chauve (2×2) et la planche des personnages, et dessine seulement les têtes ; puis la même planche avec la peau en magenta (calque).
+2. `python3 tools/sprites/tetes512.py <têtes.png> <calque.png> <homme|femme> nom1,…,nom4 "xG,yG,xD,yD;…"` (centres approximatifs des yeux dans chaque case)
+   - chaque tête est calée par les yeux sur les yeux de la tête chauve (agrandie ou rapetissée au besoin),
+   - écrit `personnages/<nom>-tete.png` et `personnages/<nom>-tete-peau.png` (peau exacte, tirée du calque).
+3. Le moteur pose le corps de la tenue entière (ou le corps nu du mannequin, tenue « aucune ») puis la tête par-dessus.
+
+Armures : `python3 tools/sprites/armure512.py <planche.png> <nom> homme:0+1,femme:2+3` (case portée + son calque de peau magenta).
