@@ -1904,6 +1904,7 @@ function listenPrivate(on){
   getDoc(doc(db,"config","version")).then(sn=>{const v=sn.exists()?String(sn.data().v||""):"";if(!v||v<APP_V)return setDoc(doc(db,"config","version"),{v:APP_V,ms:Date.now()});if(v>APP_V)verBanner();}).catch(()=>{});
   const err=e=>console.error(e);
   privUnsubs.push(onSnap(collection(db,"dtNoto"),snap=>{setTimeout(()=>dtNotoApply(snap.docs),2500);},err));
+  privUnsubs.push(onSnap(collection(db,"dtXp"),snap=>{setTimeout(()=>dtXpApply(snap.docs),2500);},err));
   privUnsubs.push(onSnap(collection(db,"points"),snap=>{const m={};const nm={};const mm={},rm={},nv={};snap.docs.forEach(d=>{m[d.id]=(d.data().parRegion)||{};nm[d.id]=(d.data().notoriete)||{};if(typeof d.data().merite==="number")mm[d.id]=d.data().merite;if(typeof d.data().remises==="number")rm[d.id]=d.data().remises;if(typeof d.data().niveauVu==="number")nv[d.id]=d.data().niveauVu;});pointsMap=m;notoMap=nm;meritMap=mm;remisesMap=rm;niveauVuMap=nv;render();},err));
   privUnsubs.push(onSnap(query(collection(db,"journal"),orderBy("date","desc"),limit(60)),snap=>{journal=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},err));
   privUnsubs.push(onSnap(doc(db,"prive","renommee"),snap=>{priv=snap.exists()?snap.data():null;render();},err));
@@ -5234,6 +5235,9 @@ function tlFmt(L){return L.map(x=>tt(x.l)+" "+x.tot+(x.dd?" (DD "+x.dd+") "+(x.t
 const AR_TOUR=[{l:"Éliminatoires",dd:10,po:20},{l:"Seizièmes de finale",dd:12,po:35},{l:"Huitièmes de finale",dd:13,po:60},{l:"Quarts de finale",dd:15,po:100},{l:"Demi-finale",dd:17,po:175},{l:"Finale",dd:19,po:350}]; // (ancienne version en 3 manches, gardée pour les jeux de dés)
 const AR_JETONS=2,AR_DUREE=0.5,AR_PRIME=500;
 // Trois arènes : locale (5 manches) → entrée régionale ; régionale (10) → entrée au Champ du Triomphe ; le Champ du Triomphe de Waterdeep, la plus grande arène de la Côte des Épées (20) → prix majeur et célébrité.
+const AR_XP_LOW=[50,100,150,250,500,600,750,1000,1300,1600,1900,2200,2600,2900,3300,3800,4500,5000,5500,6400];
+const AR_XP_F={locale:0.5,regionale:0.75,majeure:1};
+function arXp(key,lvl,fin){const b=AR_XP_LOW[Math.max(1,Math.min(20,lvl||1))-1]*(AR_XP_F[key]||0.5);return Math.round(b*(fin?2:1));}
 const AR_ARENES={locale:{l:"Arène locale",ch:"de l'arène locale",n:5,d0:0,dd:0.4,l0:2,l1:4,po:10,prix:150,gain:"reg",ent:""},regionale:{l:"Arène régionale",ch:"de l'arène régionale",n:10,d0:1.5,dd:0.25,l0:5,l1:10,po:40,prix:750,gain:"maj",ent:"reg"},majeure:{l:"Le Champ du Triomphe (Waterdeep)",ch:"du Champ du Triomphe",n:20,d0:3,dd:0.15,l0:11,l1:17,po:150,prix:5000,gain:"",ent:"maj",celeb:30,noto:2}};
 function arRun(Ar){return (Ar&&Ar.run&&AR_ARENES[Ar.run.ar])?Ar.run:null;}
 const AR_ADV={
@@ -5627,7 +5631,10 @@ async function arEnd(A,win){const S=ui.arF;if(!S||S.saved)return;S.saved=1;const
     if(pots.length){const inv=(o.inv||F.inv||[]).slice();pots.forEach(n=>{const k=inv.findIndex(y=>String(y.n)===n&&+y.qte>0);if(k>=0){inv[k]=Object.assign({},inv[k],{qte:Math.floor(+inv[k].qte)-1});if(inv[k].qte<=0)inv.splice(k,1);}});o.inv=inv;}return o;}));
   {const un=t=>String(t).replace(/<[^>]+>/g,"").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"),st=S.log.map(un).filter(l=>/\(\d+/.test(l)).map(l=>l.replace(/^[^\wÀ-ÿ]+/,"")).join(" | ");
     tlRec(A,{type:"arene",act:S.ar,bid:dtRegOf(A),jet:rg+1,res:win?"victoire":"défaite",detail:(AA.l+", manche "+(rg+1)+" contre "+un(S.s0)+" : "+(win?"victoire":"défaite")+" ("+S.p.pv+"/"+S.p.max+" PV). "+st).slice(0,300)}).catch(()=>{});}
+  const xpG=win?arXp(S.ar,S.L,fin):0;
+  if(xpG&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp:xpG,t:(AA.l+", manche "+(rg+1)+" : victoire"+(fin?" (champion !)":"")).slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP d'arène",e));
   if(fin&&AA.noto&&user)setDoc(doc(collection(db,"dtNoto")),{aid:A.id,uid:A.proprietaire||user.uid,bid:dtRegOf(A),n:AA.noto,ms:Date.now()}).catch(()=>{});
+  if(xpG)S.fin+=" ✨ +"+xpG+" XP.";
   S.fin+=" "+(fin?"🏆 CHAMPION "+AA.ch.toUpperCase()+" ! +"+po+" po"+(AA.gain==="reg"?", et une entrée pour l'arène régionale.":AA.gain==="maj"?", et une entrée pour le Champ du Triomphe de Waterdeep !":". Tout Faerûn connaît ton nom : +"+AA.celeb+" célébrité."):win?"+"+po+" po. Manche suivante : "+(rg+2)+" / "+AA.n+".":jtAfter>0?"Il te reste "+jtAfter+" jeton"+(jtAfter>1?"s":"")+".":"Plus de jeton : éliminé !"+(AA.ent?" Il faut tout recommencer à l'arène locale.":" Tu recommences à la première manche."));
   if(!win&&S.p.pv<=0&&S.e.pv>S.e.max*0.5&&Math.random()<0.25)tlComp(A,"arene","Sérieusement blessé à l'arène : désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long.").catch(()=>{});}
 
@@ -6175,6 +6182,12 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
     ui.dtBusy=false;return;}}
 // Notoriété gagnée en spectacle : déposée par le joueur dans dtNoto, appliquée par l'appli du DM (plafond « Connu »)
 const DT_NOTO_DONE=new Set();
+// XP gagnée à l'arène : déposée par le joueur dans dtXp, appliquée par l'appli du DM (XP + journal d'XP)
+const DT_XP_DONE=new Set();
+function dtXpApply(docs){if(!isAdmin)return;docs.forEach(d=>{const x=d.data(),id=d.id;if(DT_XP_DONE.has(id))return;const a=aventuriers.find(y=>y.id===x.aid);if(!a)return;DT_XP_DONE.add(id);
+  const n=Math.max(0,Math.min(12800,Math.round(+x.xp||0))),bt=writeBatch(db);
+  if(n>0){const x0=charXp(a),lg=(a.xpLog||[]).concat([{q:"",t:String(x.t||"Arène").slice(0,120),xp:n,bonus:0,ms:+x.ms||Date.now()}]).slice(-200);bt.update(doc(db,"aventuriers",a.id),"xp",x0+n,"xpLog",lg,"majLe",serverTimestamp());}
+  bt.delete(doc(db,"dtXp",id));bt.commit().catch(e=>{console.warn("dtXp",e);DT_XP_DONE.delete(id);});});}
 function dtNotoApply(docs){if(!isAdmin)return;docs.forEach(d=>{const x=d.data(),id=d.id;if(DT_NOTO_DONE.has(id))return;const a=aventuriers.find(y=>y.id===x.aid);if(!a||!pointsMap)return;DT_NOTO_DONE.add(id);
   const n0=ptsN(a,x.bid),cap=Math.max(0,seuilN(4)-1-n0),n=Math.max(0,Math.min(+x.n||0,cap)),bt=writeBatch(db);
   if(n>0){addPoints(bt,a,x.bid,0,n);bt.set(doc(collection(db,"journal")),{aventurier:a.id,nom:a.nom,bureau:x.bid,points:0,notoriete:n,raison:"Spectacle",quete:"",date:serverTimestamp()});}
