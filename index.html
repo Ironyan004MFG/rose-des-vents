@@ -2894,8 +2894,11 @@ function plRoll(a,man){const FF=plFaces(charLevel(a)||1),n=FF.length;let d4=0,fi
 function plRf(i,d4){const x=PL_T[i];return "📼 Mashup"+(d4?" · d4 = "+d4+" → ":" · ")+x[0]+" · d"+plRows(x[0]).length+" → "+x[2];}
 // Le Don actif pendant une partie : {m:"one"|"mash", i, r0 (round d'activation), rr:{round: morceau}} ; dure 10 rounds
 function plKey(aid){return "rdv-pl-"+(tbSubQ||"")+"-"+aid;}
-function plSt(aid){try{const S=JSON.parse(localStorage.getItem(plKey(aid))||"null");return S&&S.r0!=null?S:null;}catch(e){return null;}}
-function plStSet(aid,S){try{if(S)localStorage.setItem(plKey(aid),JSON.stringify(S));else localStorage.removeItem(plKey(aid));}catch(e){}}
+// Gardé dans la fiche (feuilles.pl, suit le joueur d'un appareil à l'autre) et sur l'appareil en secours ; le plus récent gagne
+function plSt(aid){let L=null;try{L=JSON.parse(localStorage.getItem(plKey(aid))||"null");}catch(e){}const q=tbSubQ||"",R0=tbFeuA===aid&&tbFeuD&&tbFeuD.pl,R=R0&&R0.r0!=null&&(R0.q||"")===q?R0:null;
+  if(L&&L.r0==null)L=null;const S=!R?L:!L?R:((+R.u||0)>=(+L.u||0)?R:L);return S?JSON.parse(JSON.stringify(S)):null;}
+function plStSet(aid,S){const q=tbSubQ||"",o=S?Object.assign({},S,{q,u:Date.now()}):{};try{if(S)localStorage.setItem(plKey(aid),JSON.stringify(o));else localStorage.removeItem(plKey(aid));}catch(e){}
+  if(tbFeuA===aid&&tbFeuD)tbFeuD=Object.assign({},tbFeuD,{pl:o});setDoc(doc(db,"feuilles",aid),{pl:o},{mergeFields:["pl"]}).catch(e=>console.warn("Playlist non gardée dans la fiche",e));}
 function plActive(S,r){return !!(S&&r>=S.r0&&r<=S.r0+9);}
 // Nouveau combat (le round redescend) ou plus d'une heure : le Don s'éteint
 function plCur(aid,r){const S=plSt(aid);if(!S)return null;if(r<(S.lr||S.r0)||Date.now()-(+S.ms||0)>3600000){plStSet(aid,null);return null;}if(r>(S.lr||0)){S.lr=r;plStSet(aid,S);}return S;}
