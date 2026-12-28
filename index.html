@@ -2907,7 +2907,7 @@ function plKey(aid){return "rdv-pl-"+(tbSubQ||"")+"-"+aid;}
 function plSt(aid){let L=null;try{L=JSON.parse(localStorage.getItem(plKey(aid))||"null");}catch(e){}const q=tbSubQ||"",R0=tbFeuA===aid&&tbFeuD&&tbFeuD.pl,R=R0&&R0.r0!=null&&(R0.q||"")===q?R0:null;
   if(L&&L.r0==null)L=null;const S=!R?L:!L?R:((+R.u||0)>=(+L.u||0)?R:L);return S?JSON.parse(JSON.stringify(S)):null;}
 function plStSet(aid,S){const q=tbSubQ||"",o=S?Object.assign({},S,{q,u:Date.now()}):{};try{if(S)localStorage.setItem(plKey(aid),JSON.stringify(o));else localStorage.removeItem(plKey(aid));}catch(e){}
-  if(tbFeuA===aid&&tbFeuD)tbFeuD=Object.assign({},tbFeuD,{pl:o});setDoc(doc(db,"feuilles",aid),{pl:o},{mergeFields:["pl"]}).catch(e=>console.warn("Playlist non gardée dans la fiche",e));}
+  if(tbFeuA===aid&&tbFeuD)tbFeuD=Object.assign({},tbFeuD,{pl:o});setDoc(doc(db,"feuilles",aid),{pl:o},{mergeFields:["pl"]}).catch(e=>console.warn("Mixtape non gardée dans la fiche",e));}
 function plActive(S,r){return !!(S&&r>=S.r0&&r<=S.r0+9);}
 // Nouveau combat (le round redescend) ou plus d'une heure : le Don s'éteint
 function plCur(aid,r){const S=plSt(aid);if(!S)return null;if(r<(S.lr||S.r0)||Date.now()-(+S.ms||0)>3600000){plStSet(aid,null);return null;}if(r>(S.lr||0)){S.lr=r;plStSet(aid,S);}return S;}
