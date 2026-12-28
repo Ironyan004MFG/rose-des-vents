@@ -2810,58 +2810,58 @@ function donDraw(who,F,man){const D=donNorm(F);if(!D)return null;if((+D.deck||0)
 // ---------- Don du Weave « Playlist : Mixtape '85 » (Axel) : 50 morceaux numérotés, débloqués par niveau, et tirage du mashup ----------
 // [face de cassette, icône, titre, effet(b = bonus de maîtrise, L = niveau)] : 1A (niv. 1) et 1B (niv. 5) = 20 morceaux, 2A (niv. 10) et 2B (niv. 15) = 6
 const PL_T=[
- ["1A","🎧","Harder, Better, Faster, Stronger",b=>"+"+5*b+" pi de vitesse, et une attaque ou un cantrip de plus par tour."],
- ["1A","🎸","The Show Must Go On",b=>"La première fois qu'il tomberait à 0 PV, il reste à 1 PV et gagne "+2*b+" PV temporaires."],
- ["1A","🔥","Highway to Hell",(b,L)=>"Chaque attaque ou sort qui touche inflige +"+(L>=10?2:1)+"d6 de feu."],
- ["1A","🕺","Smooth Criminal",b=>"Ses déplacements ne provoquent pas d'attaques d'opportunité. Une fois par round, en réaction quand une attaque le touche : +"+b+" à sa CA contre elle, puis il glisse de 10 pi en moonwalk."],
- ["1A","⚡","Back in Black",b=>"Une fois par tour, une attaque ou un cantrip qui touche ajoute "+(b-1)+"d6 de tonnerre."],
- ["1A","🐯","Eye of the Tiger",b=>"Au début de chacun de ses tours, il gagne "+2*b+" PV temporaires."],
- ["1A","💃","Footloose",()=>"Il ignore le terrain difficile, a l'avantage contre les effets qui entravent, agrippent ou mettent à terre, et se libère d'une agrippe sans action."],
- ["1A","🧟","Thriller",b=>"Les créatures de son choix qui commencent leur tour à "+5*b+" pi de lui : sauvegarde de Sagesse ou effrayées jusqu'à la fin de leur tour."],
- ["1A","👊","Beat It",b=>"Une fois par tour, une créature qu'il touche au corps à corps est repoussée de "+5*b+" pi (sauvegarde de Force pour l'éviter)."],
- ["1A","🦘","Jump",b=>"Distance de saut triplée, aucun dégât de chute, et une fois par tour il bondit de "+5*b+" pi sans action."],
- ["1A","💥","Under Pressure",b=>"Toute créature qui le touche au corps à corps subit "+b+" dégâts psychiques."],
- ["1A","🌟","Don't Stop Believin'",b=>"Une fois par round, quand il rate un jet de d20, il ajoute +"+b+" au résultat."],
- ["1A","😎","Bad",()=>"Avantage en Intimidation. Une fois par tour, une créature qu'il touche : sauvegarde de Sagesse ou désavantage à sa prochaine attaque."],
- ["1A","😴","Sweet Dreams",()=>"Une fois pendant la minute (action) : une créature à 30 pi, sauvegarde de Sagesse ou endormie 1 minute (se réveille si elle subit des dégâts ou si on la secoue)."],
- ["1A","✈️","Danger Zone",b=>"+"+b+" à ses jets d'attaque à distance, qui ignorent les abris partiels."],
- ["1A","☔","Purple Rain",()=>"Pluie violette (rayon 15 pi autour de lui) : lui et ses alliés dans la zone ont la résistance au feu ; les ennemis ont le désavantage pour le repérer à la vue."],
- ["1A","🌀","You Spin Me Round",()=>"Une fois par tour, une créature qu'il touche au corps à corps : sauvegarde de Constitution ou à terre, étourdie par le tournis."],
- ["1A","💨","Take My Breath Away",()=>"Une fois par tour, une créature qu'il touche : sauvegarde de Constitution ou plus de sorts à composante verbale jusqu'à son prochain tour."],
- ["1A","⛰️","Running Up That Hill",()=>"Vitesse d'escalade égale à sa vitesse ; une fois par tour, il échange sa place avec une créature consentante à 30 pi."],
- ["1A","🌍","Africa",b=>"Au début de chacun de ses tours, lui ou un allié à 30 pi regagne "+b+" PV."],
- ["1B","🙏","Livin' on a Prayer",()=>"La première fois qu'il tombe à 0 PV, il reste debout et regagne la moitié de ses PV max (« halfway there »)."],
- ["1B","⏳","The Final Countdown",b=>"Il désigne une créature à 60 pi. Après 3 tours de compte à rebours, elle explose avec tout ce qui est à 10 pi d'elle : "+2*b+"d8 de force (moitié si sauvegarde de Dextérité réussie)."],
- ["1B","🧱","Another Brick in the Wall",b=>"Action bonus : un mur de briques de 10 pi de haut et "+5*b+" pi de long surgit (abri total ; CA 15, 10 PV par section de 5 pi)."],
- ["1B","🤖","Mr. Roboto",(b,L)=>"+"+(L>=10?2:1)+" à la CA, immunité au poison et à l'état empoisonné, et résistance aux dégâts de foudre et de force."],
- ["1B","🏺","Walk Like an Egyptian",()=>"Une fois par tour, les créatures de son choix à 30 pi : sauvegarde de Sagesse ou elles dépensent la moitié de leur déplacement à danser comme lui."],
- ["1B","👁️","Somebody's Watching Me",b=>"Il ne peut pas être surpris, voit les créatures invisibles à "+5*b+" pi, et a l'avantage en Perception."],
- ["1B","❤️‍🔥","Burning Heart",()=>"Une fois par round, quand il subit des dégâts, il riposte en réaction par une attaque au corps à corps contre l'attaquant."],
- ["1B","🎹","Rock Me Amadeus",b=>"Une fois par round, il donne une Inspiration bardique sans dépenser d'utilisation ("+b+" fois max pendant la minute)."],
- ["1B","🥳","Celebration",b=>"Quand un allié à 30 pi réduit un ennemi à 0 PV, cet allié et Axel regagnent "+b+" PV, et cet allié récupère une utilisation d'Inspiration bardique ou un emplacement de niveau 1 (une fois par allié pendant la minute)."],
- ["1B","💔","Tainted Love",b=>"Une créature qu'il touche est marquée : elle subit "+b+" dégâts psychiques chaque fois qu'elle attaque quelqu'un d'autre qu'Axel (une seule marquée à la fois)."],
- ["1B","👻","Ghostbusters",()=>"Ses dégâts deviennent des dégâts de force et ignorent résistances et immunités. Un mort-vivant ou un fiélon qu'il touche : sauvegarde de Sagesse ou effrayé jusqu'à la fin de son prochain tour."],
- ["1B","🦸","Holding Out for a Hero",()=>"Une fois par round, quand un allié à 60 pi est touché, il se téléporte à côté de lui en réaction : l'attaque le touche à la place, et il a la résistance à ces dégâts."],
- ["1B","🔁","Here I Go Again",()=>"Une fois par tour, quand il rate une attaque, il la refait."],
- ["1B","📺","Video Killed the Radio Star",()=>"Trois doubles de lui, façon vidéoclip, l'entourent (comme le sort Image miroir)."],
- ["1B","🫵","Don't You (Forget About Me)",()=>"Une fois par tour, quand une créature attaque un allié à 10 pi de lui : sauvegarde de Sagesse ou elle doit attaquer Axel à la place."],
- ["1B","🎉","Girls Just Want to Have Fun",()=>"Immunité au charme et à la peur pour lui et ses alliés à 30 pi ; ça met aussi fin à ces états chez eux."],
- ["1B","🌑","Total Eclipse of the Heart",()=>"Une sphère de ténèbres magiques de 20 pi le suit ; lui seul voit à travers. Les ennemis à l'intérieur ont le désavantage pour attaquer, et lui l'avantage."],
- ["1B","🕺","Never Gonna Give You Up",b=>"On ne peut pas le déplacer contre son gré, et il a l'avantage aux jets de concentration. Une fois pendant la minute, quand un allié à 30 pi tomberait à 0 PV, Axel le relève à "+2*b+" PV."],
- ["1B","🟡","Pac-Man Fever",b=>"Chaque fois qu'il réduit une créature à 0 PV : il rejoue immédiatement une attaque ou un cantrip, et gagne "+2*b+" PV temporaires et +10 pi de vitesse ce tour-là."],
- ["1B","🌪️","Rock You Like a Hurricane",b=>"Un ouragan de 15 pi tourne autour de lui : les ennemis qui y commencent leur tour subissent "+b+"d6 de tonnerre et sont repoussés de 10 pi (sauvegarde de Force pour l'éviter) ; les attaques à distance contre lui ont le désavantage."],
- ["2A","⚡","Electric Avenue",b=>"Une fois par tour, quand il touche, la foudre saute sur jusqu'à 2 autres créatures à 15 pi : "+b+"d6 de foudre (moitié si sauvegarde de Dextérité réussie)."],
- ["2A","⏪","Time After Time",()=>"Une fois pendant la minute, au début de son tour, il rembobine : il reprend les PV et la position qu'il avait au début de son tour précédent."],
- ["2A","🐺","Hungry Like the Wolf",b=>"Avantage contre une créature blessée, +"+b+" dégâts contre elle, et ses coups critiques passent à 19-20 contre elle. Il sent les créatures blessées à 120 pi : elles ne peuvent pas se cacher de lui."],
- ["2A","🌐","We Are the World",()=>"Lui et ses alliés à 30 pi ont l'avantage à tous les jets de sauvegarde."],
- ["2A","🦎","Karma Chameleon",()=>"Il prend l'apparence d'un ennemi : ses alliés le savent, mais un ennemi qui veut l'attaquer doit d'abord réussir une sauvegarde de Sagesse (sinon il choisit une autre cible). Une fois par round, en réaction quand il subit des dégâts : résistance à ce type (une seule à la fois)."],
- ["2A","🔨","Sledgehammer",b=>"Une fois par tour, quand il touche au corps à corps : +"+b+"d8 de force, et la cible tombe à terre si elle rate une sauvegarde de Force (dégâts doublés contre les objets et les structures)."],
- ["2B","✏️","Take On Me",()=>"Il devient un croquis au crayon : résistance à tous les dégâts, il traverse créatures et objets (terrain difficile), et une fois par tour il se téléporte de 30 pi dans un trait de crayon."],
- ["2B","🚗","The Power of Love",b=>"Une fois pendant la minute, il file à 88 miles à l'heure et sort du temps jusqu'à son prochain tour (rien ne peut l'atteindre), réapparaît où il veut à 88 pi, et sa prochaine attaque inflige +"+b+"d10."],
- ["2B","👑","Don't Stop Me Now",()=>"Vitesse doublée, et une action en plus par tour (Attaquer, Foncer, Se désengager ou Utiliser un objet), comme Hâte sans contrecoup."],
- ["2B","👏","Radio Ga Ga",()=>"Les créatures de son choix à 60 pi : sauvegarde de Sagesse ou elles applaudissent en rythme, neutralisées jusqu'à la fin de leur prochain tour (une qui réussit est immunisée pour la minute)."],
- ["2B","📖","The NeverEnding Story",()=>"Il choisit deux autres morceaux débloqués, qui jouent ensemble jusqu'à la fin de la minute."],
- ["2B","🥁","In the Air Tonight",b=>"Une fois pendant la minute (action), le fameux break de batterie : chaque ennemi à 30 pi subit "+b+"d10 de tonnerre (moitié si sauvegarde de Constitution réussie), et ceux qui la ratent sont assourdis pendant 1 minute."]];
+ ["1A","🎧","Harder, Better, Faster, Stronger",(b,L,w)=>"+"+5*b+" pi de vitesse, et "+w+" attaque"+(w>1?"s":"")+" ou cantrip"+(w>1?"s":"")+" de plus par tour."],
+ ["1A","🎸","The Show Must Go On",(b,L,w)=>"La première fois qu'il tomberait à 0 PV, il reste à 1 PV et gagne "+w+"d10 + "+b+" PV temporaires."],
+ ["1A","🔥","Highway to Hell",(b,L,w)=>"Chaque attaque ou sort qui touche inflige +"+w+"d6 de feu."],
+ ["1A","🕺","Smooth Criminal",(b,L,w)=>"Ses déplacements ne provoquent pas d'attaques d'opportunité. Une fois par round, en réaction quand une attaque le touche : +"+b+" à sa CA contre elle, puis il glisse de "+5*b+" pi en moonwalk."],
+ ["1A","⚡","Back in Black",(b,L,w)=>"Une fois par tour, une attaque ou un cantrip qui touche ajoute "+w+"d10 de tonnerre."],
+ ["1A","🐯","Eye of the Tiger",(b,L,w)=>"Au début de chacun de ses tours, il gagne "+w+"d6 + "+b+" PV temporaires."],
+ ["1A","💃","Footloose",(b,L,w)=>"Il ignore le terrain difficile, a l'avantage et +"+w+" contre les effets qui entravent, agrippent ou mettent à terre, et se libère d'une agrippe sans action."],
+ ["1A","🧟","Thriller",(b,L,w)=>"Les créatures de son choix qui commencent leur tour à "+5*b+" pi de lui : sauvegarde de Sagesse ou effrayées jusqu'à la fin de leur tour et "+w+"d6 psychiques."],
+ ["1A","👊","Beat It",(b,L,w)=>"Une fois par tour, une créature qu'il touche au corps à corps subit +"+w+"d6 contondants et est repoussée de "+5*b+" pi (sauvegarde de Force pour éviter la poussée)."],
+ ["1A","🦘","Jump",(b,L,w)=>"Distance de saut triplée, aucun dégât de chute, et une fois par tour il bondit de "+5*b+" pi sans action ; s'il atterrit à côté d'un ennemi, celui-ci subit "+w+"d6 contondants."],
+ ["1A","💥","Under Pressure",(b,L,w)=>"Toute créature qui le touche au corps à corps subit "+w+"d8 dégâts psychiques."],
+ ["1A","🌟","Don't Stop Believin'",(b,L,w)=>"Une fois par round, quand il rate un jet de d20, il ajoute +"+b+" au résultat."],
+ ["1A","😎","Bad",(b,L,w)=>"Avantage en Intimidation. Une fois par tour, une créature qu'il touche : sauvegarde de Sagesse ou elle subit "+w+"d6 psychiques et a le désavantage à sa prochaine attaque."],
+ ["1A","😴","Sweet Dreams",(b,L,w)=>"Une fois pendant la minute (action) : jusqu'à "+w+" créature"+(w>1?"s":"")+" à 30 pi, sauvegarde de Sagesse ou endormie"+(w>1?"s":"")+" 1 minute (réveil si dégâts ou si on la secoue)."],
+ ["1A","✈️","Danger Zone",(b,L,w)=>"+"+b+" à ses jets d'attaque à distance, qui ignorent les abris partiels, et +"+w+"d6 aux dégâts à distance."],
+ ["1A","☔","Purple Rain",(b,L,w)=>"Pluie violette (rayon "+(10+5*w)+" pi autour de lui) : lui et ses alliés dans la zone ont la résistance au feu et regagnent "+w+"d4 PV au début de leur tour ; les ennemis ont le désavantage pour le repérer à la vue."],
+ ["1A","🌀","You Spin Me Round",(b,L,w)=>"Une fois par tour, une créature qu'il touche au corps à corps : sauvegarde de Constitution ou elle subit "+w+"d6 contondants et tombe à terre, étourdie par le tournis."],
+ ["1A","💨","Take My Breath Away",(b,L,w)=>"Une fois par tour, une créature qu'il touche : sauvegarde de Constitution ou elle subit "+w+"d6 de force et ne peut plus lancer de sorts à composante verbale jusqu'à son prochain tour."],
+ ["1A","⛰️","Running Up That Hill",(b,L,w)=>"Vitesse d'escalade égale à sa vitesse ; une fois par tour, il échange sa place avec une créature consentante à "+15*b+" pi, qui gagne "+w+"d6 PV temporaires."],
+ ["1A","🌍","Africa",(b,L,w)=>"Au début de chacun de ses tours, lui ou un allié à 30 pi regagne "+w+"d8 PV."],
+ ["1B","🙏","Livin' on a Prayer",(b,L,w)=>"La première fois qu'il tombe à 0 PV, il reste debout et regagne la moitié de ses PV max (« halfway there ») ; ses alliés à 30 pi regagnent "+w+"d6 PV."],
+ ["1B","⏳","The Final Countdown",(b,L,w)=>"Il désigne une créature à 60 pi. Après 3 tours de compte à rebours, elle explose avec tout ce qui est à 10 pi d'elle : "+2*b+"d8 de force (moitié si sauvegarde de Dextérité réussie)."],
+ ["1B","🧱","Another Brick in the Wall",(b,L,w)=>"Action bonus : un mur de briques de 10 pi de haut et "+5*b+" pi de long surgit (abri total ; CA 15, "+5*b+" PV par section de 5 pi)."],
+ ["1B","🤖","Mr. Roboto",(b,L,w)=>"+"+w+" à la CA, immunité au poison et à l'état empoisonné, et résistance aux dégâts de foudre et de force."],
+ ["1B","🏺","Walk Like an Egyptian",(b,L,w)=>"Une fois par tour, les créatures de son choix à "+15*w+" pi : sauvegarde de Sagesse ou elles dépensent la moitié de leur déplacement à danser comme lui."],
+ ["1B","👁️","Somebody's Watching Me",(b,L,w)=>"Il ne peut pas être surpris, voit les créatures invisibles à "+5*b+" pi, et a l'avantage et +"+w+" en Perception."],
+ ["1B","❤️‍🔥","Burning Heart",(b,L,w)=>"Une fois par round, quand il subit des dégâts, il riposte en réaction par une attaque au corps à corps contre l'attaquant, avec +"+w+"d6 de feu."],
+ ["1B","🎹","Rock Me Amadeus",(b,L,w)=>"Une fois par round, il donne une Inspiration bardique sans dépenser d'utilisation ("+b+" fois max pendant la minute)."],
+ ["1B","🥳","Celebration",(b,L,w)=>"Quand un allié à 30 pi réduit un ennemi à 0 PV, cet allié et Axel regagnent "+w+"d6 + "+b+" PV, et cet allié récupère une utilisation d'Inspiration bardique ou un emplacement de niveau 1 (une fois par allié pendant la minute)."],
+ ["1B","💔","Tainted Love",(b,L,w)=>"Une créature qu'il touche est marquée : elle subit "+w+"d8 dégâts psychiques chaque fois qu'elle attaque quelqu'un d'autre qu'Axel (une seule marquée à la fois)."],
+ ["1B","👻","Ghostbusters",(b,L,w)=>"Ses dégâts deviennent des dégâts de force et ignorent résistances et immunités, avec +"+w+"d6 contre les morts-vivants et les fiélons. Un mort-vivant ou un fiélon qu'il touche : sauvegarde de Sagesse ou effrayé jusqu'à la fin de son prochain tour."],
+ ["1B","🦸","Holding Out for a Hero",(b,L,w)=>"Une fois par round, quand un allié à 60 pi est touché, il se téléporte à côté de lui en réaction : l'attaque le touche à la place, il a la résistance à ces dégâts et les réduit encore de "+w+"d10."],
+ ["1B","🔁","Here I Go Again",(b,L,w)=>"Une fois par tour, quand il rate une attaque, il la refait avec +"+w+" au jet."],
+ ["1B","📺","Video Killed the Radio Star",(b,L,w)=>(2+w)+" doubles de lui, façon vidéoclip, l'entourent (comme le sort Image miroir)."],
+ ["1B","🫵","Don't You (Forget About Me)",(b,L,w)=>"Une fois par tour, quand une créature attaque un allié à "+5*b+" pi de lui : sauvegarde de Sagesse ou elle doit attaquer Axel à la place."],
+ ["1B","🎉","Girls Just Want to Have Fun",(b,L,w)=>"Immunité au charme et à la peur pour lui et ses alliés à "+15*w+" pi ; ça met aussi fin à ces états chez eux."],
+ ["1B","🌑","Total Eclipse of the Heart",(b,L,w)=>"Une sphère de ténèbres magiques de "+(10+5*w)+" pi le suit ; lui seul voit à travers. Les ennemis à l'intérieur ont le désavantage pour attaquer, et lui l'avantage."],
+ ["1B","🕺","Never Gonna Give You Up",(b,L,w)=>"On ne peut pas le déplacer contre son gré, et il a l'avantage aux jets de concentration. Une fois pendant la minute, quand un allié à 30 pi tomberait à 0 PV, Axel le relève à "+w+"d10 + "+b+" PV."],
+ ["1B","🟡","Pac-Man Fever",(b,L,w)=>"Chaque fois qu'il réduit une créature à 0 PV : il rejoue immédiatement une attaque ou un cantrip, et gagne "+w+"d6 + "+b+" PV temporaires et +10 pi de vitesse ce tour-là."],
+ ["1B","🌪️","Rock You Like a Hurricane",(b,L,w)=>"Un ouragan de 15 pi tourne autour de lui : les ennemis qui y commencent leur tour subissent "+w+"d10 de tonnerre et sont repoussés de 10 pi (sauvegarde de Force pour l'éviter) ; les attaques à distance contre lui ont le désavantage."],
+ ["2A","⚡","Electric Avenue",(b,L,w)=>"Une fois par tour, quand il touche, la foudre saute sur jusqu'à "+(1+w)+" autres créatures à 15 pi : "+b+"d6 de foudre (moitié si sauvegarde de Dextérité réussie)."],
+ ["2A","⏪","Time After Time",(b,L,w)=>w+" fois pendant la minute, au début de son tour, il rembobine : il reprend les PV et la position qu'il avait au début de son tour précédent."],
+ ["2A","🐺","Hungry Like the Wolf",(b,L,w)=>"Avantage contre une créature blessée, +"+w+"d8 dégâts contre elle, et ses coups critiques passent à 19-20 contre elle. Il sent les créatures blessées à 120 pi : elles ne peuvent pas se cacher de lui."],
+ ["2A","🌐","We Are the World",(b,L,w)=>"Lui et ses alliés à 30 pi ont l'avantage et +"+w+" à tous les jets de sauvegarde."],
+ ["2A","🦎","Karma Chameleon",(b,L,w)=>"Il prend l'apparence d'un ennemi : ses alliés le savent, mais un ennemi qui veut l'attaquer doit d'abord réussir une sauvegarde de Sagesse (sinon il choisit une autre cible). Une fois par round, en réaction quand il subit des dégâts : résistance à ce type ("+w+" résistances à la fois)."],
+ ["2A","🔨","Sledgehammer",(b,L,w)=>"Une fois par tour, quand il touche au corps à corps : +"+b+"d8 de force, et la cible tombe à terre si elle rate une sauvegarde de Force (dégâts doublés contre les objets et les structures)."],
+ ["2B","✏️","Take On Me",(b,L,w)=>"Il devient un croquis au crayon : résistance à tous les dégâts, il traverse créatures et objets (terrain difficile), et une fois par tour il se téléporte de "+10*b+" pi dans un trait de crayon."],
+ ["2B","🚗","The Power of Love",(b,L,w)=>"Une fois pendant la minute, il file à 88 miles à l'heure et sort du temps jusqu'à son prochain tour (rien ne peut l'atteindre), réapparaît où il veut à 88 pi, et sa prochaine attaque inflige +"+b+"d10."],
+ ["2B","👑","Don't Stop Me Now",(b,L,w)=>"Vitesse doublée, +"+w+" à la CA, et une action en plus par tour (Attaquer, Foncer, Se désengager ou Utiliser un objet), comme Hâte sans contrecoup."],
+ ["2B","👏","Radio Ga Ga",(b,L,w)=>"Les créatures de son choix à "+10*b+" pi : sauvegarde de Sagesse ou elles applaudissent en rythme, neutralisées jusqu'à la fin de leur prochain tour (une qui réussit est immunisée pour la minute)."],
+ ["2B","📖","The NeverEnding Story",(b,L,w)=>"Il choisit "+(w-1)+" autres morceaux débloqués, qui jouent ensemble jusqu'à la fin de la minute."],
+ ["2B","🥁","In the Air Tonight",(b,L,w)=>"Une fois pendant la minute (action), le fameux break de batterie : chaque ennemi à 30 pi subit "+b+"d10 de tonnerre (moitié si sauvegarde de Constitution réussie), et ceux qui la ratent sont assourdis pendant 1 minute."]];
 function plOn(a){if(!a)return false;const n=((typeof donsMine!=="undefined"&&donsMine[a.id])||donsAll[a.id]||{}).nom||(dossiers[a.id]||{}).donNom||"";return /playlist/i.test(String(n));}
 const PL_F=[["1A",1,"Cassette 1 · face A"],["1B",5,"Cassette 1 · face B"],["2A",10,"Cassette 2 · face A"],["2B",15,"Cassette 2 · face B"]];
 function plFaces(L){return PL_F.filter(f=>f[1]<=L);}
@@ -2871,16 +2871,18 @@ function plLbl(i){const x=PL_T[i],r=plRows(x[0]).findIndex(([,j])=>j===i);return
 // d4 → face débloquée : 1 face = pas de d4 ; 2 faces : 1-2 / 3-4 ; 3 faces : on relance le 4 ; 4 faces : direct
 function plFaceOf(d4,n){if(n<=1)return 0;if(n===2)return d4<=2?0:1;if(n===3)return d4===4?-1:d4-1;return d4-1;}
 function plDieTxt(n){return n<=1?"":n===2?"d4 (1-2 : face A, 3-4 : face B)":n===3?"d4 (1 : 1A, 2 : 1B, 3 : 2A, 4 : relance)":"d4 (1 : 1A, 2 : 1B, 3 : 2A, 4 : 2B)";}
-function plTxt(i,a){const x=PL_T[i],L=charLevel(a)||1;return x[3](feuPb(a),L);}
+// Bonus de Weave (BW) : la moitié du bonus de maîtrise, arrondie au supérieur (1 aux niveaux 1-4, 2 de 5 à 12, 3 de 13 à 20)
+function plBw(b){return Math.ceil(b/2);}
+function plTxt(i,a){const x=PL_T[i],L=charLevel(a)||1,b=feuPb(a);return x[3](b,L,plBw(b));}
 function plToast(html){let t=document.getElementById("feu-roll-t");if(!t){t=document.createElement("div");t.id="feu-roll-t";t.setAttribute("role","status");document.body.appendChild(t);}t.innerHTML=html;clearTimeout(t._h);t._h=setTimeout(()=>t.remove(),9000);}
 function plView(a){if(!plOn(a))return "";const L=charLevel(a)||1,b=feuPb(a),FF=plFaces(L),n=FF.length,cur=ui.plCur,H=ui.plAid===a.id?(ui.plH||[]):[],man=donManOn(),nb=FF.reduce((t,f)=>t+plRows(f[0]).length,0);
-  let h='<section class="feubox plbox"><h3>📼 Playlist : Mixtape \'85</h3><p class="desc">Don du Weave · <strong>1 point de Weave, action bonus</strong> : <em>soit</em> une piste choisie qui joue toute la minute, <em>soit</em> le mashup au hasard (un nouveau morceau tiré au début de chacun de tes tours). Bonus de maîtrise <strong>+'+b+'</strong> · niveau '+L+' · <strong>'+n+' face'+(n>1?'s':'')+' de cassette</strong> ('+nb+' morceaux). Les effets se calculent tout seuls avec ton niveau.</p>';
+  let h='<section class="feubox plbox"><h3>📼 Playlist : Mixtape \'85</h3><p class="desc">Don du Weave · <strong>1 point de Weave, action bonus</strong> : <em>soit</em> une piste choisie qui joue toute la minute, <em>soit</em> le mashup au hasard (un nouveau morceau tiré au début de chacun de tes tours). Bonus de maîtrise <strong>+'+b+'</strong> · Bonus de Weave <strong>'+plBw(b)+'</strong> · niveau '+L+' · <strong>'+n+' face'+(n>1?'s':'')+' de cassette</strong> ('+nb+' morceaux). Les effets se calculent tout seuls avec ton niveau.</p>';
   h+='<div class="feuadv"><label class="feustat" style="min-width:16em">Morceau<select id="pl-pick">'+FF.map(f=>'<optgroup label="'+f[2]+'">'+plRows(f[0]).map(([x,i],r)=>'<option value="'+i+'"'+(cur===i&&ui.plAid===a.id?' selected':'')+'>'+f[0]+'-'+(r+1)+'. '+esc(x[2])+'</option>').join("")+'</optgroup>').join("")+'</select></label><button type="button" class="feuroll" data-a="feu-pl-play">▶️ Jouer cette piste toute la minute</button><button type="button" class="feuroll" data-a="feu-pl-mash">🔀 Mashup au hasard : tirer le prochain morceau</button>'+(H.length?'<button class="btn ghost sm" type="button" data-a="feu-pl-reset">↺ Nouveau mashup</button>':'')+'</div>'+donManBox();
   if(ui.plManF&&man)h+='<div class="donman">'+(n>1?'<label>d4 (la face) <input id="pl-m4" type="number" min="1" max="4" inputmode="numeric" class="feun"></label>':'')+'<label>d20 ou d6 (le morceau) <input id="pl-mt" type="number" min="1" max="20" inputmode="numeric" class="feun"></label><button class="btn sm gold" type="button" data-a="feu-pl-man-ok">OK</button></div>';
   h+='<p class="desc">🎲 <strong>Le mashup :</strong> '+(n>1?'lance un '+plDieTxt(n)+' pour la face, puis ':'lance ')+'un <strong>d20</strong> pour le morceau (un <strong>d6</strong> sur la cassette 2, qui a 6 morceaux par face). En mashup, un effet « une fois pendant la minute » vaut pour ce round seulement.</p>';
   if(H.length)h+='<p class="plhist"><strong>Mashup en cours :</strong> '+H.map((v,j)=>'<span class="plchip'+(j===H.length-1?' on':'')+'">R'+(j+1)+' · '+plLbl(v)+' '+esc(PL_T[v][2])+'</span>').join(" ")+(H.length>=10?' <em>— la minute est finie !</em>':'')+'</p>';
   h+='<div class="pllist">'+PL_F.map(f=>{const rows=plRows(f[0]),lock=L<f[1];
-    return '<h4'+(lock?' class="lock"':'')+'>'+(lock?'🔒 ':'📼 ')+f[2]+' <span class="desc">('+(lock?'débloquée au niveau '+f[1]:'d'+(rows.length===6?6:20))+')</span></h4><ol class="plol">'+rows.map(([x,i])=>'<li class="'+(lock?'lock':'')+(ui.plAid===a.id&&cur===i?' on':'')+'"><span class="plic" aria-hidden="true">'+x[1]+'</span><span><strong>'+esc(x[2])+'</strong>'+(lock?'':' : '+esc(x[3](b,L)))+'</span></li>').join("")+'</ol>';}).join("")+'</div>';
+    return '<h4'+(lock?' class="lock"':'')+'>'+(lock?'🔒 ':'📼 ')+f[2]+' <span class="desc">('+(lock?'débloquée au niveau '+f[1]:'d'+(rows.length===6?6:20))+')</span></h4><ol class="plol">'+rows.map(([x,i])=>'<li class="'+(lock?'lock':'')+(ui.plAid===a.id&&cur===i?' on':'')+'"><span class="plic" aria-hidden="true">'+x[1]+'</span><span><strong>'+esc(x[2])+'</strong>'+(lock?'':' : '+esc(x[3](b,L,plBw(b))))+'</span></li>').join("")+'</ol>';}).join("")+'</div>';
   return h+'</section>';}
 function plSet(a,i,R,face){ui.plAid=a.id;ui.plCur=i;const x=PL_T[i],msg=x[1]+' '+plLbl(i)+' · '+x[2]+' : '+plTxt(i,a);
   if(R){R.f="📼 Mashup"+(face?" · d4 = "+face+" → ":" · ")+x[0]+" · d"+plRows(x[0]).length;feuShare(R,a.id,esc(msg));}else plToast('<div><strong>'+esc(a.nom)+' lance ▶️ '+esc(msg)+'</strong></div><div class="desc" style="font-size:12px;opacity:.85">Pendant 1 minute</div>');}
