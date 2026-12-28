@@ -17348,7 +17348,7 @@ document.addEventListener("click",async e=>{
     if(a==="feu-pl-ted"){ui.plEd=A.id;render();return;}
     if(a==="feu-pl-tx"){ui.plEd=null;render();return;}
     if(a==="feu-pl-tsave"){const T={};document.querySelectorAll("input.plti[data-plt]").forEach(el=>{const k=el.getAttribute("data-plt"),v=String(el.value||"").replace(/\s+/g," ").trim().slice(0,60),i=PL_T.findIndex((x,j)=>plKeyT(j)===k);if(v&&i>=0&&v!==PL_T[i][2])T[k]=v;});
-      await run("Titres de la Playlist",async()=>{await setDoc(doc(db,"feuilles",A.id),{plt:T},{mergeFields:["plt"]});if(ui.feu)ui.feu.plt=T;ui.plEd=null;});return;}
+      await run("Titres de la Mixtape",async()=>{await setDoc(doc(db,"feuilles",A.id),{plt:T},{mergeFields:["plt"]});if(ui.feu)ui.feu.plt=T;ui.plEd=null;});return;}
     if(a==="feu-pl-play"){const i=+((document.getElementById("pl-pick")||{}).value||0);if(!plOk(i,charLevel(A)||1))return;ui.plH=[];plSet(A,i,null);render();return;}
     if(a==="feu-pl-mash"){if(donManOn()){ui.plManF=!ui.plManF;render();const el=document.getElementById("pl-m4")||document.getElementById("pl-mt");if(el)el.focus();return;}if((ui.plAid===A.id?(ui.plH||[]).length:0)>=10)ui.plH=[];plMash(A,null);render();return;}
     if(a==="feu-pl-man-ok"){const g=id=>Math.round(+((document.getElementById(id)||{}).value||0)),v={d4:g("pl-m4"),dt:g("pl-mt")};if((ui.plAid===A.id?(ui.plH||[]).length:0)>=10)ui.plH=[];if(plMash(A,v)){ui.plManF=false;render();}return;}}
