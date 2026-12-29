@@ -787,7 +787,12 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .atl{border:2px solid #b9853a;border-radius:10px;padding:10px 12px;margin:8px 0;background:#fbf3df}.atl h4{margin:0 0 6px}
 .atlg{display:grid;grid-template-columns:9.5em 1fr 2.5em;align-items:center;gap:8px;margin:3px 0}
 @media (max-width:640px){.atlg{grid-template-columns:1fr auto;gap:2px 8px;margin:6px 0}.atlg .atlb{grid-column:1/-1;grid-row:2;height:14px}}.atlg b{text-align:right}
-.atlb{height:12px;border-radius:6px;background:#e6d8b8;overflow:hidden}.atlb i{display:block;height:100%;transition:width .4s}.atlb i.p{background:#5a8f3c}.atlb i.q{background:#c99a2e}.atlb i.i{background:#b8432f}
+.atlb{height:12px;border-radius:6px;background:#e6d8b8;overflow:hidden}.atlb i{display:block;height:100%;transition:width .4s}.atlb i.an{animation:atlgr .9s ease-out}@keyframes atlgr{from{width:var(--a)}}
+.atlfl{font-style:normal;font-weight:700;font-size:.85em;margin-left:4px;animation:atlfl 1.6s ease-out forwards;display:inline-block}.atlfl.up{color:#2f7a2f}.atlfl.dn{color:#b8432f}@keyframes atlfl{0%{opacity:0;transform:translateY(6px)}20%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.atlwarn{margin:6px 0;padding:4px 8px;border-radius:6px;background:#f6d4c8;color:#7a2414;font-weight:600;animation:atlpu 1.4s ease-in-out 2}@keyframes atlpu{50%{background:#efb7a3}}
+.atlrule{margin:6px 0}.atlovd{font-size:14px;color:#5b4a2c;margin:4px 0}.atlacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin:8px 0}.atla{display:flex;flex-direction:column;gap:3px}.atla small{font-size:.8em;line-height:1.3;color:#5b4a2c}
+.atlev,.atltm{border:2px dashed #b9853a;border-radius:8px;padding:8px 10px;margin:8px 0;background:#fff7e3}.atltmb{position:relative;height:22px;border-radius:11px;background:#e6d8b8;margin:8px 0;overflow:hidden}.atltmb .z{position:absolute;top:0;bottom:0;background:#7fb35a}.atltmb .n{position:absolute;top:0;bottom:0;width:4px;margin-left:-2px;background:#2b1d0c;animation:atltm linear infinite alternate}@keyframes atltm{from{left:0}to{left:100%}}.atltmb .f{position:absolute;top:0;bottom:0;left:0;width:100%;background:linear-gradient(90deg,#f0c060,#d9482b);transform-origin:left;animation:atlch cubic-bezier(.55,.085,.68,.53) forwards}@keyframes atlch{from{transform:scaleX(0)}to{transform:scaleX(1)}}.atltmb .z{z-index:1;opacity:.85}.atltmb .f{opacity:.8}
+.atlryt{display:flex;align-items:center;gap:12px;margin:8px 0;font-size:20px;letter-spacing:4px}.atlryt .l{width:28px;height:28px;border-radius:50%;background:#e6a83a;animation:atlbt ease-out infinite}@keyframes atlbt{0%{transform:scale(1.35);background:#ffd36a;box-shadow:0 0 14px #ffb83a}35%{transform:scale(1);background:#b9853a;box-shadow:none}100%{transform:scale(1);background:#b9853a}}.atlb i.p{background:#5a8f3c}.atlb i.q{background:#c99a2e}.atlb i.i{background:#b8432f}
 .atlf{border-top:1px dashed #d6c39a;padding-top:6px;margin-top:6px}
 .gu{border-color:#3d6fa3!important}.gurg{border-left:4px solid #a3271a!important}
 .atlk{background:#f3e6c6;border-radius:6px;padding:4px 8px}
@@ -5159,6 +5164,30 @@ const ATL_TH={potion:{ic:"🧪",lieu:"le chaudron",a:{dose:["🌿","Ajouter un i
   parchemin:{ic:"🖋️",lieu:"l'écritoire",a:{dose:["✍️","Tracer une ligne"],feu:["⚡","Canaliser plus fort"],rem:["🧘","Reprendre son souffle"],rare:["✨","Encre précieuse"]},fin:"📜 Sceller le parchemin"},
   objet:{ic:"🔨",lieu:"l'établi",a:{dose:["🔧","Façonner une pièce"],feu:["🔥","Forcer le rythme"],rem:["📏","Ajuster et vérifier"],rare:["✨","Matériau de choix"]},fin:"✅ Finir l'objet"},
   magie:{ic:"✨",lieu:"le cercle d'enchantement",a:{dose:["🌿","Infuser une essence"],feu:["🔥","Pousser l'enchantement"],rem:["🌀","Stabiliser la trame"],rare:["💎","Composante rare"]},fin:"✨ Lier l'enchantement"}};
+const ATL_OBJ={potion:"le mélange",parchemin:"les runes",objet:"l'ouvrage",magie:"l'enchantement"};
+const ATL_NAR={dose:[["Geste précis : {o} prend forme.","Pas à pas, {o} avance proprement.","Tu travailles sans te presser : {o} se tient bien."],["Tu hésites, et {o} n'avance presque pas. Ça commence à frémir.","Un geste de travers : {o} piétine et s'agite un peu."]],
+ feu:[["Tu pousses fort : {o} avance d'un coup… mais ça chauffe !","Plein régime ! {o} fait un bond en avant, et se met à siffler."],["Trop vite ! {o} siffle, fume, et une partie est gâchée.","Tu forces trop : {o} s'emballe et perd en finesse."]],
+ rem:[["Tu respires, tu ralentis : {o} se calme et s'affine.","Patience et précision : {o} redevient docile, et plus beau."],["Tu essaies de calmer {o}, sans grand effet.","Tu vérifies tout… {o} se calme à peine."]],
+ rare:[["L'ingrédient rare se fond dans {o} : ça brille.","Le matériau de choix change tout : {o} gagne en éclat."],["L'ingrédient rare réagit mal, mais il en reste quelque chose de bon.","Mal dosé : {o} en profite un peu, mais s'agite."]]};
+// Événements : de petits dilemmes. Option avec jet : [libellé, carac, réussi, raté] ; sans jet : [libellé, effet]
+const ATL_EVC=[
+ ["Le feu (ou la lampe) vacille !",["Souffler dessus","con",{prog:10},{inst:12}],["Laisser faire",{qual:-5}]],
+ ["Un chat saute sur la table : une fiole glisse vers le bord !",["Plonger pour la rattraper","dex",{qual:8},{qual:-10,inst:5}],["Laisser tomber",{qual:-6}]],
+ ["Une vapeur verte scintille : le Weave est mince ici.",["Puiser dedans","int",{qual:15},{inst:15}],["L'ignorer",{}]],
+ ["Un ingrédient (ou une pièce) semble défectueux.",["Le remplacer en vitesse","sag",{qual:5},{prog:-5}],["L'utiliser quand même",{prog:8,qual:-8}]],
+ ["Le voisin frappe au mur : « C'est quoi cette odeur ?! »",["Aller le rassurer","cha",{qual:5},{inst:6}],["L'ignorer",{inst:4}]],
+ ["L'inspiration te frappe !",["Suivre ton intuition",{prog:15,inst:5}],["Rester méthodique",{qual:8}]],
+ ["Tes mains tremblent : la fatigue se fait sentir.",["Serrer les dents","con",{},{inst:10}],["Souffler une minute",{inst:-8,prog:-5}]],
+ ["Un apprenti curieux veut t'aider.",["Le guider","cha",{prog:12},{inst:10}],["Le renvoyer poliment",{}]]];
+// Gestes d'adresse : aig = arrêter l'aiguille dans la zone ; chauffe = laisser monter et arrêter au bon moment ; ryt = appuyer en rythme (4 fois)
+const ATL_MG={potion:{feu:["chauffe","⚗️ Distillation : laisse chauffer, et arrête au point exact !"],rem:["ryt","🥄 Remue en cadence : appuie au rythme de la lueur, 4 fois."]},
+ objet:{feu:["ryt","🪗 Le soufflet : appuie en rythme pour nourrir le feu, 4 fois."],rem:["aig","📏 Ajuste : arrête l'aiguille dans la zone verte."]},
+ parchemin:{feu:["chauffe","⚡ Canalise : laisse monter la magie, et arrête au bon moment !"],rem:["ryt","🧘 Respire lentement : appuie au rythme de ton souffle, 4 fois."]},
+ magie:{feu:["aig","🔥 Pousse l'enchantement : arrête l'aiguille dans la zone verte."],rem:["ryt","🌀 Stabilise la trame : appuie au rythme de la pulsation, 4 fois."]}};
+const ATL_MGFX={feu:"Parfait : progression +10 en plus. Moyen : rien. Raté : instabilité +8.",rem:"Parfait : instabilité −10 en plus. Moyen : rien. Raté : instabilité +5."};
+const ATL_CAR={con:"Constitution",dex:"Dextérité",int:"Intelligence",sag:"Sagesse",cha:"Charisme"};
+function atlFx(e){const L=[["prog","progression"],["qual","qualité"],["inst","instabilité"]].filter(z=>e[z[0]]).map(z=>z[1]+" "+(e[z[0]]>0?"+":"")+e[z[0]]);return L.length?L.join(", "):"rien ne change";}
+function atlHint(S,k){const H={dose:"Réussi : progression +18 (+2 par point au-dessus du DD). Raté : progression +5, instabilité +10.",feu:"Avec un geste d'adresse. Réussi : progression +32 (+2/point), instabilité +15. Raté : progression +10, qualité −5, instabilité +28.",rem:"Avec un geste d'adresse. Réussi : qualité +14 (+1/point), instabilité −25. Raté : instabilité −6.",rare:"Coûte "+gsFmt(S.rc/100)+". Réussi : qualité +28 (+1/point), progression +8, instabilité +5. Raté : qualité +8, instabilité +8."};return H[k];}
 const ATL_EV=[["Le mélange siffle de façon inquiétante.",{inst:10}],["Un chat saute sur la table et renverse une fiole !",{qual:-10}],["Une vapeur verte scintille un instant… le Weave est mince ici.",{qual:15,inst:10}],["L'inspiration te frappe : tu vois exactement quoi faire.",{prog:15}],["Un ingrédient était un peu éventé.",{prog:-5}],["Le voisin frappe au mur : « C'est quoi cette odeur ?! »",{}],["Une goutte parfaite perle au bon moment.",{qual:10}],["Tes mains tremblent un peu : la fatigue se fait sentir.",{inst:5}],["Un apprenti curieux te regarde faire, bouche bée.",{qual:5}],["Le feu (ou la lampe) vacille et reprend de plus belle.",{inst:8,prog:5}]];
 const ATL_RAR={commun:[12,25],"peu commun":[14,100],rare:[16,500],"très rare":[18,2500],"légendaire":[20,10000]};
 function atlRar(P){const t=ui.dtT||"objet";if(t==="potion")return "commun";if(t==="parchemin"){const l=+ui.dtLv||0;return l<=1?"commun":l<=3?"peu commun":l<=5?"rare":l<=8?"très rare":"légendaire";}if(t==="magie")return ((DT_MAGIC[(P.item||{}).rar]||[])[3])||"commun";return "";}
@@ -5171,35 +5200,52 @@ function atlLoad(aid){try{return JSON.parse(localStorage.getItem(atlKey(aid))||"
 function atlSave(S){try{if(S)localStorage.setItem(atlKey(S.aid),JSON.stringify(S));}catch(e){}}
 function atlClear(aid){try{localStorage.removeItem(atlKey(aid));}catch(e){}}
 function atlCl(v){return Math.max(0,Math.min(100,Math.round(v)));}
-function atlBar(l,v,cl){return '<div class="atlg"><span>'+l+'</span><div class="atlb"><i class="'+cl+'" style="width:'+atlCl(v)+'%"></i></div><b>'+atlCl(v)+'</b></div>';}
+function atlBar(l,v,cl,d){v=atlCl(v);const col=cl==="i"?(v>=70?"#b8432f":v>=40?"#d99a2b":"#5a8f3c"):"";const o=d?atlCl(v-d):v;
+  return '<div class="atlg"><span>'+l+(d?' <em class="atlfl '+((cl==="i"?-d:d)>0?"up":"dn")+'">'+(d>0?"+":"")+d+'</em>':'')+'</span><div class="atlb"><i class="'+cl+(d?' an':'')+'" style="width:'+v+'%;--a:'+o+'%'+(col?';background:'+col:'')+'"></i></div><b>'+v+'</b></div>';}
 function atlView(a,S){const T=ATL_TH[S.t]||ATL_TH.objet,qn=S.qual>=80?"chef-d'œuvre":S.qual>=40?"supérieure":"normale";
   let h='<div class="atl" role="region" aria-label="Atelier">'+(S.ctr?'<p class="atlk">📜 Contrat de <strong>'+esc(S.ctr.nom)+'</strong> : matériaux fournis. Il paie son taux habituel, ajusté par ton jet final : 20+ +15 % (un 20 naturel améliore aussi l\'ouvrage : potion du niveau supérieur, objet +1, payé à sa nouvelle valeur), 16-19 +10 %, 14-15 +5 %, 10-13 ±0, 6-9 −5 %, 5 ou moins −10 %. 1 naturel : 💥 contrat perdu, et il est déçu (−5 % sur son taux).</p>':'')+'<h4>'+T.ic+' '+esc(S.n)+(S.qte>1?' ×'+S.qte:'')+' <span class="desc">· tour '+S.tour+'/'+S.max+' · DD '+S.dd+' · d20 '+(S.b>=0?'+':'')+S.b+(S.prof?'':' (sans maîtrise de l\'outil)')+'</span></h4>'+
-    atlBar("Progression",S.prog,"p")+atlBar("Qualité ("+qn+")",S.qual,"q")+atlBar("Instabilité",S.inst,"i");
+    (()=>{const L=S.lastD,fx=L&&!ui.dtOv&&Date.now()-Math.max(L.ms||0,ui.atlFx||0)<1800;return atlBar("Progression",S.prog,"p",fx?L.prog:0)+atlBar("Qualité ("+qn+")",S.qual,"q",fx?L.qual:0)+atlBar("Instabilité",S.inst,"i",fx?L.inst:0);})()+
+    (S.inst>=70?'<p class="atlwarn">⚠️ Ça siffle dangereusement ! Un raté ou un « forcer » peut tout faire rater. Stabilise d\'abord.</p>':'')+
+    '<p class="desc atlrule">📖 L\'instabilité <strong>monte</strong> quand tu forces ou quand tu rates, et <strong>baisse</strong> quand tu stabilises ('+esc(T.a.rem[1].toLowerCase())+'). À 100, c\'est raté. Enchaînements : « '+esc(T.a.rem[1])+' » juste après « '+esc(T.a.feu[1])+' » = <strong>Maîtrise</strong> (qualité +8) ; deux « '+esc(T.a.dose[1])+' » réussis de suite = <strong>Rythme</strong> (progression +5).</p>';
   if(S.log.length)h+='<ol class="atllog" reversed>'+S.log.slice(-6).reverse().map(x=>'<li>'+x+'</li>').join("")+'</ol>';
   const fin=S.prog>=100,last=S.tour>=S.max;
-  h+='<div class="tbtourb">'+Object.keys(T.a).map(k=>'<button class="btn sm" type="button" data-a="dt-atl" data-v="'+k+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy||last?' disabled':'')+' title="'+esc({dose:"Progression sûre mais modeste",feu:"Grosse progression, mais l'instabilité grimpe",rem:"Calme l'instabilité et fait monter la qualité",rare:"Gros bonus de qualité (coûte "+gsFmt(S.rc/100)+" de plus)"}[k])+'">'+T.a[k][0]+' '+esc(T.a[k][1])+(k==="rare"?' ('+gsFmt(S.rc/100)+')':'')+'</button>').join("")+
-    '<button class="btn gold sm" type="button" data-a="dt-atl-fin" data-id="'+esc(a.id)+'"'+(fin&&!ui.dtBusy?'':' disabled')+'>'+T.fin+'</button><button class="btn ghost sm" type="button" data-a="dt-atl-stop" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>Abandonner</button></div>';
+  const tm=ui.atlTm&&ui.atlTm.aid===a.id?ui.atlTm:null,ev=S.ev!=null?ATL_EVC[S.ev]:null;
+  if(ev){const opt=(o,w)=>{const roll=typeof o[1]==="string";return '<button class="btn sm'+(w==="a"?' gold':'')+'" type="button" data-a="dt-atl-ev" data-v="'+w+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>'+esc(o[0])+'</button><small>'+(roll?'Jet de '+ATL_CAR[o[1]]+' (DD '+S.dd+') : réussi = '+esc(atlFx(o[2]))+' ; raté = '+esc(atlFx(o[3])):esc(atlFx(o[1])))+'</small>';};
+    h+='<div class="atlev"><p>🎲 <strong>'+esc(ev[0])+'</strong> Que fais-tu ?</p><div class="atlacts"><div class="atla">'+opt(ev[1],"a")+'</div><div class="atla">'+opt(ev[2],"b")+'</div></div></div>';}
+  else if(tm){const now=Date.now(),z=tm.z,el=(now-tm.t0),M=(ATL_MG[S.t]||ATL_MG.objet)[tm.k];h+='<div class="atltm"><p><strong>'+esc(M[1])+'</strong> <span class="desc">'+esc(ATL_MGFX[tm.k])+'</span></p>';
+    if(tm.kind==="aig")h+='<div class="atltmb"><span class="z" style="left:'+z[0]+'%;width:'+(z[1]-z[0])+'%"></span><span class="n" style="animation-duration:'+tm.per+'ms;animation-delay:-'+(el%(2*tm.per))+'ms"></span></div><button class="btn gold" type="button" data-a="dt-atl-tm" data-id="'+esc(a.id)+'">✋ Stop !</button>';
+    else if(tm.kind==="chauffe")h+='<div class="atltmb"><span class="z" style="left:'+z[0]+'%;width:'+(z[1]-z[0])+'%"></span><span class="f" style="animation-duration:'+tm.per+'ms;animation-delay:-'+Math.min(el,tm.per)+'ms"></span></div><button class="btn gold" type="button" data-a="dt-atl-tm" data-id="'+esc(a.id)+'">✋ Arrêter !</button>';
+    else h+='<div class="atlryt"><span class="l" style="animation-duration:'+tm.per+'ms;animation-delay:-'+(el%tm.per)+'ms"></span><span>'+'●'.repeat(tm.hits.length)+'○'.repeat(4-tm.hits.length)+'</span></div><button class="btn gold" type="button" data-a="dt-atl-tm" data-id="'+esc(a.id)+'">👆 Maintenant !</button>';
+    h+='</div>';}
+  h+='<div class="atlacts">'+Object.keys(T.a).map(k=>'<div class="atla"><button class="btn sm" type="button" data-a="dt-atl" data-v="'+k+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy||last||ev||tm?' disabled':'')+'>'+T.a[k][0]+' '+esc(T.a[k][1])+(k==="rare"?' ('+gsFmt(S.rc/100)+')':'')+'</button><small>'+esc(atlHint(S,k))+'</small></div>').join("")+'</div><div class="tbtourb">'+
+    '<button class="btn gold sm" type="button" data-a="dt-atl-fin" data-id="'+esc(a.id)+'"'+(fin&&!ui.dtBusy&&!ev&&!tm?'':' disabled')+'>'+T.fin+'</button><button class="btn ghost sm" type="button" data-a="dt-atl-stop" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>Abandonner</button></div>';
   h+='<p class="desc">'+(fin?'✓ L\'objet est prêt : finis-le maintenant, ou continue pour la qualité (attention à l\'instabilité). ':'Mène la progression à 100 en '+S.max+' tours. ')+'Qualité : 40 = supérieure (valeur ×1,5), 80 = chef-d\'œuvre (×2). Si l\'instabilité atteint 100, c\'est raté (tu récupères les matériaux, seul le temps est perdu). Un 1 naturel qui la fait déborder, ou un 1 naturel au jet final : 💥 explosion, et là tout est perdu.'+(last&&!fin?' <strong>Plus de tours : il faut abandonner (la moitié des matériaux est récupérée).</strong>':'')+'</p></div>';
   return h;}
 function atlStart(A,F,P){const t=ui.dtT||"objet",r=atlRar(P),dd=t==="objet"?10:t==="parchemin"?10+(+ui.dtLv||0):(ATL_RAR[r]||[12])[0],B=atlBonus(A,F,t);
   return {aid:A.id,t,n:P.n,qte:P.qte,j:P.j,jr:P.jr||P.j,cp:P.cp,item:P.item,rar:r,dd,b:B.b,prof:B.prof,prog:0,qual:0,inst:0,tour:0,max:8,log:[],rc:Math.max(100,Math.round(P.cp*0.1)),crit:0,ms:Date.now()};}
-function atlAct(A,S,k){const T=ATL_TH[S.t]||ATL_TH.objet,o=tlD20(S.b),ok=o.tot>=S.dd,mg=Math.max(0,o.tot-S.dd),n20=o.nat===20,n1=o.nat===1,x2=n20?2:1;let d={prog:0,qual:0,inst:0};
+function atlAct(A,S,k){const T=ATL_TH[S.t]||ATL_TH.objet,o=tlD20(S.b),ok=o.tot>=S.dd,mg=Math.max(0,o.tot-S.dd),n20=o.nat===20,n1=o.nat===1,x2=n20?2:1;let d={prog:0,qual:0,inst:0};o.l=T.a[k][1];o.dd=S.dd;
   if(k==="dose")d=ok?{prog:(18+mg*2)*x2,qual:n20?10:0,inst:0}:{prog:5,qual:0,inst:10};
   else if(k==="feu")d=ok?{prog:(32+mg*2)*x2,qual:0,inst:15}:{prog:10,qual:-5,inst:28};
   else if(k==="rem")d=ok?{prog:3,qual:(14+mg)*x2,inst:-25}:{prog:0,qual:0,inst:-6};
   else if(k==="rare")d=ok?{prog:8,qual:(28+mg)*x2,inst:5}:{prog:0,qual:8,inst:8};
-  if(n1){d.inst+=20;d.qual-=5;}if(n20)S.crit=1;S.n1=n1?1:0;
-  S.prog=atlCl(S.prog+d.prog);S.qual=atlCl(S.qual+d.qual);S.inst=atlCl(S.inst+d.inst);S.tour++;
-  const f=v=>v?(v>0?"+":"")+v:"";S.log.push(T.a[k][0]+' '+esc(T.a[k][1])+' : 🎲 '+o.nat+(S.b>=0?'+':'')+S.b+' = <strong>'+o.tot+'</strong> '+(n20?'💫 20 naturel !':n1?'💥 1 naturel…':ok?'✓':'✗')+' <span class="desc">'+[["prog",d.prog],["qualité",d.qual],["instab.",d.inst]].filter(z=>z[1]).map(z=>z[0]+" "+f(z[1])).join(", ")+'</span>');
-  if(S.inst<100&&Math.random()<0.3){const E=dtPick(ATL_EV),e=E[1];S.prog=atlCl(S.prog+(e.prog||0));S.qual=atlCl(S.qual+(e.qual||0));S.inst=atlCl(S.inst+(e.inst||0));S.log.push('🎲 <em>'+esc(E[0])+'</em>');}
+  const ex=[];
+  if(k==="feu"&&S.tmR){if(S.tmR==="ok"){d.prog+=10;ex.push("🎯 Geste parfait : progression +10.");}else if(S.tmR==="ko"){d.inst+=8;ex.push("😬 Geste raté : instabilité +8.");}else ex.push("Geste correct.");}
+  if(k==="rem"&&S.tmR){if(S.tmR==="ok"){d.inst-=10;ex.push("🎯 Geste parfait : instabilité −10.");}else if(S.tmR==="ko"){d.inst+=5;ex.push("😬 Geste raté : instabilité +5.");}else ex.push("Geste correct.");}S.tmR="";
+  if(ok&&k==="rem"&&S.lastK==="feu"){d.qual+=8;ex.push("✨ <strong>Maîtrise</strong> : tu as calmé le jeu juste après avoir forcé, qualité +8.");}
+  if(ok&&k==="dose"&&S.lastK==="dose"&&S.lastOk){d.prog+=5;ex.push("🎵 <strong>Rythme</strong> : deux de suite, progression +5.");}
+  if(n1){d.inst+=20;d.qual-=5;ex.push("💥 1 naturel : instabilité +20, qualité −5.");}if(n20){S.crit=1;ex.push("💫 20 naturel : effet doublé !");}S.n1=n1?1:0;
+  const p0=S.prog,q0=S.qual,i0=S.inst;S.prog=atlCl(S.prog+d.prog);S.qual=atlCl(S.qual+d.qual);S.inst=atlCl(S.inst+d.inst);S.tour++;S.lastK=k;S.lastOk=ok;S.lastD={prog:S.prog-p0,qual:S.qual-q0,inst:S.inst-i0,ms:Date.now()};
+  const f=v=>v?(v>0?"+":"")+v:"";S.log.push(T.a[k][0]+' '+esc(T.a[k][1])+' : 🎲 '+o.nat+(S.b>=0?'+':'')+S.b+' = <strong>'+o.tot+'</strong> '+(n20?'💫':n1?'💥':ok?'✓':'✗')+' <span class="desc">'+[["prog",S.lastD.prog],["qualité",S.lastD.qual],["instab.",S.lastD.inst]].filter(z=>z[1]).map(z=>z[0]+" "+f(z[1])).join(", ")+'</span>');
+  const N=ATL_NAR[k][ok?0:1];S.msg=(ok?"✓ ":"✗ ")+dtPick(N).replace("{o}",ATL_OBJ[S.t]||"l'ouvrage")+"<div class=\"atlovd\">"+atlFx(S.lastD)+"</div>"+(ex.length?"<br>"+ex.join("<br>"):"");
+  if(S.inst<100&&S.tour<S.max&&Math.random()<0.3)S.ev=Math.floor(Math.random()*ATL_EVC.length);
   return S.inst>=100?"boum":"ok";}
-async function atlBoom(A,S,pre){const C=dtPick(["Le mélange explose dans un nuage violet : tu as les sourcils roussis et une odeur de soufre pour la semaine.","BOUM ! La moitié de l'atelier est repeinte en vert. Le voisin ne te parle plus.","Une flamme bleue jaillit au plafond. Tes cheveux tiennent debout tout seuls.","L'ouvrage se brise dans un éclair aveuglant, et tu tousses pendant une heure."]);atlClear(A.id);
-  await tlComp(A,"atelier",S.n+" : "+C+" (1 naturel : tout est perdu)"+(S.ctr?" Le contrat de "+S.ctr.nom+" est perdu.":"")).catch(()=>{});
-  if(S.ctr)await tlRec(A,{type:"activite",act:"contrat",sujet:S.ctr.id+"|"+S.ctr.day,detail:("Contrat de "+S.ctr.nom+" : "+S.n+" — explosion sur un 1 naturel, contrat perdu").slice(0,300)}).catch(()=>{});
-  if(S.ctr&&S.ctr.gid)await tlRec(A,{type:"activite",act:"guilde-fin",sujet:S.ctr.gid,bid:S.ctr.bid,res:"échec",detail:"Commande urgente de la Guilde : explosion sur un 1 naturel"}).catch(()=>{});
-  const d=S.ctr?await atlDecu(A,S,"explosion, contrat perdu"):"";
-  ui.dtMsg=pre+"💥 <strong>Explosion sur un 1 naturel !</strong> "+esc(C)+(S.ctr?" Les matériaux de "+esc(S.ctr.nom)+" sont partis en fumée : ce contrat est perdu."+d:" Les matériaux sont perdus.");}
-// XP de l'Atelier : le quart du budget « Low » du niveau par jour des règles (un peu sous l'arène, puisqu'il n'y a pas de risque), au même ratio que la paie
+// Résolution d'un événement (choix a ou b)
+function atlEv(A,F,S,w){const E=ATL_EVC[S.ev],O=E&&(w==="a"?E[1]:E[2]);S.ev=null;if(!O)return "ok";let e,txt;
+  if(typeof O[1]==="string"){const o=tlD20(tlBonus(A,F,"mod."+O[1]));o.l=ATL_CAR[O[1]];o.dd=S.dd;const ok=o.tot>=S.dd;e=ok?O[2]:O[3];txt=(ok?"✓ ":"✗ ")+esc(O[0])+" : "+(ok?"réussi":"raté")+".";}
+  else{e=O[1];txt=esc(O[0])+".";}
+  const p0=S.prog,q0=S.qual,i0=S.inst;S.prog=atlCl(S.prog+(e.prog||0));S.qual=atlCl(S.qual+(e.qual||0));S.inst=atlCl(S.inst+(e.inst||0));S.lastD={prog:S.prog-p0,qual:S.qual-q0,inst:S.inst-i0,ms:Date.now()};
+  S.log.push('🎲 <em>'+esc(E[0])+'</em> → '+esc(O[0])+' <span class="desc">('+atlFx(S.lastD)+')</span>');S.msg=txt+"<div class=\"atlovd\">"+atlFx(S.lastD)+"</div>";S.n1=0;
+  return S.inst>=100?"boum":"ok";}
 function atlXp(A,S,pct){const L=AR_XP_LOW[Math.max(1,Math.min(20,charLevel(A)||1))-1];return Math.max(1,Math.min(12800,Math.round(L/4*Math.max(0.5,+S.jr||(+S.j||0.5)*2)*pct/100)));}
 // Jet final : 18+ = potion du niveau supérieur (sinon un cran de qualité) ; 20+ = XP et un marchand qui veut être fourni
 const ATL_POT=["Potion de soins","Potion de soins supérieurs","Potion de soins majeurs"];
@@ -6307,7 +6353,7 @@ async function dtDo(a,jours,label,fn){if(feuId===a.id&&feuDirty)await feuSaveNow
   const patch=fn(F)||{},D=Object.assign({},F.dt||{});if(ui.dtArFn){D.arene=ui.dtArFn(Object.assign({v:0,d:0},D.arene||{}));ui.dtArFn=null;}if(ui.dtArene){const P=ui.dtArene,Ar=Object.assign({v:0,d:0},D.arene||{});if(P.win)Ar.v=(+Ar.v||0)+1;else Ar.d=(+Ar.d||0)+1;if(P.fin)Ar.titres=(+Ar.titres||0)+1;Ar.rang=P.rang;Ar.jetons=P.jetons;Ar.adv=String(P.adv||"").slice(0,120);D.arene=Ar;ui.dtArene=null;}if(ui.dtD){Object.keys(ui.dtD).forEach(k=>{if(ui.dtD[k]==null)delete D[k];else D[k]=ui.dtD[k];});ui.dtD=null;}if(ui.dtFormSet||ui.dtFormDone){let L=dtForms(D);delete D.form;if(ui.dtFormSet){const k=dtFoKey(ui.dtFormSet),i=L.findIndex(x=>dtFoKey(x)===k);if(i>=0)L[i]=ui.dtFormSet;else L.push(ui.dtFormSet);ui.tlFoSel=k;}if(ui.dtFormDone){const k=dtFoKey(ui.dtFormDone);L=L.filter(x=>dtFoKey(x)!==k);ui.tlFoSel="";}D.forms=L;ui.dtFormSet=null;ui.dtFormDone=null;}D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
   await setDoc(ref,Object.assign({proprietaire:a.proprietaire||"",dt:D,majLe:serverTimestamp()},patch),{merge:true});
   if(ui.feu&&feuId===a.id){Object.assign(ui.feu,patch);ui.feu.dt=D;}}
-async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventuriers.find(x=>x.id===id),v=b.getAttribute("data-v");if(a==="dt-ov-x"){ui.dtOv=null;return;}ui.dtMsg="";
+async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventuriers.find(x=>x.id===id);let v=b.getAttribute("data-v");if(a==="dt-ov-x"){ui.dtOv=null;ui.atlFx=Date.now();return;}ui.dtMsg="";
   if(a==="dt-open"){ui.dtOpen=ui.dtOpen===v?"":v;return;}
   if(a==="dt-t"){ui.dtT=v;ui.dtQ=1;return;}
   if(a==="dt-tlp"||a==="dt-tlr"||a==="dt-tl-rep"||a==="dt-fo-ok"||a==="dt-fo-no"){await tlAction(a,b,null);return;}
@@ -6377,9 +6423,16 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-ctr"){const f=atlFournis(A.id).find(x=>x.id===v);if(!f||atlLoad(A.id)||atlContratFait(A,f))return;const K=atlContrat(A,f),F0=(ui.feu&&feuId===A.id)?ui.feu:{};if(dtBal(A,F0)<K.j-1e-9){ui.dtMsg="Pas assez de temps libre pour ce contrat ("+dtFmtJ(K.j)+").";return;}ui.dtBusy=true;
     const ok=await run("Contrat",()=>dtDo(A,K.j,"Contrat de "+f.nom+" : "+K.n+(K.qte>1?" ×"+K.qte:"")+" (matériaux fournis)",()=>({})));ui.dtBusy=false;
     if(ok){const sv=[ui.dtT,ui.dtLv];ui.dtT=K.t;ui.dtLv=K.lv||0;const S=atlStart(A,F0,{n:K.n,qte:K.qte,j:K.j,jr:K.jr,cp:0,item:K.item});ui.dtT=sv[0];ui.dtLv=sv[1];S.rar=K.rar||S.rar;S.ctr={id:f.id,nom:f.nom,day:atlDay()};S.rc=Math.max(100,Math.round((+K.item.valeur||0)*K.qte*5));atlSave(S);ui.dtOpen="craft";ui.dtMsg="📜 Contrat accepté : "+esc(f.nom)+" a livré les matériaux. À l'atelier !";}return;}
-  if(a==="dt-atl"){const S=atlLoad(A.id);if(!S||S.tour>=S.max||ui.dtBusy)return;const k=v;
+  if(a==="dt-atl-tm"){const T0=ui.atlTm;if(!T0||T0.aid!==A.id)return;const S=atlLoad(A.id);if(!S)return;const el=Date.now()-T0.t0;let R;
+    if(T0.kind==="ryt"){const e=el%T0.per,err=Math.min(e,T0.per-e);T0.hits.push(err);if(T0.hits.length<4)return;const av=T0.hits.reduce((x,y)=>x+y,0)/4;R=av<=T0.per*0.12?"ok":av<=T0.per*0.24?"moyen":"ko";}
+    else{let pos;if(T0.kind==="aig"){const ph=(el%(2*T0.per))/T0.per;pos=(ph>1?2-ph:ph)*100;}else{const t=Math.min(1,el/T0.per);pos=el>T0.per?101:100*t*t;}R=pos>=T0.z[0]&&pos<=T0.z[1]?"ok":(pos>=T0.z[0]-8&&pos<=T0.z[1]+8?"moyen":"ko");}
+    S.tmR=R;ui.atlTm=null;atlSave(S);v=T0.k;a="dt-atl";ui.atlTmGo=1;}
+  if(a==="dt-atl-ev"){const S=atlLoad(A.id);if(!S||S.ev==null||ui.dtBusy)return;const r=atlEv(A,(ui.feu&&feuId===A.id)?ui.feu:{},S,v);atlSave(S);if(r==="boum"){S.n1=0;}else{ui.dtMsg=S.msg;return;}
+    atlSave(S);a="dt-atl";v="__boum";}
+  if(a==="dt-atl"){const S=atlLoad(A.id);if(!S||(S.tour>=S.max&&v!=="__boum")||ui.dtBusy)return;const k=v;
+    if((k==="feu"||k==="rem")&&!ui.atlTmGo){const M=(ATL_MG[S.t]||ATL_MG.objet)[k],kd=M[0],x=kd==="chauffe"?55+Math.floor(Math.random()*28):8+Math.floor(Math.random()*64);ui.atlTm={aid:A.id,k,kind:kd,t0:Date.now(),per:kd==="ryt"?(S.t==="parchemin"?1300:800):kd==="chauffe"?2600:1100,z:[x,x+(kd==="chauffe"?12:18)],hits:[]};return;}ui.atlTmGo=0;
     if(k==="rare"){ui.dtBusy=true;const ok=await run("Ingrédient rare",()=>dtDo(A,0,"Atelier : ingrédient rare",F=>{const b=bourseDebit(F.bourse,S.rc);if(!b)throw new Error("Pas assez d'argent pour l'ingrédient rare ("+gsFmt(S.rc/100)+").");return {bourse:b};}));ui.dtBusy=false;if(!ok)return;}
-    const r=atlAct(A,S,k);
+    const r=k==="__boum"?"boum":atlAct(A,S,k);if(r!=="boum"&&S.msg)ui.dtMsg=S.msg;
     if(r==="boum"){atlClear(A.id);
       // Instabilité à 100 sans 1 naturel = raté (« dud ») ; avec un 1 naturel = explosion
       if(!S.n1){const C=dtPick(["Le mélange vire au gris et refuse de prendre. Rien à faire : c'est raté.","Ça fume un peu, ça fait « pfft »… et puis plus rien. L'ouvrage est inerte.","Tout semble correct, mais ça ne fonctionne juste pas. Il faudra recommencer."]);
