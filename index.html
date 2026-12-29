@@ -5255,9 +5255,12 @@ Object.assign(CR_TYPES,{
 function crApD(ap,R,S,caught){if(ap==="job")return caught?15:(R>=70||S.n20)?-25:R>=25?-15:R>=10?-5:15;if(ap==="rum")return caught?15:R>=45?(S.n20?-15:-10):10;return caught?20:R>=45?(S.n20?-20:-15):10;}
 function crApOk(ap,R){return ap==="job"?R>=10:R>=45;}
 // Une cote versée de bon cœur : 10, 50 ou 100 po, d'autant moins d'effet que le chef est puissant
-function crDonRed(po,k){return Math.max(1,Math.round(po/(4*Math.max(1,k))));}
+// Les montants montent avec la puissance du chef, pour le même effet (−3 %, −13 %, −25 %)
+const CR_DON=[null,[10,50,100],[25,125,250],[50,250,500],[200,1000,2000]],CR_DON_RED=[3,13,25];
+function crDonL(k){return CR_DON[Math.max(1,Math.min(4,k))];}
+function crDonRed(po,k){const i=crDonL(k).indexOf(po);return i<0?0:CR_DON_RED[i];}
 function crApH(a,F,bid,k,bal){const X=crSab(F,k,bid);if(!(X.su>0))return "";const nm=crBossName(k,bid).split(",")[0];
-  return '<div class="crap"><p class="desc">🕊️ <strong>Apaiser '+esc(nm)+'</strong> : verse-lui une cote de bon cœur, fais profil bas, ou choisis dans « Quel coup ? » de lui rendre un service, de faire taire des rumeurs ou de lui livrer un rival.</p><div class="tbtourb">'+[10,50,100].map(po=>'<button class="btn sm" type="button" data-a="dt-cr-don" data-v="'+po+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>💰 '+po+' po <em>−'+crDonRed(po,k)+' %</em></button>').join("")+'<button class="btn sm" type="button" data-a="dt-cr-bas" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy?' disabled':'')+'>🫥 Faire profil bas (1 j) <em>−5 %, une demi-étoile de moins</em></button></div></div>';}
+  return '<div class="crap"><p class="desc">🕊️ <strong>Apaiser '+esc(nm)+'</strong> : verse-lui une cote de bon cœur, fais profil bas, ou choisis dans « Quel coup ? » de lui rendre un service, de faire taire des rumeurs ou de lui livrer un rival.</p><div class="tbtourb">'+crDonL(k).map(po=>'<button class="btn sm" type="button" data-a="dt-cr-don" data-v="'+po+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>💰 '+po+' po <em>−'+crDonRed(po,k)+' %</em></button>').join("")+'<button class="btn sm" type="button" data-a="dt-cr-bas" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy?' disabled':'')+'>🫥 Faire profil bas (1 j) <em>−5 %, une demi-étoile de moins</em></button></div></div>';}
 
 // Suspicion : +20 au premier sabotage, +5 de plus à chaque suivant ; moitié si le sabotage échoue, +20 si on se fait prendre
 // Suspicion par territoire : le chef du rang au-dessus du tien, dans chaque région (ancien format : un seul objet {k,…})
@@ -7260,8 +7263,8 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-bh-fin"){const F0=(ui.feu&&feuId===A.id)?ui.feu:null,S=stLoad(BHK,A.id);if(!F0||!S||S.st<2)return;if(ui.arF){ui.dtMsg="Un combat est déjà en cours.";return;}const rn=(bureaux.find(b=>b.id===S.bid)||{}).nom||S.bid;
     if(S.lostT){const ok=await run("Prime",()=>dtDo(A,1,"Prime : "+S.c.n+" à "+rn+" : piste perdue",()=>({})));if(ok){bhMarkDone(A.id,S.c.id);stClear(BHK,A.id);ui.dtMsg="🌫️ "+esc(bhFill(BH_INV.n1[1],S))+" Le contrat est perdu.";}return;}
     const ok=await run("Prime",()=>dtDo(A,1,"Chasse à la prime : "+S.c.n+" à "+rn,()=>({})));if(!ok)return;bhMarkDone(A.id,S.c.id);stClear(BHK,A.id);bhFight(A,F0,S);ui.dtMsg="⚔️ Tu tombes sur <strong>"+esc(S.c.n)+"</strong> ! Le combat t'attend dans « 🎯 Chasseur de primes ».";return;}
-  if(a==="dt-cr-don"||a==="dt-cr-bas"){const F0=(ui.feu&&feuId===A.id)?ui.feu:null;if(!F0)return;const k=crNext(F0),bid=dtRegOf(A),rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid;if(!k)return;const nm=crBossName(k,bid).split(",")[0],po=a==="dt-cr-don"?Math.max(0,Math.min(100,+v||0)):0,red=po?crDonRed(po,k):5;let su=0,W2=null;
-    if(po&&![10,50,100].includes(po))return;if(!po&&dtBal(A,F0)<1-1e-9){ui.dtMsg="Pas assez de temps libre (1 jour).";return;}
+  if(a==="dt-cr-don"||a==="dt-cr-bas"){const F0=(ui.feu&&feuId===A.id)?ui.feu:null;if(!F0)return;const k=crNext(F0),bid=dtRegOf(A),rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid;if(!k)return;const nm=crBossName(k,bid).split(",")[0],po=a==="dt-cr-don"?Math.max(0,+v||0):0,red=po?crDonRed(po,k):5;let su=0,W2=null;
+    if(po&&crDonL(k).indexOf(po)<0)return;if(!po&&dtBal(A,F0)<1-1e-9){ui.dtMsg="Pas assez de temps libre (1 jour).";return;}
     const ok=await run("Cote",()=>dtDo(A,po?0:1,po?"Cote versée de bon cœur à "+nm+" : "+po+" po":"Profil bas à "+rn,F=>{const Cr=Object.assign({},F.crime||{}),X=Object.assign({},crSab(F,k,bid)),o={};
       if(po){const B=F.bourse||{},have=Object.keys(COIN_V).reduce((t,c)=>t+Math.max(0,Math.floor(+B[c]||0))*COIN_V[c],0);if(have<po*100)throw new Error("Tu n'as pas "+po+" po sur toi.");o.bourse=bourseDebit(F.bourse,po*100);}
       else{const W=Object.assign({},Cr.w||{}),now=Date.now();W[bid]={p:Math.max(0,crWp(F,bid,now)-0.5),ms:now};Cr.w=W;W2=W;}
