@@ -784,6 +784,11 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .plbox .plol{margin:0;padding-left:2.4em}.plbox .plol li{margin:3px 0;padding:3px 6px;border-radius:6px}.plbox .plol li.lock{opacity:.45}
 .plbox .plol li.on{background:#f3d9ea;outline:2px solid #e0479e}.plbox .plic{display:inline-block;width:1.6em}
 .plbox .plhist{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.plbox .plchip{background:#efe3c8;border-radius:12px;padding:2px 8px;font-size:.9em}.plbox .plchip.on{background:#e0479e;color:#fff}
+.atl{border:2px solid #b9853a;border-radius:10px;padding:10px 12px;margin:8px 0;background:#fbf3df}.atl h4{margin:0 0 6px}
+.atlg{display:grid;grid-template-columns:9.5em 1fr 2.5em;align-items:center;gap:8px;margin:3px 0}.atlg b{text-align:right}
+.atlb{height:12px;border-radius:6px;background:#e6d8b8;overflow:hidden}.atlb i{display:block;height:100%;transition:width .4s}.atlb i.p{background:#5a8f3c}.atlb i.q{background:#c99a2e}.atlb i.i{background:#b8432f}
+.atlf{border-top:1px dashed #d6c39a;padding-top:6px;margin-top:6px}
+.atllog{margin:6px 0;padding-left:1.4em;font-size:.92em}.atllog li{margin:2px 0}
 .dtdep{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0;padding:8px 10px;border:1px dashed #b9853a;border-radius:8px}
 .stamp.st-resa{background:#dcebf7;color:#1d4f7a;border-color:#4f86b8}.stamp.st-libre{background:#f4efe2;color:#6b5a2e;border-color:#b9a46a}
 .stamp.st-deb{background:#e3f0d4;color:#2f5a12;border-color:#6b9b3a}
@@ -5141,6 +5146,57 @@ function dtCraftPlan(a){const t=ui.dtT||"objet",q=Math.max(1,Math.min(99,Math.fl
     return {n:m[0],qte:q,j,cp:po*100,min:R[2],item:{n:m[0],qte:q,valeur:m[1],rar:m[2],type:"magique"},note:"Objet "+R[3]+(co?" consommable (moitié du temps et du coût)":"")+" : niveau "+R[2]+" minimum, et les outils ou le sort qui conviennent."};}
   const it=SHOP_ITEMS.find(x=>x[0]===ui.dtIt)||SHOP_ITEMS.find(x=>x[1]>=1&&x[4]!=="s"),pr=+it[1]||0,j=Math.max(1,Math.ceil(pr*q/10)),cp=Math.floor(pr*q*100/2);
   return {n:it[0],qte:q,j,cp,item:{n:it[0],qte:q,valeur:pr},note:"Matériaux : la moitié du prix ; 1 jour de travail par tranche de 10 po du prix. Il faut la maîtrise de l'outil."};}
+// ---------- 🧪 L'Atelier : la fabrication en mini-jeu (chaudron, écritoire, établi) ----------
+// Jauges : progression (100 = terminé), qualité, instabilité (100 = explosion). Chaque geste : d20 + bonus d'outil contre le DD de la recette.
+const ATL_TH={potion:{ic:"🧪",lieu:"le chaudron",a:{dose:["🌿","Ajouter un ingrédient"],feu:["🔥","Monter le feu"],rem:["🥄","Remuer en cadence"],rare:["✨","Ingrédient rare"]},fin:"🍶 Mettre en fiole"},
+  parchemin:{ic:"🖋️",lieu:"l'écritoire",a:{dose:["✍️","Tracer une ligne"],feu:["⚡","Canaliser plus fort"],rem:["🧘","Reprendre son souffle"],rare:["✨","Encre précieuse"]},fin:"📜 Sceller le parchemin"},
+  objet:{ic:"🔨",lieu:"l'établi",a:{dose:["🔧","Façonner une pièce"],feu:["🔥","Forcer le rythme"],rem:["📏","Ajuster et vérifier"],rare:["✨","Matériau de choix"]},fin:"✅ Finir l'objet"},
+  magie:{ic:"✨",lieu:"le cercle d'enchantement",a:{dose:["🌿","Infuser une essence"],feu:["🔥","Pousser l'enchantement"],rem:["🌀","Stabiliser la trame"],rare:["💎","Composante rare"]},fin:"✨ Lier l'enchantement"}};
+const ATL_EV=[["Le mélange siffle de façon inquiétante.",{inst:10}],["Un chat saute sur la table et renverse une fiole !",{qual:-10}],["Une vapeur verte scintille un instant… le Weave est mince ici.",{qual:15,inst:10}],["L'inspiration te frappe : tu vois exactement quoi faire.",{prog:15}],["Un ingrédient était un peu éventé.",{prog:-5}],["Le voisin frappe au mur : « C'est quoi cette odeur ?! »",{}],["Une goutte parfaite perle au bon moment.",{qual:10}],["Tes mains tremblent un peu : la fatigue se fait sentir.",{inst:5}],["Un apprenti curieux te regarde faire, bouche bée.",{qual:5}],["Le feu (ou la lampe) vacille et reprend de plus belle.",{inst:8,prog:5}]];
+const ATL_RAR={commun:[12,25],"peu commun":[14,100],rare:[16,500],"très rare":[18,2500],"légendaire":[20,10000]};
+function atlRar(P){const t=ui.dtT||"objet";if(t==="potion")return "commun";if(t==="parchemin"){const l=+ui.dtLv||0;return l<=1?"commun":l<=3?"peu commun":l<=5?"rare":l<=8?"très rare":"légendaire";}if(t==="magie")return ((DT_MAGIC[(P.item||{}).rar]||[])[3])||"commun";return "";}
+// Bonus d'outil : la meilleure carac. qui convient + bonus de maîtrise si l'outil est maîtrisé
+function atlBonus(A,F,t){const m=k=>tlBonus(A,F,"mod."+k),o=String((((F||{}).maitr)||{}).outils||"").toLowerCase(),pb=feuPb(A);
+  const R={potion:[["int","sag"],/herbo|herbal|alchim/],parchemin:[["int","dex"],/callig|arcan|herbo|alchim/],magie:[["int","sag"],/alchim|herbo|callig|forg|joaill|bricol|tinker|smith|artisan|tisser|menuis|souffl|verr/],objet:[["dex","for","int"],/./]}[t]||[["int"],/./];
+  const mo=Math.max(...R[0].map(m)),prof=t==="parchemin"?(o&&R[1].test(o))||(tlBonus(A,F,"Arcanes")>m("int")):!!(o&&R[1].test(o));return {b:mo+(prof?pb:0),prof,car:R[0]};}
+function atlKey(aid){return "rdv-atl-"+aid;}
+function atlLoad(aid){try{return JSON.parse(localStorage.getItem(atlKey(aid))||"null");}catch(e){return null;}}
+function atlSave(S){try{if(S)localStorage.setItem(atlKey(S.aid),JSON.stringify(S));}catch(e){}}
+function atlClear(aid){try{localStorage.removeItem(atlKey(aid));}catch(e){}}
+function atlCl(v){return Math.max(0,Math.min(100,Math.round(v)));}
+function atlBar(l,v,cl){return '<div class="atlg"><span>'+l+'</span><div class="atlb"><i class="'+cl+'" style="width:'+atlCl(v)+'%"></i></div><b>'+atlCl(v)+'</b></div>';}
+function atlView(a,S){const T=ATL_TH[S.t]||ATL_TH.objet,qn=S.qual>=80?"chef-d'œuvre":S.qual>=40?"supérieure":"normale";
+  let h='<div class="atl" role="region" aria-label="Atelier"><h4>'+T.ic+' '+esc(S.n)+(S.qte>1?' ×'+S.qte:'')+' <span class="desc">· tour '+S.tour+'/'+S.max+' · DD '+S.dd+' · d20 '+(S.b>=0?'+':'')+S.b+(S.prof?'':' (sans maîtrise de l\'outil)')+'</span></h4>'+
+    atlBar("Progression",S.prog,"p")+atlBar("Qualité ("+qn+")",S.qual,"q")+atlBar("Instabilité",S.inst,"i");
+  if(S.log.length)h+='<ol class="atllog" reversed>'+S.log.slice(-6).reverse().map(x=>'<li>'+x+'</li>').join("")+'</ol>';
+  const fin=S.prog>=100,last=S.tour>=S.max;
+  h+='<div class="tbtourb">'+Object.keys(T.a).map(k=>'<button class="btn sm" type="button" data-a="dt-atl" data-v="'+k+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy||last?' disabled':'')+' title="'+esc({dose:"Progression sûre mais modeste",feu:"Grosse progression, mais l'instabilité grimpe",rem:"Calme l'instabilité et fait monter la qualité",rare:"Gros bonus de qualité (coûte "+gsFmt(S.rc/100)+" de plus)"}[k])+'">'+T.a[k][0]+' '+esc(T.a[k][1])+(k==="rare"?' ('+gsFmt(S.rc/100)+')':'')+'</button>').join("")+
+    '<button class="btn gold sm" type="button" data-a="dt-atl-fin" data-id="'+esc(a.id)+'"'+(fin&&!ui.dtBusy?'':' disabled')+'>'+T.fin+'</button><button class="btn ghost sm" type="button" data-a="dt-atl-stop" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>Abandonner</button></div>';
+  h+='<p class="desc">'+(fin?'✓ L\'objet est prêt : finis-le maintenant, ou continue pour la qualité (attention à l\'instabilité). ':'Mène la progression à 100 en '+S.max+' tours. ')+'Qualité : 40 = supérieure (valeur ×1,5), 80 = chef-d\'œuvre (×2). Si l\'instabilité atteint 100 : 💥.'+(last&&!fin?' <strong>Plus de tours : il faut abandonner (la moitié des matériaux est récupérée).</strong>':'')+'</p></div>';
+  return h;}
+function atlStart(A,F,P){const t=ui.dtT||"objet",r=atlRar(P),dd=t==="objet"?10:t==="parchemin"?10+(+ui.dtLv||0):(ATL_RAR[r]||[12])[0],B=atlBonus(A,F,t);
+  return {aid:A.id,t,n:P.n,qte:P.qte,j:P.j,cp:P.cp,item:P.item,rar:r,dd,b:B.b,prof:B.prof,prog:0,qual:0,inst:0,tour:0,max:8,log:[],rc:Math.max(100,Math.round(P.cp*0.1)),crit:0,ms:Date.now()};}
+function atlAct(A,S,k){const T=ATL_TH[S.t]||ATL_TH.objet,o=tlD20(S.b),ok=o.tot>=S.dd,mg=Math.max(0,o.tot-S.dd),n20=o.nat===20,n1=o.nat===1,x2=n20?2:1;let d={prog:0,qual:0,inst:0};
+  if(k==="dose")d=ok?{prog:(18+mg*2)*x2,qual:n20?10:0,inst:0}:{prog:5,qual:0,inst:10};
+  else if(k==="feu")d=ok?{prog:(32+mg*2)*x2,qual:0,inst:15}:{prog:10,qual:-5,inst:28};
+  else if(k==="rem")d=ok?{prog:3,qual:(14+mg)*x2,inst:-25}:{prog:0,qual:0,inst:-6};
+  else if(k==="rare")d=ok?{prog:8,qual:(28+mg)*x2,inst:5}:{prog:0,qual:8,inst:8};
+  if(n1){d.inst+=20;d.qual-=5;}if(n20)S.crit=1;
+  S.prog=atlCl(S.prog+d.prog);S.qual=atlCl(S.qual+d.qual);S.inst=atlCl(S.inst+d.inst);S.tour++;
+  const f=v=>v?(v>0?"+":"")+v:"";S.log.push(T.a[k][0]+' '+esc(T.a[k][1])+' : 🎲 '+o.nat+(S.b>=0?'+':'')+S.b+' = <strong>'+o.tot+'</strong> '+(n20?'💫 20 naturel !':n1?'💥 1 naturel…':ok?'✓':'✗')+' <span class="desc">'+[["prog",d.prog],["qualité",d.qual],["instab.",d.inst]].filter(z=>z[1]).map(z=>z[0]+" "+f(z[1])).join(", ")+'</span>');
+  if(S.inst<100&&Math.random()<0.3){const E=dtPick(ATL_EV),e=E[1];S.prog=atlCl(S.prog+(e.prog||0));S.qual=atlCl(S.qual+(e.qual||0));S.inst=atlCl(S.inst+(e.inst||0));S.log.push('🎲 <em>'+esc(E[0])+'</em>');}
+  return S.inst>=100?"boum":"ok";}
+function atlXp(S){const r=ATL_RAR[S.rar];return r?r[1]:Math.max(10,Math.min(200,Math.round((+S.item.valeur||0)*S.qte/10)));}
+// Jet final : 18+ = potion du niveau supérieur (sinon un cran de qualité) ; 20+ = XP et un marchand qui veut être fourni
+const ATL_POT=["Potion de soins","Potion de soins supérieurs","Potion de soins majeurs"];
+function atlUp(item){const i=ATL_POT.indexOf(item.n);if(i<0||i>=ATL_POT.length-1)return null;const m=SHOP_MAGIC.find(x=>x[0]===ATL_POT[i+1]);return m?Object.assign({},item,{n:m[0],valeur:m[1],rar:m[2],type:"magique"}):null;}
+const ATL_FOURN={potion:["potions",["apothicaire","herboriste","guérisseuse du temple","marchand d'épices"]],parchemin:["parchemins",["libraire","scribe","bibliothécaire"]],magie:["objets magiques",["marchand d'objets curieux","mage","joaillier"]],objet:["objets",["marchand général","armurier réputé","maître artisan"]]};
+function atlTypeOf(it){const n=String((it&&it.n)||"");return /parchemin/i.test(n)?"parchemin":/potion|élixir|elixir|huile/i.test(n)?"potion":(it&&(it.type==="magique"||it.rar))?"magie":"objet";}
+function atlFournis(aid){return (tlAll||[]).filter(x=>x.aid===aid&&x.type==="contact"&&x.act==="fournisseur").map(x=>{const m=String(x.detail||"").match(/^(.*?), (.*?) à (.*?) — fournisseur \(([^)]+)\) : achète tes créations à (\d+) %/);return m?{id:x.id,nom:m[1],met:m[2],ville:m[3],type:Object.keys(ATL_FOURN).find(k=>ATL_FOURN[k][0]===m[4])||"objet",pct:+m[5]}:null;}).filter(Boolean);}
+function atlFournView(a,F){const L=atlFournis(a.id);if(!L.length)return "";const inv=(F.inv||[]).map((x,i)=>[x,i]).filter(([x])=>!x.coins&&!x.lec&&(+x.valeur||0)>0);
+  return '<details class="dtact"'+(ui.dtOpen==="fourn"?' open':'')+'><summary data-a="dt-open" data-v="fourn">🤝 Mes fournisseurs ('+L.length+')</summary>'+L.map(f=>{const ok=inv.filter(([x])=>atlTypeOf(x)===f.type);
+    return '<div class="atlf"><p><strong>'+esc(f.nom)+'</strong>, '+esc(f.met)+' à '+esc(f.ville)+' : achète tes '+esc(ATL_FOURN[f.type][0])+' à <strong>'+f.pct+' %</strong> de leur valeur.</p>'+(ok.length?'<div class="mpform"><label>Objet<select id="atlf-i-'+esc(f.id)+'">'+ok.map(([x,i])=>'<option value="'+i+'">'+esc(x.n)+' (×'+(Math.floor(+x.qte||1))+', '+gsFmt(+x.valeur||0)+' l\'unité)</option>').join("")+'</select></label><label>Quantité<input id="atlf-q-'+esc(f.id)+'" type="number" min="1" max="99" value="1"></label><button class="btn sm gold" type="button" data-a="dt-fourn-v" data-v="'+esc(f.id)+'" data-id="'+esc(a.id)+'">Vendre</button></div>':'<p class="desc">Rien à lui vendre pour l\'instant.</p>')+'</div>';}).join("")+'</details>';}
+
 function dtBandLine(F){const Ce=F.celeb||{},L=Ce.band||[];if(!L.length)return '<p class="desc">🎭 Pour l\'instant, tu te produis seul. Une très bonne prestation attirera peut-être quelqu\'un…</p>';
   return '<p class="dtbandline">🎭 <strong>'+esc(Ce.groupe||"Troupe sans nom")+'</strong> · '+L.length+' membre'+(L.length>1?'s':'')+' · +'+Math.round(DT_BAND_BONUS*L.length*100)+' % au cachet <button class="btn sm" type="button" data-a="tlp-tab" data-v="troupe">Voir ma troupe →</button></p>';}
 // ---------- Onglet « Ma troupe » : les artistes attirés par les prestations, et le nom que le joueur leur donne ----------
@@ -5211,8 +5267,8 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
     '<p class="desc">Tu gagnes des jours chaque fois que la Guilde boucle une quête. Les règles de chaque activité sont dans <a href="#tempslibre" data-a="tlp-tab" data-v="guide">📖 Comment ça marche</a>.</p>';
   h+=tlOvView();if(ui.dtMsg)h+='<div class="dtfloat" role="status" aria-live="polite"><div>'+ui.dtMsg+'</div><button class="mini" type="button" data-a="dt-msg-x" aria-label="Fermer">✕</button></div>';
   // Fabriquer
-  const T=[["objet","Objet"],["potion","Potion de soins"],["parchemin","Parchemin de sort"],["magie","Objet magique"]];
-  h+='<details class="dtact"'+(ui.dtOpen==="craft"?' open':'')+'><summary data-a="dt-open" data-v="craft">🔨 Fabriquer</summary><div class="tbtourb">'+T.map(x=>'<button class="btn sm'+((ui.dtT||"objet")===x[0]?' on':'')+'" type="button" data-a="dt-t" data-v="'+x[0]+'" aria-pressed="'+((ui.dtT||"objet")===x[0])+'">'+x[1]+'</button>').join("")+'</div><div class="mpform">';
+  const T=[["objet","Objet"],["potion","Potion de soins"],["parchemin","Parchemin de sort"],["magie","Objet magique"]],ATS=atlLoad(a.id);
+  h+='<details class="dtact"'+(ui.dtOpen==="craft"?' open':'')+'><summary data-a="dt-open" data-v="craft">🔨 Fabriquer'+(ATS?' <span class="tag">'+(ATL_TH[ATS.t]||ATL_TH.objet).ic+' en cours</span>':'')+'</summary>'+(ATS?atlView(a,ATS)+'</details>':'')+'<div class="tbtourb"'+(ATS?' hidden':'')+'>'+T.map(x=>'<button class="btn sm'+((ui.dtT||"objet")===x[0]?' on':'')+'" type="button" data-a="dt-t" data-v="'+x[0]+'" aria-pressed="'+((ui.dtT||"objet")===x[0])+'">'+x[1]+'</button>').join("")+'</div><div class="mpform">';
   const t=ui.dtT||"objet";
   if(t==="objet")h+='<label for="dt-it">Objet<select id="dt-it" data-dt="it">'+SHOP_ITEMS.filter(x=>x[1]>=1&&x[4]!=="s").map(x=>'<option'+(x[0]===P.n?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'</select></label>';
   if(t==="parchemin")h+='<label for="dt-lv">Niveau<select id="dt-lv" data-dt="lv">'+DT_SCROLL.map((x,i)=>'<option value="'+i+'"'+(i===(+ui.dtLv||0)?' selected':'')+'>'+(i?'Niveau '+i:'Sort mineur')+'</option>').join("")+'</select></label><label for="dt-sp">Sort<input id="dt-sp" data-dt="sp" maxlength="60" value="'+esc(ui.dtSp||"")+'"></label>';
@@ -5221,7 +5277,9 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
   const over=P.j>bal,low=P.min&&lvl<P.min;
   h+='<p class="desc">'+esc(P.note)+'</p><p><strong>'+esc(P.n)+(P.qte>1?' ×'+P.qte:'')+'</strong> : '+dtFmtJ(P.j)+' et '+gsFmt(P.cp/100)+' de matériaux.</p>'+
     (low?'<p class="desc warn">Il faut être niveau '+P.min+' pour fabriquer cet objet.</p>':over?'<p class="desc warn">Pas assez de temps libre.</p>':P.err?'<p class="desc warn">'+esc(P.err)+'</p>':'')+
-    '<button class="btn gold sm" type="button" data-a="dt-craft" data-id="'+esc(a.id)+'"'+(over||low||P.err||ui.dtBusy?' disabled':'')+'>Fabriquer</button></details>';
+    '<p class="desc">🧪 La fabrication se joue à <strong>l\'Atelier</strong> : 8 tours pour mener l\'ouvrage à bien, avec ton bonus d\'outil ('+(()=>{const B=atlBonus(a,F,ui.dtT||"objet");return (B.b>=0?"+":"")+B.b+(B.prof?"":", sans maîtrise de l\'outil");})()+'). À la fin, un jet final (ton bonus + la qualité) : <strong>18+</strong> = une potion du niveau supérieur (ou un cran de qualité pour le reste), <strong>20+</strong> = de l\'XP, un marchand qui veut que tu le fournisses (il achète entre 75 et 100 % de la valeur) et, pour tout ce qui n\'est pas une potion, une version +1.</p><button class="btn gold sm" type="button" data-a="dt-craft" data-id="'+esc(a.id)+'"'+(over||low||P.err||ui.dtBusy?' disabled':'')+'>Ouvrir l\'atelier</button></details>';
+  h+=atlFournView(a,F);
+  if(ATS)h=h.replace(/<div class="tbtourb" hidden>[\s\S]*?Ouvrir l'atelier<\/button><\/details>/,"");
   // Spectacle
   const PR=dtPrest(F),GN=DT_GENRES[ui.dtGenre]?ui.dtGenre:(PR[0]||"musique"),okG=PR.indexOf(GN)>=0,JJ=DT_GENRES[GN].j.map(x=>[].concat(x).map(y=>tt(y)).join(" ou "));
   h+='<details class="dtact"'+(ui.dtOpen==="show"?' open':'')+'><summary data-a="dt-open" data-v="show">🎭 Se produire en spectacle</summary>'+
@@ -6225,11 +6283,38 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-tr-hasard"){ui.trNom=trNomAuHasard();return;}
   if(a==="dt-band-del"){if(!dm)return;await run("Groupe",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},Ce=Object.assign({},F.celeb||{}),L=(Ce.band||[]).slice();L.splice(+v,1);Ce.band=L;
       await setDoc(ref,{proprietaire:A.proprietaire||"",celeb:Ce},{merge:true});if(ui.feu&&feuId===A.id)ui.feu.celeb=Ce;});return;}
-  if(a==="dt-craft"){const P=dtCraftPlan(A);if(P.err||(P.min&&(charLevel(A)||1)<P.min))return;ui.dtBusy=true;
-    await run("Fabrication",()=>dtDo(A,P.j,"Fabriqué : "+P.n+(P.qte>1?" ×"+P.qte:""),F=>{const b=bourseDebit(F.bourse,P.cp);if(!b)throw new Error("Pas assez d'argent pour les matériaux ("+gsFmt(P.cp/100)+").");
-      const inv=(F.inv||[]).slice(),it=Object.assign({notes:"Fabriqué par "+A.nom},P.item),same=inv.find(y=>String(y.n||"").trim()===it.n&&!y.lec&&!y.coins);if(same)same.qte=(Math.floor(+same.qte||1))+it.qte;else inv.push(it);return {bourse:b,inv};}))
-      .then(ok=>{if(ok)ui.dtMsg="✓ "+esc(P.n)+(P.qte>1?" ×"+P.qte:"")+" fabriqué"+(P.qte>1?"s":"")+" : dans ton inventaire. −"+dtFmtJ(P.j)+", −"+gsFmt(P.cp/100)+".";});
+  if(a==="dt-craft"){const P=dtCraftPlan(A);if(P.err||(P.min&&(charLevel(A)||1)<P.min)||atlLoad(A.id))return;ui.dtBusy=true;const F0=(ui.feu&&feuId===A.id)?ui.feu:{};
+    // Le temps et les matériaux sont pris à l'ouverture de l'atelier ; le résultat arrive à la fin de la partie
+    await run("Atelier",()=>dtDo(A,P.j,"Atelier : "+P.n+(P.qte>1?" ×"+P.qte:"")+" (matériaux et temps engagés)",F=>{const b=bourseDebit(F.bourse,P.cp);if(!b)throw new Error("Pas assez d'argent pour les matériaux ("+gsFmt(P.cp/100)+").");return {bourse:b};}))
+      .then(ok=>{if(ok){const S=atlStart(A,F0,P);atlSave(S);ui.dtOpen="craft";}});
     ui.dtBusy=false;return;}
+  if(a==="dt-atl"){const S=atlLoad(A.id);if(!S||S.tour>=S.max||ui.dtBusy)return;const k=v;
+    if(k==="rare"){ui.dtBusy=true;const ok=await run("Ingrédient rare",()=>dtDo(A,0,"Atelier : ingrédient rare",F=>{const b=bourseDebit(F.bourse,S.rc);if(!b)throw new Error("Pas assez d'argent pour l'ingrédient rare ("+gsFmt(S.rc/100)+").");return {bourse:b};}));ui.dtBusy=false;if(!ok)return;}
+    const r=atlAct(A,S,k);
+    if(r==="boum"){atlClear(A.id);const C=dtPick(["Le chaudron explose dans un nuage violet : tu as les sourcils roussis et une odeur de soufre pour la semaine.","BOUM ! La moitié de l'atelier est repeinte en vert. Le voisin ne te parle plus.","Une flamme bleue jaillit au plafond : tout est perdu, sauf ton honneur (presque).","L'ouvrage se brise en mille morceaux dans un éclair aveuglant. Tes cheveux tiennent debout tout seuls."]);
+      await tlComp(A,"atelier",S.n+" : "+C).catch(()=>{});ui.dtMsg="💥 <strong>Explosion !</strong> "+esc(C)+" Les matériaux sont perdus.";return;}
+    atlSave(S);return;}
+  if(a==="dt-atl-stop"){const S=atlLoad(A.id);if(!S)return;if(!confirm("Abandonner ? Tu récupères la moitié des matériaux, mais le temps est perdu."))return;ui.dtBusy=true;
+    const ok=await run("Atelier",()=>dtDo(A,0,"Atelier abandonné : "+S.n+" (moitié des matériaux récupérée)",F=>({bourse:bourseCredit(F.bourse,Math.floor(S.cp/2))})));ui.dtBusy=false;if(ok){atlClear(A.id);ui.dtMsg="L'ouvrage est abandonné : tu récupères "+gsFmt(Math.floor(S.cp/2)/100)+" de matériaux.";}return;}
+  if(a==="dt-atl-fin"){const S=atlLoad(A.id);if(!S||S.prog<100)return;ui.dtBusy=true;const qb=Math.min(5,Math.floor(S.qual/20)),o=tlD20(S.b+qb),T18=o.tot>=18,T20=o.tot>=20;
+    let q=S.qual>=80?2:S.qual>=40?1:0,base=S.item,up=null;if(T18){up=atlUp(base);if(up)base=up;else q=Math.min(2,q+1);}
+    const plus=T20&&S.t!=="potion";if(plus)base=Object.assign({},base,{n:base.n+" +1",valeur:(+base.valeur||0)+400,rar:base.rar||"inhabituel",type:"magique"});
+    const ql=["","supérieure","chef-d'œuvre"][q],mul=[1,1.5,2][q];
+    const it=Object.assign({},base,{qte:S.qte,n:base.n+(q?" ("+ql+")":""),valeur:Math.round((+base.valeur||0)*mul*100)/100,notes:"Fabriqué par "+A.nom+(plus?" · +1, d'un savoir-faire impressionnant : arme +1 à l'attaque et aux dégâts, armure ou bouclier +1 à la CA, parchemin +1 au DD et à l'attaque, outil ou instrument +1 aux jets.":"")+(q===1?" · Qualité supérieure : effet maximal (dés au maximum) ou durée doublée, au choix du DM.":q===2?" · Chef-d'œuvre : effet maximal et un petit bonus unique, au choix du DM.":"")});
+    const ok=await run("Atelier",()=>dtDo(A,0,"Fabriqué : "+it.n+(S.qte>1?" ×"+S.qte:"")+" (jet final "+o.tot+")",F=>{const inv=(F.inv||[]).slice(),same=inv.find(y=>String(y.n||"").trim()===it.n&&!y.lec&&!y.coins);if(same)same.qte=(Math.floor(+same.qte||1))+it.qte;else inv.push(it);return {inv};}));
+    ui.dtBusy=false;if(!ok)return;atlClear(A.id);
+    let msg=(ATL_TH[S.t]||ATL_TH.objet).ic+" Jet final : 🎲 "+o.nat+" + "+(S.b+qb)+" (dont +"+qb+" de qualité) = <strong>"+o.tot+"</strong>.<br><strong>"+esc(it.n)+(S.qte>1?" ×"+S.qte:"")+"</strong> : dans ton inventaire !"+(up?" 🌟 18+ : tu as réussi une potion du niveau supérieur !":T18?" 🌟 18+ : un cran de qualité en plus !":"")+(plus?" ⚒️ 20+ : un savoir-faire impressionnant, ton ouvrage est <strong>+1</strong> !":"")+(q===2?" 🏆 Un vrai chef-d'œuvre.":q===1?" ⭐ Belle qualité.":"");
+    const xg=(T20?atlXp(Object.assign({},S,{rar:up?((DT_MAGIC[up.rar]||[])[3]||S.rar):S.rar,item:base})):0)+(S.crit||o.nat===20?tlNat20Xp(A):0);
+    if(xg&&user){setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp:xg,t:("Atelier : "+it.n+(T20?" (20+)":"")+(S.crit||o.nat===20?" (coup d'éclat)":"")).slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP de l'atelier",e));msg+=" ✨ +"+xg+" XP.";}
+    if(T20){const P0=dtPos(A,ui.feu||{}),rn=(bureaux.find(b=>b.id===(P0&&P0.r))||{}).nom||"la ville",FT=ATL_FOURN[S.t]||ATL_FOURN.objet,pct=75+Math.floor(Math.random()*26),pers=tlCPers(dtPick(FT[1]));
+      const det=(pers+" à "+rn+" — fournisseur ("+FT[0]+") : achète tes créations à "+pct+" % de leur valeur (allié)").slice(0,300);
+      await tlRec(A,{type:"contact",act:"fournisseur",detail:det}).catch(()=>{});msg+=" 🤝 20+ : ton travail a fait parler de lui. <strong>"+esc(pers)+"</strong> veut que tu le fournisses : il achète tes "+esc(FT[0])+" à "+pct+" % de leur valeur (voir « Mes fournisseurs »).";}
+    ui.dtMsg=msg;return;}
+  if(a==="dt-fourn-v"){const f=atlFournis(A.id).find(x=>x.id===v);if(!f)return;const ii=+((document.getElementById("atlf-i-"+v)||{}).value),qq=Math.max(1,Math.floor(+((document.getElementById("atlf-q-"+v)||{}).value)||1));ui.dtBusy=true;let gain=0,nm="";
+    const ok=await run("Vente",()=>dtDo(A,0,"Vente à "+f.nom,F=>{const inv=(F.inv||[]).slice(),x=inv[ii];if(!x||atlTypeOf(x)!==f.type)throw new Error("Cet objet n'est plus dans ton inventaire.");const have=Math.floor(+x.qte||1),n=Math.min(qq,have);nm=x.n+(n>1?" ×"+n:"");gain=Math.round((+x.valeur||0)*n*f.pct);
+      if(n>=have)inv.splice(ii,1);else inv[ii]=Object.assign({},x,{qte:have-n});return {inv,bourse:bourseCredit(F.bourse,gain)};}));
+    ui.dtBusy=false;if(ok)ui.dtMsg="🤝 "+esc(f.nom)+" t'achète "+esc(nm)+" pour "+gsFmt(gain/100)+" ("+f.pct+" %).";return;}
+
   if(a==="dt-show"){const F0=(ui.feu&&feuId===A.id)?ui.feu:{},SP=dtShP(),Q=DT_SHP[SP];if(dtBal(A,F0)<Q.j-1e-9){ui.dtMsg="Pas assez de temps libre ("+String(Q.j).replace(".",",")+" jour"+(Q.j>1?"s":"")+" pour un spectacle "+Q.l.toLowerCase()+").";return;}
     // Trois jets, trois compétences propres au genre (−10 chacun sans maîtrise du genre), contre un DD qui monte avec la célébrité (les grandes salles sont exigeantes)
     const PRg=dtPrest(F0),GN=DT_GENRES[ui.dtGenre]?ui.dtGenre:(PRg[0]||"musique"),G=DT_GENRES[GN],pen=PRg.indexOf(GN)>=0?0:-10,GL=G.l.replace(/^\S+ /,""),reg0=dtRegOf(A),oth=bureaux.filter(b=>b.id!==reg0),reg=SP==="globale"?(oth.some(b=>b.id===ui.tlGlob)?ui.tlGlob:(oth.length?dtPick(oth).id:reg0)):reg0,rn0=(bureaux.find(x=>x.id===reg)||{}).nom||reg,lieu=SP==="regionale"?tlLieuOf(A,"regionale"):SP==="locale"?dtLieuIci(A):"",rn=lieu?lieu.replace(/^autre lieu : /,"")+" ("+rn0+")":rn0;
