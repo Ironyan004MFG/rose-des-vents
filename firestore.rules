@@ -661,7 +661,7 @@ service cloud.firestore {
     match /caids/{id} {
       allow read: if signedIn();
       allow create, update: if isAdmin() || (realAccount()
-        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'bid', 'k', 'snap', 'prev', 'pa', 'ms'])
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'bid', 'k', 'snap', 'prev', 'pa', 'ms', 'col'])
         && request.resource.data.uid == request.auth.uid
         && id == request.resource.data.bid + '_' + string(request.resource.data.k)
         && request.resource.data.k is int && request.resource.data.k >= 1 && request.resource.data.k <= 4
