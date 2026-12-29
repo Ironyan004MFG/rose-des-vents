@@ -5555,7 +5555,7 @@ function crView(a,F,bal,dm){crCaidsListen();const C=crOf(F),k=crRank(F),R=CR_REP
 let CR_CAIDS={},CR_CAIDS_UN=null;
 function crCaidsListen(){if(CR_CAIDS_UN||!user||user.isAnonymous)return;CR_CAIDS_UN=onSnap(collection(db,"caids"),snap=>{const m={};snap.docs.forEach(d=>{m[d.id]=d.data();});CR_CAIDS=m;if(location.hash==="#tempslibre")render();},e=>console.warn("caids",e));}
 // Cote passive du chef : par jour réel, selon le rang, accumulée jusqu'à 7 jours
-const CR_COTE_J=[0,10,25,60,150];
+const CR_COTE_J=[0,25,100,300,1000];
 function crCoteDue(c){const t0=Math.max(+c.col||0,+c.ms||0),j=Math.min(7,Math.floor((Date.now()-t0)/864e5));return {j,po:j*(CR_COTE_J[c.k]||0)};}
 function crCaid(bid,k){const c=CR_CAIDS[bid+"_"+k];return c&&c.aid&&c.nom?c:null;}
 // Instantané de combat : PV, CA, meilleure attaque de la fiche de gladiateur, niveau
