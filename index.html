@@ -5195,8 +5195,8 @@ async function atlBoom(A,S,pre){const C=dtPick(["Le mélange explose dans un nua
   if(S.ctr)await tlRec(A,{type:"activite",act:"contrat",sujet:S.ctr.id+"|"+S.ctr.day,detail:("Contrat de "+S.ctr.nom+" : "+S.n+" — explosion sur un 1 naturel, contrat perdu").slice(0,300)}).catch(()=>{});
   const d=S.ctr?await atlDecu(A,S,"explosion, contrat perdu"):"";
   ui.dtMsg=pre+"💥 <strong>Explosion sur un 1 naturel !</strong> "+esc(C)+(S.ctr?" Les matériaux de "+esc(S.ctr.nom)+" sont partis en fumée : ce contrat est perdu."+d:" Les matériaux sont perdus.");}
-// XP de l'Atelier : la moitié du budget « Low » du niveau par jour de travail (comme une journée d'arène locale avec des victoires et des défaites), au même ratio que la paie
-function atlXp(A,S,pct){const L=AR_XP_LOW[Math.max(1,Math.min(20,charLevel(A)||1))-1];return Math.max(1,Math.min(12800,Math.round(L/2*Math.max(0.5,+S.jr||(+S.j||0.5)*2)*pct/100)));}
+// XP de l'Atelier : le quart du budget « Low » du niveau par jour des règles (un peu sous l'arène, puisqu'il n'y a pas de risque), au même ratio que la paie
+function atlXp(A,S,pct){const L=AR_XP_LOW[Math.max(1,Math.min(20,charLevel(A)||1))-1];return Math.max(1,Math.min(12800,Math.round(L/4*Math.max(0.5,+S.jr||(+S.j||0.5)*2)*pct/100)));}
 // Jet final : 18+ = potion du niveau supérieur (sinon un cran de qualité) ; 20+ = XP et un marchand qui veut être fourni
 const ATL_POT=["Potion de soins","Potion de soins supérieurs","Potion de soins majeurs"];
 function atlUp(item){const i=ATL_POT.indexOf(item.n);if(i<0||i>=ATL_POT.length-1)return null;const m=SHOP_MAGIC.find(x=>x[0]===ATL_POT[i+1]);return m?Object.assign({},item,{n:m[0],valeur:m[1],rar:m[2],type:"magique"}):null;}
