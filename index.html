@@ -5197,10 +5197,10 @@ const ATL_NAR={dose:[["Geste précis : {o} prend forme.","Pas à pas, {o} avance
 const ATL_EVC=[
  ["Le feu (ou la lampe) vacille !",["Souffler dessus","con",{prog:10},{inst:12}],["Laisser faire",{qual:-5}]],
  ["Un chat saute sur la table : une fiole glisse vers le bord !",["Plonger pour la rattraper","dex",{qual:8},{qual:-10,inst:5}],["Laisser tomber",{qual:-6}]],
- ["Une vapeur verte scintille : le Weave est mince ici.",["Puiser dedans","int",{qual:15},{inst:15}],["L'ignorer",{}]],
+ ["Une vapeur verte scintille : le Weave est mince ici.",["Puiser dedans","int",{qual:8},{inst:15}],["L'ignorer",{}]],
  ["Un ingrédient (ou une pièce) semble défectueux.",["Le remplacer en vitesse","sag",{qual:5},{prog:-5}],["L'utiliser quand même",{prog:8,qual:-8}]],
  ["Le voisin frappe au mur : « C'est quoi cette odeur ?! »",["Aller le rassurer","cha",{qual:5},{inst:6}],["L'ignorer",{inst:4}]],
- ["L'inspiration te frappe !",["Suivre ton intuition",{prog:15,inst:5}],["Rester méthodique",{qual:8}]],
+ ["L'inspiration te frappe !",["Suivre ton intuition",{prog:15,inst:5}],["Rester méthodique",{qual:5}]],
  ["Tes mains tremblent : la fatigue se fait sentir.",["Serrer les dents","con",{},{inst:10}],["Souffler une minute",{inst:-8,prog:-5}]],
  ["Un apprenti curieux veut t'aider.",["Le guider","cha",{prog:12},{inst:10}],["Le renvoyer poliment",{}]]];
 // Gestes d'adresse : aig = arrêter l'aiguille dans la zone ; chauffe = laisser monter et arrêter au bon moment ; ryt = appuyer en rythme (4 fois)
@@ -5211,10 +5211,10 @@ const ATL_MG={potion:{feu:["chauffe","⚗️ Distillation : laisse chauffer, et 
 // Rythme : 4 ronds, l'un après l'autre ; chacun pulse jusqu'à 5 fois (grandit jusqu'à la cible puis redescend) ; sans toucher, il est perdu
 function atlRyArm(A,T0){const c=T0.cur;setTimeout(()=>{if(ui.atlTm!==T0||T0.cur!==c||T0.end)return;T0.res[c]=null;T0.cur++;T0.just=Date.now();
   if(T0.cur<4){T0.ts=Date.now()+350;atlRyArm(A,T0);render();}else{T0.end=1;const y=document.createElement("button");y.hidden=true;y.setAttribute("data-a","dt-atl-tm");y.setAttribute("data-id",A.id);document.body.appendChild(y);y.click();y.remove();}},Math.max(0,T0.ts-Date.now())+5*T0.per+30);}
-const ATL_MGFX={feu:"Parfait : progression +10 en plus. Moyen : rien. Raté : instabilité +8.",rem:"Parfait : instabilité −10 en plus. Moyen : rien. Raté : instabilité +5."};
+const ATL_MGFX={feu:"Parfait : progression +10 en plus. Moyen : rien. Raté : instabilité +8.",rem:"Parfait : instabilité −10 et qualité +3 en plus. Moyen : rien. Raté : instabilité +5."};
 const ATL_CAR={con:"Constitution",dex:"Dextérité",int:"Intelligence",sag:"Sagesse",cha:"Charisme"};
 function atlFx(e){const L=[["prog","progression"],["qual","qualité"],["inst","instabilité"]].filter(z=>e[z[0]]).map(z=>z[1]+" "+(e[z[0]]>0?"+":"")+e[z[0]]);return L.length?L.join(", "):"rien ne change";}
-function atlHint(S,k){const H={dose:"Réussi : progression +18 (+2 par point au-dessus du DD). Raté : progression +5, instabilité +10.",feu:"Avec un geste d'adresse. Réussi : progression +32 (+2/point), instabilité +15. Raté : progression +10, qualité −5, instabilité +28.",rem:"Avec un geste d'adresse. Réussi : qualité +14 (+1/point), instabilité −25. Raté : instabilité −6.",rare:"Coûte "+gsFmt(S.rc/100)+". Réussi : qualité +28 (+1/point), progression +8, instabilité +5. Raté : qualité +8, instabilité +8."};return H[k];}
+function atlHint(S,k){const H={dose:"Réussi : progression +18 (+2 par point au-dessus du DD). Raté : progression +5, instabilité +10.",feu:"Avec un geste d'adresse. Réussi : progression +32 (+2/point), qualité −3, instabilité +20. Raté : progression +10, qualité −8, instabilité +30.",rem:"Avec un geste d'adresse. Réussi : qualité +6 (+1 par 2 points au-dessus du DD), instabilité −25. Raté : instabilité −6.",rare:"Coûte "+gsFmt(S.rc/100)+". Réussi : qualité +12 (+1 par 2 points), progression +5, instabilité +8. Raté : qualité +4, instabilité +10."};return H[k];}
 const ATL_EV=[["Le mélange siffle de façon inquiétante.",{inst:10}],["Un chat saute sur la table et renverse une fiole !",{qual:-10}],["Une vapeur verte scintille un instant… le Weave est mince ici.",{qual:15,inst:10}],["L'inspiration te frappe : tu vois exactement quoi faire.",{prog:15}],["Un ingrédient était un peu éventé.",{prog:-5}],["Le voisin frappe au mur : « C'est quoi cette odeur ?! »",{}],["Une goutte parfaite perle au bon moment.",{qual:10}],["Tes mains tremblent un peu : la fatigue se fait sentir.",{inst:5}],["Un apprenti curieux te regarde faire, bouche bée.",{qual:5}],["Le feu (ou la lampe) vacille et reprend de plus belle.",{inst:8,prog:5}]];
 const ATL_RAR={commun:[12,25],"peu commun":[14,100],rare:[16,500],"très rare":[18,2500],"légendaire":[20,10000]};
 function atlRar(P){const t=ui.dtT||"objet";if(t==="potion")return "commun";if(t==="parchemin"){const l=+ui.dtLv||0;return l<=1?"commun":l<=3?"peu commun":l<=5?"rare":l<=8?"très rare":"légendaire";}if(t==="magie")return ((DT_MAGIC[(P.item||{}).rar]||[])[3])||"commun";return "";}
@@ -5233,7 +5233,7 @@ function atlView(a,S){const T=ATL_TH[S.t]||ATL_TH.objet,qn=S.qual>=80?"chef-d'œ
   let h='<div class="atl atl-'+esc(S.t||"objet")+'" role="region" aria-label="Atelier">'+(S.ctr?'<p class="atlk">📜 Contrat de <strong>'+esc(S.ctr.nom)+'</strong> : matériaux fournis. Il paie son taux habituel, ajusté par ton jet final : 20+ +15 % (un 20 naturel améliore aussi l\'ouvrage : potion du niveau supérieur, objet +1, payé à sa nouvelle valeur), 16-19 +10 %, 14-15 +5 %, 10-13 ±0, 6-9 −5 %, 5 ou moins −10 %. 1 naturel : 💥 contrat perdu, et il est déçu (−5 % sur son taux).</p>':'')+'<h4>'+T.ic+' '+esc(S.n)+(S.qte>1?' ×'+S.qte:'')+' <span class="desc">· tour '+S.tour+'/'+S.max+' · DD '+S.dd+' · d20 '+(S.b>=0?'+':'')+S.b+(S.prof?'':' (sans maîtrise de l\'outil)')+'</span></h4>'+
     (()=>{const L=S.lastD,fx=L&&!ui.dtOv&&Date.now()-Math.max(L.ms||0,ui.atlFx||0)<1800;return atlBar("Progression",S.prog,"p",fx?L.prog:0)+atlBar("Qualité ("+qn+")",S.qual,"q",fx?L.qual:0)+atlBar("Instabilité",S.inst,"i",fx?L.inst:0);})()+
     (S.inst>=70?'<p class="atlwarn">⚠️ Ça siffle dangereusement ! Un raté ou un « forcer » peut tout faire rater. Stabilise d\'abord.</p>':'')+
-    '<p class="desc atlrule">📖 L\'instabilité <strong>monte</strong> quand tu forces ou quand tu rates, et <strong>baisse</strong> quand tu stabilises ('+esc(T.a.rem[1].toLowerCase())+'). À 100, c\'est raté. Enchaînements : « '+esc(T.a.rem[1])+' » juste après « '+esc(T.a.feu[1])+' » = <strong>Maîtrise</strong> (qualité +8) ; deux « '+esc(T.a.dose[1])+' » réussis de suite = <strong>Rythme</strong> (progression +5).</p>';
+    '<p class="desc atlrule">📖 L\'instabilité <strong>monte</strong> quand tu forces ou quand tu rates, et <strong>baisse</strong> quand tu stabilises ('+esc(T.a.rem[1].toLowerCase())+'). À 100, c\'est raté. Enchaînements : « '+esc(T.a.rem[1])+' » juste après « '+esc(T.a.feu[1])+' » = <strong>Maîtrise</strong> (qualité +5) ; deux « '+esc(T.a.dose[1])+' » réussis de suite = <strong>Rythme</strong> (progression +5).</p>';
   if(S.log.length)h+='<ol class="atllog" reversed>'+S.log.slice(-6).reverse().map(x=>'<li>'+x+'</li>').join("")+'</ol>';
   const fin=S.prog>=100,last=S.tour>=S.max;
   const tm=ui.atlTm&&ui.atlTm.aid===a.id?ui.atlTm:null,ev=S.ev!=null?ATL_EVC[S.ev]:null,evShow=ev&&!ui.dtOv;
@@ -5253,14 +5253,14 @@ function atlView(a,S){const T=ATL_TH[S.t]||ATL_TH.objet,qn=S.qual>=80?"chef-d'œ
 function atlStart(A,F,P){const t=ui.dtT||"objet",r=atlRar(P),dd=t==="objet"?10:t==="parchemin"?10+(+ui.dtLv||0):(ATL_RAR[r]||[12])[0],B=atlBonus(A,F,t,P.item);
   return {aid:A.id,t,n:P.n,qte:P.qte,j:P.j,jr:P.jr||P.j,cp:P.cp,item:P.item,rar:r,dd,b:B.b,prof:B.prof,prog:0,qual:0,inst:0,tour:0,max:8,log:[],rc:Math.max(100,Math.round(P.cp*0.1)),crit:0,ms:Date.now()};}
 function atlAct(A,S,k){const T=ATL_TH[S.t]||ATL_TH.objet,o=tlD20(S.b),ok=o.tot>=S.dd,mg=Math.max(0,o.tot-S.dd),n20=o.nat===20,n1=o.nat===1,x2=n20?2:1;let d={prog:0,qual:0,inst:0};o.l=T.a[k][1];o.dd=S.dd;
-  if(k==="dose")d=ok?{prog:(18+mg*2)*x2,qual:n20?10:0,inst:0}:{prog:5,qual:0,inst:10};
-  else if(k==="feu")d=ok?{prog:(32+mg*2)*x2,qual:0,inst:15}:{prog:10,qual:-5,inst:28};
-  else if(k==="rem")d=ok?{prog:3,qual:(14+mg)*x2,inst:-25}:{prog:0,qual:0,inst:-6};
-  else if(k==="rare")d=ok?{prog:8,qual:(28+mg)*x2,inst:5}:{prog:0,qual:8,inst:8};
+  if(k==="dose")d=ok?{prog:(18+mg*2)*x2,qual:n20?5:0,inst:0}:{prog:5,qual:0,inst:10};
+  else if(k==="feu")d=ok?{prog:(32+mg*2)*x2,qual:-3,inst:20}:{prog:10,qual:-8,inst:30};
+  else if(k==="rem")d=ok?{prog:3,qual:(6+Math.floor(mg/2))*x2,inst:-25}:{prog:0,qual:0,inst:-6};
+  else if(k==="rare")d=ok?{prog:5,qual:(12+Math.floor(mg/2))*x2,inst:8}:{prog:0,qual:4,inst:10};
   const ex=[];
   if(k==="feu"&&S.tmR){if(S.tmR==="ok"){d.prog+=10;ex.push("🎯 Geste parfait : progression +10.");}else if(S.tmR==="ko"){d.inst+=8;ex.push("😬 Geste raté : instabilité +8.");}else ex.push("Geste correct.");}
-  if(k==="rem"&&S.tmR){if(S.tmR==="ok"){d.inst-=10;ex.push("🎯 Geste parfait : instabilité −10.");}else if(S.tmR==="ko"){d.inst+=5;ex.push("😬 Geste raté : instabilité +5.");}else ex.push("Geste correct.");}S.tmR="";
-  if(ok&&k==="rem"&&S.lastK==="feu"){d.qual+=8;ex.push("✨ <strong>Maîtrise</strong> : tu as calmé le jeu juste après avoir forcé, qualité +8.");}
+  if(k==="rem"&&S.tmR){if(S.tmR==="ok"){d.inst-=10;d.qual+=3;ex.push("🎯 Geste parfait : instabilité −10, qualité +3.");}else if(S.tmR==="ko"){d.inst+=5;ex.push("😬 Geste raté : instabilité +5.");}else ex.push("Geste correct.");}S.tmR="";
+  if(ok&&k==="rem"&&S.lastK==="feu"){d.qual+=5;ex.push("✨ <strong>Maîtrise</strong> : tu as calmé le jeu juste après avoir forcé, qualité +5.");}
   if(ok&&k==="dose"&&S.lastK==="dose"&&S.lastOk){d.prog+=5;ex.push("🎵 <strong>Rythme</strong> : deux de suite, progression +5.");}
   if(n1){d.inst+=20;d.qual-=5;ex.push("💥 1 naturel : instabilité +20, qualité −5.");}if(n20){S.crit=1;ex.push("💫 20 naturel : effet doublé !");}S.n1=n1?1:0;
   const p0=S.prog,q0=S.qual,i0=S.inst;S.prog=atlCl(S.prog+d.prog);S.qual=atlCl(S.qual+d.qual);S.inst=atlCl(S.inst+d.inst);S.tour++;S.lastK=k;S.lastOk=ok;S.lastD={prog:S.prog-p0,qual:S.qual-q0,inst:S.inst-i0,ms:Date.now()};
