@@ -657,6 +657,20 @@ service cloud.firestore {
         && request.resource.data.t is string && request.resource.data.t.size() <= 120
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
     }
+    // Chefs joueurs des crimes : un document par région et par rang ; qui bat le chef prend le siège (lisible par tous les joueurs connectés)
+    match /caids/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'bid', 'k', 'snap', 'prev', 'pa', 'ms', 'col'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.bid + '_' + string(request.resource.data.k)
+        && request.resource.data.k is int && request.resource.data.k >= 1 && request.resource.data.k <= 4
+        && request.resource.data.bid is string && request.resource.data.bid.size() <= 40
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+        && request.resource.data.snap is map && request.resource.data.snap.size() <= 6
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
+      allow delete: if isAdmin();
+    }
     match /dtNoto/{id} {
       allow read, delete: if isAdmin();
       allow create: if isAdmin() || (realAccount()
