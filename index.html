@@ -5180,6 +5180,9 @@ function dtCraftPlan(a){const P=atlHalf(dtCraftPlan0(a)),F=(ui.feu&&feuId===a.id
 // Potions : la potion de soins (règles) et les potions magiques, toutes au même endroit ; les parchemins ont leur onglet
 const ATL_POTRE=/^(Potion|Philtre|Élixir|Elixir|Huile)/i;
 function atlPotions(){return [["Potion de soins",50,"commun"]].concat(SHOP_MAGIC.filter(x=>ATL_POTRE.test(x[0])&&x[0]!=="Potion de soins"));}
+// Liste groupée par niveau requis (selon la rareté) : « Niveau 3+ · peu commun », etc.
+function atlGrpOpts(L,sel,lvl){const G={};L.forEach(x=>{const R=DT_MAGIC[x[2]]||DT_MAGIC.classique;(G[R[2]]=G[R[2]]||{r:R[3],l:[]}).l.push(x);});
+  return Object.keys(G).map(Number).sort((a,b)=>a-b).map(n=>'<optgroup label="Niveau '+n+'+ · '+esc(G[n].r)+(lvl<n?' (pas encore)':' ✓')+'">'+G[n].l.map(x=>'<option'+(x[0]===sel?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'</optgroup>').join("");}
 function atlMagicList(){return SHOP_MAGIC.filter(x=>!ATL_POTRE.test(x[0])&&!/^Parchemin/i.test(x[0]));}
 function dtCraftPlan0(a){const t=ui.dtT||"objet",q=Math.max(1,Math.min(99,Math.floor(+ui.dtQ||1)));
   if(t==="potion"){const m=atlPotions().find(x=>x[0]===ui.dtPo);if(!m||m[0]==="Potion de soins")return {n:"Potion de soins",qte:q,j:q,cp:q*2500,item:{n:"Potion de soins",qte:q,valeur:50,type:"conso"},note:"Avec le matériel d'herboriste : 1 jour et 25 po par potion."};
@@ -5456,8 +5459,8 @@ function dtBox(a,F,dm){const bal=dtBal(a,F),D=F.dt||{},C=dtCel(F),P=dtCraftPlan(
   const t=ui.dtT||"objet";
   if(t==="objet")h+='<label for="dt-it">Objet<select id="dt-it" data-dt="it">'+(()=>{const L=SHOP_ITEMS.filter(x=>CR_ITEM[x[0]]&&x[4]!=="s"),ok=L.filter(x=>crOk(F,x[0])),no=L.filter(x=>!crOk(F,x[0]));return (ok.length?'<optgroup label="Tu peux le fabriquer">'+ok.map(x=>'<option'+(x[0]===P.n?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'</optgroup>':'')+(no.length?'<optgroup label="Maîtrise d\'outil manquante">'+no.map(x=>'<option value="'+esc(x[0])+'"'+(x[0]===P.n?' selected':'')+'>'+esc(x[0])+' ('+esc(crNeed(x[0]))+')</option>').join("")+'</optgroup>':'');})()+'</select></label>';
   if(t==="parchemin")h+='<label for="dt-lv">Niveau<select id="dt-lv" data-dt="lv">'+DT_SCROLL.map((x,i)=>'<option value="'+i+'"'+(i===(+ui.dtLv||0)?' selected':'')+'>'+(i?'Niveau '+i:'Sort mineur')+'</option>').join("")+'</select></label><label for="dt-sp">Sort<input id="dt-sp" data-dt="sp" maxlength="60" value="'+esc(ui.dtSp||"")+'"></label>';
-  if(t==="potion")h+='<label for="dt-po">Potion<select id="dt-po" data-dt="po">'+atlPotions().map(x=>'<option'+(x[0]===P.n?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'</select></label>';
-  if(t==="magie")h+='<label for="dt-mg">Objet magique<select id="dt-mg" data-dt="mg">'+atlMagicList().map(x=>'<option'+(x[0]===P.n?' selected':'')+'>'+esc(x[0])+'</option>').join("")+'</select></label>';
+  if(t==="potion")h+='<label for="dt-po">Potion<select id="dt-po" data-dt="po">'+atlGrpOpts(atlPotions().map(x=>x[0]==="Potion de soins"?[x[0],x[1],"classique"]:x),P.n,lvl)+'</select></label>';
+  if(t==="magie")h+='<label for="dt-mg">Objet magique<select id="dt-mg" data-dt="mg">'+atlGrpOpts(atlMagicList(),P.n,lvl)+'</select></label>';
   h+='<label for="dt-q">Quantité<input id="dt-q" data-dt="q" type="number" min="1" max="99" step="1" value="'+P.qte+'"></label></div>';
   const over=P.j>bal,low=P.min&&lvl<P.min;
   h+='<p class="desc">'+esc(P.note)+'</p><p><strong>'+esc(P.n)+(P.qte>1?' ×'+P.qte:'')+'</strong> : '+dtFmtJ(P.j)+' et '+gsFmt(P.cp/100)+' de matériaux'+(MAT_N[ui.dtT]&&matQ(F,ui.dtT)?' <span class="desc">(tu as '+gsFmt(matQ(F,ui.dtT))+' de matériaux récoltés : ils servent en premier, le reste est payé en or)</span>':'')+'.</p>'+
