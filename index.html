@@ -5090,7 +5090,7 @@ const DT_BAND={
     halfelin:["Pip","Rosie","Milo","Pervenche","Bilbon","Cora","Tobbin","Lavande"],gnome:["Fizzwick","Nyx","Bimpnottin","Orla","Zook","Tink","Glim","Pockle"],"demi-orc":["Grosh","Mara","Thokk","Ugra","Krusk","Volen"],
     tieffelin:["Méchant","Lueur","Tourment","Espoir","Zariel","Kallista","Damakos","Nemeia"],drakéide:["Arjhan","Sora","Kriv","Nala","Torinn","Biri"],goliath:["Gae-Al","Kuori","Thotham","Manneo"],tortle:["Gonta","Sheel","Ubo","Quee"],
     gobelin:["Snik","Bloop","Grizz","Nub","Pikk","Zaza"],kenku:["Clic-Clac","Gong","Tintin","Grincement"],tabaxi:["Plume-Dorée","Nuit-de-Lune","Trois-Pattes","Ronron"],firbolg:["Mousse","Sève","Grand-Chêne"],aarakocra:["Kriiik","Aile-Bleue","Pipeau"],
-    forgelier:["Cadence","Métronome","Soufflet","Rouage"],"demi-elfe":["Lyra","Tamsin","Corwin","Mireille"],triton:["Corail","Marée","Ondin","Perle"]},
+    forgelier:["Cadence","Métronome","Soufflet","Rouage"],"demi-elfe":["Lyra","Éloran","Corwin","Mireille"],triton:["Corail","Marée","Ondin","Perle"]},
   surn:["la Fausse-Note","Cœur-de-Bronze","des Trois-Tavernes","Grosse-Voix","Pied-Léger","l'Infatigable","Sans-Rythme","Mille-Chansons","le Magnifique","Tambour-Battant","la Rumeur","Belle-Corde"]};
 function dtPick(L){return L[Math.floor(Math.random()*L.length)];}
 function dtRecrue(g){const G=DT_GENRES[g]||DT_GENRES.musique,r=dtPick(DT_BAND.race),f=Math.random()<0.5,d=dtPick(DT_BAND.disc.filter(x=>G.disc.indexOf(x[0])>=0))||DT_BAND.disc[1],spec=dtPick(d[1]),noms=DT_BAND.nom[r[0]]||DT_BAND.nom.humain;
