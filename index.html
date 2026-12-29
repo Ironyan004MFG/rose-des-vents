@@ -5316,6 +5316,7 @@ function atlAct(A,S,k){let rm=-1;if(k==="rare"){S.rareUsed=1;rm=atlRMet(S);}cons
   if(ok&&k==="rem"&&S.lastK==="feu"){d.qual+=5;ex.push("✨ <strong>Maîtrise</strong> : tu as calmé le jeu juste après avoir forcé, qualité +5.");}
   if(ok&&k==="dose"&&S.lastK==="dose"&&S.lastOk){d.prog+=5;ex.push("🎵 <strong>Rythme</strong> : deux de suite, progression +5.");}
   if(S.tim)ex.push(S.tim);
+  if(d.qual>0)d.qual=Math.round(d.qual*0.85); // calé par simulation : chef-d'œuvre ≈ 17 % pour un bon artisan maîtrisé
   if(n1){d.inst+=20;d.qual-=5;ex.push("💥 1 naturel : instabilité +20, qualité −5.");}if(n20){S.crit=1;ex.push("💫 20 naturel : effet doublé !");}S.n1=n1?1:0;
   const p0=S.prog,q0=S.qual,i0=S.inst;S.prog=atlCl(S.prog+d.prog);S.qual=atlCl(S.qual+d.qual);S.inst=atlCl(S.inst+d.inst);S.tour++;S.heat=Math.max(0,Math.min(100,S.heat+({feu:32,dose:6,rem:-6,rare:2}[k]||0)-12+Math.floor(Math.random()*13)-6));S.lastK=k;S.lastOk=ok;S.lastD={prog:S.prog-p0,qual:S.qual-q0,inst:S.inst-i0,ms:Date.now()};
   const f=v=>v?(v>0?"+":"")+v:"";S.log.push(T.a[k][0]+' '+esc(T.a[k][1])+' : 🎲 '+o.nat+(S.b>=0?'+':'')+S.b+' = <strong>'+o.tot+'</strong> '+(n20?'💫':n1?'💥':ok?'✓':'✗')+' <span class="desc">'+[["prog",S.lastD.prog],["qualité",S.lastD.qual],["instab.",S.lastD.inst]].filter(z=>z[1]).map(z=>z[0]+" "+f(z[1])).join(", ")+'</span>');
