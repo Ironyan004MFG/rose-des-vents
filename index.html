@@ -5257,7 +5257,7 @@ function crApOk(ap,R){return ap==="job"?R>=10:R>=45;}
 // Une cote versée de bon cœur : 10, 50 ou 100 po, d'autant moins d'effet que le chef est puissant
 function crDonRed(po,k){return Math.max(1,Math.round(po/(4*Math.max(1,k))));}
 function crApH(a,F,bid,k,bal){const X=crSab(F,k,bid);if(!(X.su>0))return "";const nm=crBossName(k,bid).split(",")[0];
-  return '<div class="crap"><p class="desc">🕊️ <strong>Apaiser '+esc(nm)+'</strong> : verse-lui une cote de bon cœur, fais profil bas, ou choisis dans « Quel coup ? » de lui rendre un service, de faire taire des rumeurs ou de lui livrer un rival.</p><div class="tbtourb">'+[10,50,100].map(po=>'<button class="btn sm" type="button" data-a="dt-cr-don" data-v="'+po+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>💰 '+po+' po <em>−'+crDonRed(po,k)+' %</em></button>').join("")+'<button class="btn sm" type="button" data-a="dt-cr-bas" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy?' disabled':'')+'>🫥 Faire profil bas (1 j) <em>−5 %, une étoile de moins</em></button></div></div>';}
+  return '<div class="crap"><p class="desc">🕊️ <strong>Apaiser '+esc(nm)+'</strong> : verse-lui une cote de bon cœur, fais profil bas, ou choisis dans « Quel coup ? » de lui rendre un service, de faire taire des rumeurs ou de lui livrer un rival.</p><div class="tbtourb">'+[10,50,100].map(po=>'<button class="btn sm" type="button" data-a="dt-cr-don" data-v="'+po+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>💰 '+po+' po <em>−'+crDonRed(po,k)+' %</em></button>').join("")+'<button class="btn sm" type="button" data-a="dt-cr-bas" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy?' disabled':'')+'>🫥 Faire profil bas (1 j) <em>−5 %, une demi-étoile de moins</em></button></div></div>';}
 
 // Suspicion : +20 au premier sabotage, +5 de plus à chaque suivant ; moitié si le sabotage échoue, +20 si on se fait prendre
 // Suspicion par territoire : le chef du rang au-dessus du tien, dans chaque région (ancien format : un seul objet {k,…})
@@ -7264,10 +7264,10 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
     if(po&&![10,50,100].includes(po))return;if(!po&&dtBal(A,F0)<1-1e-9){ui.dtMsg="Pas assez de temps libre (1 jour).";return;}
     const ok=await run("Cote",()=>dtDo(A,po?0:1,po?"Cote versée de bon cœur à "+nm+" : "+po+" po":"Profil bas à "+rn,F=>{const Cr=Object.assign({},F.crime||{}),X=Object.assign({},crSab(F,k,bid)),o={};
       if(po){const B=F.bourse||{},have=Object.keys(COIN_V).reduce((t,c)=>t+Math.max(0,Math.floor(+B[c]||0))*COIN_V[c],0);if(have<po*100)throw new Error("Tu n'as pas "+po+" po sur toi.");o.bourse=bourseDebit(F.bourse,po*100);}
-      else{const W=Object.assign({},Cr.w||{}),now=Date.now();W[bid]={p:Math.max(0,crWp(F,bid,now)-1),ms:now};Cr.w=W;W2=W;}
+      else{const W=Object.assign({},Cr.w||{}),now=Date.now();W[bid]={p:Math.max(0,crWp(F,bid,now)-0.5),ms:now};Cr.w=W;W2=W;}
       X.su=Math.max(0,X.su-red);su=X.su;crSabPut(Cr,bid,X);o.crime=Cr;return o;}));
     if(ok&&W2)crWantedPub(A,W2,crRank(F0));
-    if(ok)ui.dtMsg=po?"💰 Tu fais porter "+po+" po à "+esc(nm)+", « en signe de respect ». Sa suspicion baisse de "+red+" % (maintenant "+Math.round(su)+" %).":"🫥 Tu passes la journée à te faire oublier : pas un mot, pas un coup. La suspicion de "+esc(nm)+" baisse de 5 % (maintenant "+Math.round(su)+" %), et tu as une étoile de moins à "+esc(rn)+".";return;}
+    if(ok)ui.dtMsg=po?"💰 Tu fais porter "+po+" po à "+esc(nm)+", « en signe de respect ». Sa suspicion baisse de "+red+" % (maintenant "+Math.round(su)+" %).":"🫥 Tu passes la journée à te faire oublier : pas un mot, pas un coup. La suspicion de "+esc(nm)+" baisse de 5 % (maintenant "+Math.round(su)+" %), et tu as une demi-étoile de moins à "+esc(rn)+".";return;}
   if(a==="dt-cr-x"){stClear(CRK,A.id);return;}
   if(a==="dt-cr-rec"){const c=CR_CAIDS[v];if(!c||c.aid!==A.id){ui.dtMsg="Ce territoire n'est plus à toi.";return;}const D=crCoteDue(c);if(!D.po)return;const rn=(bureaux.find(b=>b.id===c.bid)||{}).nom||c.bid;
     const ok=await run("Cote",()=>dtDo(A,0,"Cote de ton territoire ("+CR_REP[c.k].t+" à "+rn+") : "+D.po+" po",F=>({bourse:bourseCredit(F.bourse,D.po*100)})));
