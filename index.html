@@ -5103,7 +5103,8 @@ function shTi(R){return R>=70?0:R>=45?1:R>=25?2:R>=10?3:-1;}
 function stLoad(K,aid){try{const x=JSON.parse(localStorage.getItem(K.ls+aid)||"null");return x&&x.v===1&&K.valid(x)?x:null;}catch(e){return null;}}
 function stSave(K,S){try{localStorage.setItem(K.ls+S.aid,JSON.stringify(S));}catch(e){}}
 function stClear(K,aid){try{localStorage.removeItem(K.ls+aid);}catch(e){}}
-function stBarH(K,S){const W=K.w,bar=(l,v,c)=>'<div class="shb '+c+'"><span>'+l+'</span><b><i style="width:'+Math.min(100,Math.max(0,v))+'%"></i></b><em>'+Math.round(v)+' %</em></div>';return bar(W.gi+" "+W.g,S.G,"g")+bar(W.li+" "+W.l,S.E,"e");}
+function stGW(K,S){return K.gl?K.gl(S):K.w.g;}
+function stBarH(K,S){const W=K.w,bar=(l,v,c)=>'<div class="shb '+c+'"><span>'+l+'</span><b><i style="width:'+Math.min(100,Math.max(0,v))+'%"></i></b><em>'+Math.round(v)+' %</em></div>';return bar((K.gi?K.gi(S):W.gi)+" "+stGW(K,S),S.G,"g")+bar(W.li+" "+W.l,S.E,"e");}
 // Une étape : jette les dés (par tlD20) et met l'état à jour ; le détail va dans stRoll.last
 function stRoll(K,A,F,S,sel){const i=S.st,k=K.sk(A,F,S,i),dd=K.dd(A,F,S),pen=K.pen(F,S),band=K.band(F),W=K.w,M=sel.map(id=>band.find(m=>shMid(m)===id)).filter(Boolean).slice(0,SH_MAXM);
   const me=tlD20(tlBonus(A,F,k)+pen);me.l=k;const D=[{o:me,n:"toi",f:0,me:1}];const adv=TL_ADV;TL_ADV=false;
@@ -5115,7 +5116,7 @@ function stRoll(K,A,F,S,sel){const i=S.st,k=K.sk(A,F,S,i),dd=K.dd(A,F,S),pen=K.p
   const fx=fl.length?K.flop(S,fl):null;if(fl.length){e+=(K.n1||20)*fl.length;t+=" 💥 "+fx.log;}
   const g0=g;g=Math.max(0,g-e);
   S.G+=g;S.E+=e;S.used=S.used.concat(M.map(shMid));
-  const L="Meilleur dé : "+best.o.tot+(dd>10?" (ajusté au palier : "+adj+")":"")+(best.me?"":", "+esc(best.n))+". "+t+" <strong>"+W.g+" +"+g+" %"+(e?" ("+g0+" − "+e+"), "+W.l.toLowerCase()+" +"+e+" %":"")+"</strong>"+(M.length?" <small>(avec "+M.map(m=>esc(String(m.nom||"").split(" ")[0])).join(", ")+")</small>":"");
+  const L="Meilleur dé : "+best.o.tot+(dd>10?" (ajusté au palier : "+adj+")":"")+(best.me?"":", "+esc(best.n))+". "+t+" <strong>"+stGW(K,S)+" +"+g+" %"+(e?" ("+g0+" − "+e+"), "+W.l.toLowerCase()+" +"+e+" %":"")+"</strong>"+(M.length?" <small>(avec "+M.map(m=>esc(String(m.nom||"").split(" ")[0])).join(", ")+")</small>":"");
   stRoll.last={D:D.map(x=>({n:x.me?"toi":x.n,me:!!x.me,nat:x.o.nat,tot:x.o.tot})),bi:D.indexOf(best),adj,fl:fl.map(x=>x.me?"toi":x.n),fx,g,e,g0,kind:D.some(x=>x.o.nat===20)?"n20":adj>=15?"top":adj>=9?"ok":"boo"};
   S.log[i]=L;stRoll.last.i=i;S.st=i+1;if(K.after)K.after(S);return L;}
 function stView(K,a,F,S){const W=K.w,N=K.steps(S);
@@ -5159,7 +5160,7 @@ function stStage(K,A){if(document.querySelector(".shc"))return;let S=stLoad(K,A.
     const R=K.react(S,o);drawBars();stSfx(K,K.caught&&K.caught(S)?"pris":o.kind);if(o.fl.length)setTimeout(()=>stSfx(K,"splat"),350);
     await card('<h3>'+N[i][0]+' '+esc(N[i][1])+'</h3><div class="shdice">'+o.D.map((x,j)=>die(x,j,true)).join("")+'</div><div class="shreact"><span>'+R[0]+'</span> '+esc(R[1])+'</div>'+
       (o.fx?'<p class="shflop">💥 '+o.fx.card+'</p>':'')+
-      '<p class="shgain">'+W.g+' <strong>+'+o.g+' %</strong>'+(o.e?' ('+o.g0+' − '+o.e+') · '+W.l.toLowerCase()+' <strong>+'+o.e+' %</strong>':'')+'</p>'+(xg?'<p class="shgain">✨ Coup d\'éclat : +'+xg+' XP</p>':''));};
+      '<p class="shgain">'+stGW(K,S)+' <strong>+'+o.g+' %</strong>'+(o.e?' ('+o.g0+' − '+o.e+') · '+W.l.toLowerCase()+' <strong>+'+o.e+' %</strong>':'')+'</p>'+(xg?'<p class="shgain">✨ Coup d\'éclat : +'+xg+' XP</p>':''));};
   const finale=async()=>{const R=shR(S),F=K.fin(S,R);stSfx(K,F.sfx);
     await new Promise(res=>{inn.innerHTML='<div class="shcard"><div class="shbig1">'+F.big+'</div><h2>'+esc(F.h)+'</h2>'+F.body+'<button type="button" class="btn gold shroll">'+F.btn+'</button></div>';
       inn.querySelector(".shroll").onclick=async e=>{e.currentTarget.disabled=true;e.currentTarget.textContent="…";res();};});
@@ -5511,7 +5512,7 @@ function crSkOf(A,F,L){return L.reduce((x,y)=>tlBonus(A,F,y)>tlBonus(A,F,x)?y:x)
 function crSc(S){const L=CR_SC[S.t];return L&&L.length?L[Math.min(L.length-1,+S.sc||0)]:null;}
 function crSteps(S){const sc=crSc(S);return sc?sc.st:(CR_TYPES[S.t]||CR_TYPES.cambriolage).st;}
 const CR_REACT={boo:["🚨","Un garde a entendu quelque chose… l'alerte monte."],ok:["😅","Ça passe… de justesse."],top:["😎","Du travail de pro !"],n20:["💫","Un coup de maître ! Personne n'a rien vu."]};
-const CRK={id:"crime",ls:"rdv-cr-",act:"dt-cr",theme:"crn",sfx:"audio/crime/",sfxK:["boo","ok","top","n20","splat","pris","pris2","nuit"],tbl:[[35,0],[20,5],[10,20],[0,35]],n1:25,
+const CRK={id:"crime",ls:"rdv-cr-",act:"dt-cr",theme:"crn",gl:S=>(CR_TYPES[S.t]||{}).sab?"Sabotage":"Butin",gi:S=>(CR_TYPES[S.t]||{}).sab?"🕵️":"💰",sfx:"audio/crime/",sfxK:["boo","ok","top","n20","splat","pris","pris2","nuit"],tbl:[[35,0],[20,5],[10,20],[0,35]],n1:25,
   valid:x=>!!CR_TYPES[x.t],steps:crSteps,sk:(A,F,S,i)=>crSkOf(A,F,crSteps(S)[i][2]),
   dd:(A,F,S)=>10+2*crRank(F)+crStars(F,S.bid)+((CR_TYPES[S.t]||{}).dd||0),pen:()=>0,
   band:F=>(crOf(F).band||[]),mb:crMB,
@@ -5523,7 +5524,8 @@ const CRK={id:"crime",ls:"rdv-cr-",act:"dt-cr",theme:"crn",sfx:"audio/crime/",sf
   react:(S,o)=>{const st=crSteps(S)[o.i]||[];if(S.caught)return ["🚨",(st[4]?st[4]+" ":"")+"Les gardes te tombent dessus !"];const ph=o.kind==="boo"?st[4]:st[3];return [CR_REACT[o.kind][0],ph||CR_REACT[o.kind][1]];},
   hdr:(a,F,S)=>{const rn=(bureaux.find(b=>b.id===S.bid)||{}).nom||S.bid;return (crSc(S)?'« '+esc(crSc(S).t)+' » · ':'')+(S.cible?'🎯 '+esc(S.cible.n)+', '+esc(S.cible.m)+' · ':'')+esc((CR_TYPES[S.t]||{}).l||"")+' à '+esc(rn)+' (1 j) · DD '+(10+2*crRank(F)+crStars(F,S.bid)+((CR_TYPES[S.t]||{}).dd||0))+' · '+crStarH(crStars(F,S.bid));},
   fin:(S,R)=>S.caught?{sfx:"pris",big:"🚨",h:"Pris !",big2:"⛓️",btn:"⛓️ Faire face à la justice",body:'<p class="shreact">'+esc((crSc(S)||{f:[]}).f[2]||"Le Guet t'a eu.")+'</p><p class="shsub">Amende, butin confisqué, et quelques nuits au cachot…</p>'}
-    :{sfx:R>=70?"top":R>=25?"ok":"boo",big:"🌙",h:R>=10?((CR_TYPES[S.t]||{}).fh||"Le coup est fait !"):"Raté…",big2:"💰",btn:"💰 Partager le butin",body:'<p class="shgain">Butin '+Math.round(S.G)+' % − alerte '+Math.round(S.E)+' % = <strong>'+R+' %</strong></p>'+(crSc(S)?'<p class="shreact">'+esc(crSc(S).f[R>=45?0:1])+'</p>':'')+'<p class="shsub">'+crTiTxt(R)+'</p>'},
+    :(CR_TYPES[S.t]||{}).sab?{sfx:R>=45?"top":"boo",big:"🕵️",h:R>=45?"Sabotage réussi !":"Sabotage raté…",big2:"🕵️",btn:R>=45?"🕵️ Affaiblir le chef":"🌙 Rentrer discrètement",body:'<p class="shgain">Sabotage '+Math.round(S.G)+' % − alerte '+Math.round(S.E)+' % = <strong>'+R+' %</strong></p>'+(crSc(S)?'<p class="shreact">'+esc(crSc(S).f[R>=45?0:1])+'</p>':'')+'<p class="shsub">'+(R>=45?"Il faut 45 % : c\'est réussi, le chef sera affaibli au combat.":"Il fallait 45 % : le chef ne sera pas affaibli cette fois, mais sa suspicion monte quand même.")+'</p>'}
+    :{sfx:R>=70?"top":R>=25?"ok":"boo",big:"🌙",h:R>=10?((CR_TYPES[S.t]||{}).fh||"Le coup est fait !"):"Raté…",big2:R>=10?"💰":"🌙",btn:R>=10?"💰 Partager le butin":"🌙 Rentrer bredouille",body:'<p class="shgain">Butin '+Math.round(S.G)+' % − alerte '+Math.round(S.E)+' % = <strong>'+R+' %</strong></p>'+(crSc(S)?'<p class="shreact">'+esc(crSc(S).f[R>=45?0:1])+'</p>':'')+'<p class="shsub">'+crTiTxt(R)+'</p>'},
   w:{g:"Butin",gi:"💰",l:"Alerte",li:"🚨",pick:"Qui t'accompagne ?",alone:"Tu agis seul cette nuit.",used:"a servi",pickHelp:"Jusqu'à "+SH_MAXM+" larbins, chacun une seule fois par coup. Chacun ajoute un d20 (on garde le meilleur) et +"+SH_MBG+" % au butin, mais chaque 1 naturel fait monter l'alerte, et le maladroit peut se faire pincer.",
     go:"🌙 Passer à l'action",back:"🌙 Reprendre le coup",fin:"💰 Finir le coup",quit:"Disparaître dans la nuit",intro:"🌙 La nuit tombe sur la ville…<br><small>🔊 L'expérience est meilleure avec le son !</small>",aria:"Crime",xx:"Quitter (le coup reste en cours)"}};
 function crTiTxt(R){return R>=100?"💎 Coup parfait : butin doublé, et le milieu parle de toi !":R>=70?"💰 Gros butin : 8d6 × 15 po (× ta part).":R>=45?"💰 Joli butin : 6d6 × 15 po (× ta part).":R>=25?"🪙 Petit butin : 4d6 × 15 po (× ta part).":R>=10?"🪙 Des miettes : 2d6 × 15 po (× ta part).":"😶 Rien à se mettre sous la dent.";}
@@ -7080,11 +7082,11 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-sh-sel"){const L0=ui.shSel||[];ui.shSel=L0.indexOf(v)>=0?L0.filter(x=>x!==v):L0.concat([v]).slice(0,SH_MAXM);return;}
   // ----- Crimes -----
   if(a==="dt-cr-x"){stClear(CRK,A.id);return;}
-  if(a==="dt-cr-cote"){const pay=v==="pay";let amb=false,paid=0,nm="";
-    const ok=await run("Cote",async()=>{const ref=doc(db,"feuilles",A.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{},Cr=Object.assign({},F.crime||{}),Q=Cr.cote;if(!Q)return;nm=crBossName(Q.k,dtRegOf(A)).split(",")[0];const X=Object.assign({},crSab(F,Q.k)),o={};
+  if(a==="dt-cr-cote"){const pay=v==="pay",F0=(ui.feu&&feuId===A.id)?ui.feu:{},Q0=crOf(F0).cote;if(!Q0)return;let amb=false,paid=0;const nm=crBossName(Q0.k,dtRegOf(A)).split(",")[0];
+    const ok=await run("Cote",()=>dtDo(A,0,(pay?"Cote payée à ":"Cote refusée à ")+nm,F=>{const Cr=Object.assign({},F.crime||{}),Q=Cr.cote;if(!Q)return {};const X=Object.assign({},crSab(F,Q.k)),o={};
       if(pay){const B=F.bourse||{},have=Object.keys(COIN_V).reduce((t,k)=>t+Math.max(0,Math.floor(+B[k]||0))*COIN_V[k],0);paid=Math.min(have,Q.po*100);if(paid)o.bourse=bourseDebit(F.bourse,paid);X.su=Math.max(0,X.su-10);}
       else{X.su=Math.min(100,X.su+25);amb=X.su>=100;}
-      delete Cr.cote;Cr.sab=X;o.crime=Cr;await setDoc(ref,Object.assign({proprietaire:A.proprietaire||F.proprietaire||""},o),{merge:true});if(ui.feu&&feuId===A.id){ui.feu.crime=Cr;if(o.bourse)ui.feu.bourse=o.bourse;}});
+      delete Cr.cote;Cr.sab=X;o.crime=Cr;return o;}));
     if(ok)ui.dtMsg=pay?"💰 Tu verses "+Math.round(paid/100)+" po à "+esc(nm)+". Il range sa lame en souriant : sa suspicion baisse.":"🖕 Tu refuses de payer "+esc(nm)+". Ses hommes repartent en grognant… et sa suspicion monte en flèche."+(amb?" 🚨 <strong>Trop, c'est trop : il vient te chercher lui-même !</strong>":"");
     if(ok&&amb)await crBossStart(A,{amb:1});return;}
   if(a==="dt-cr-hasard"){const el=document.getElementById("cr-nom");ui.crNom=dtPick(CR_GANG);if(el)el.value=ui.crNom;return;}
