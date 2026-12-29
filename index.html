@@ -784,6 +784,7 @@ ul.objsub input:checked+span{text-decoration:line-through;opacity:.65}
 .plbox .plol{margin:0;padding-left:2.4em}.plbox .plol li{margin:3px 0;padding:3px 6px;border-radius:6px}.plbox .plol li.lock{opacity:.45}
 .plbox .plol li.on{background:#f3d9ea;outline:2px solid #e0479e}.plbox .plic{display:inline-block;width:1.6em}
 .plbox .plhist{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.plbox .plchip{background:#efe3c8;border-radius:12px;padding:2px 8px;font-size:.9em}.plbox .plchip.on{background:#e0479e;color:#fff}
+.dicehost canvas,canvas.at-c3,.at3d canvas{filter:brightness(1.15)}
 .atl{border:2px solid #b9853a;border-radius:10px;padding:10px 12px;margin:8px 0;background:#fbf3df}
 .atl-potion,.atl-parchemin,.atl-objet,.atl-magie{background-size:cover;background-position:center top;padding-top:150px}
 .atl-potion{background-image:linear-gradient(rgba(251,243,223,0),rgba(251,243,223,.05) 60px,rgba(251,243,223,.78) 150px,rgba(251,243,223,.8)),url(img/atelier/potion.webp)}
@@ -15600,7 +15601,7 @@ function diceLight(box){try{const F=box.DiceFactory;if(F._rdvLight)return;F._rdv
 async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
   if(B&&(B.w!==W||B.h!==H)){window.__diceDrop=Date.now();try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
-    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",light_intensity:1.1,strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
+    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",light_intensity:1.4,strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
     if(lite){try{box.world.solver.iterations=8;}catch(e){}}
     diceLight(box);
@@ -15721,7 +15722,7 @@ function vtPhotosLoad(){if(VT_PHP)return VT_PHP;VT_PHP=getDocs(collection(db,"vi
 function vtCardsOf(id,raw){const N=atN(raw);if(!N)return [];const out=N.sets.map((S,i)=>({k:id+"·"+i,i,nom:S.nom||"",St:{sets:[Object.assign({},S)],mode:"tous",tous:0,par:{}}}));/* la vitrine ne montre que les sets complets (pas la combinaison « par dé », composée dans l'atelier) */return out;}
 async function vtShot(St,mode){const cvs=AT_SHAPES.map((x,i)=>{const c=document.createElement("canvas");c.width=c.height=mode==="3d"?240:200;c.setAttribute("data-i",i);return c;});
   if(mode==="3d")await at3dCells(false,St,cvs);else await atDraw2d(cvs,atN(St));
-  const o=document.createElement("canvas"),C=150;o.width=C*4;o.height=C*2;const x=o.getContext("2d");cvs.forEach((c,i)=>x.drawImage(c,(i%4)*C,Math.floor(i/4)*C,C,C));
+  const o=document.createElement("canvas"),C=150;o.width=C*4;o.height=C*2;const x=o.getContext("2d");cvs.forEach((c,i)=>x.drawImage(c,(i%4)*C,Math.floor(i/4)*C,C,C));if(mode==="3d"){/* comme sous une lampe : on éclaircit les ombres sans brûler les blancs (gamma) */const im=x.getImageData(0,0,o.width,o.height),d=im.data,G=new Uint8ClampedArray(256);for(let k=0;k<256;k++)G[k]=Math.round(255*Math.pow(k/255,0.7));for(let k=0;k<d.length;k+=4){d[k]=G[d[k]];d[k+1]=G[d[k+1]];d[k+2]=G[d[k+2]];}x.putImageData(im,0,0);}
   let u=o.toDataURL("image/webp",0.82);if(u.indexOf("data:image/webp")!==0)u=o.toDataURL("image/png");return u;}
 async function vtShoot(id,raw,only){const L=vtCardsOf(id,raw),cartes=[],P=VT_PH&&VT_PH[id],old=P&&(+P.v||1)>=VT_V?(P.cartes||[]):[];for(const c of L){/* seulement les sets enregistrés : les autres gardent leur photo */const o=only&&old.find(x=>x.i===String(c.i));if(o&&only.indexOf(c.i)<0){cartes.push(Object.assign({},o,{nom:c.nom}));continue;}const p2=await vtShot(c.St,"2d");let p3="";if(at3dOk()){try{p3=await vtShot(c.St,"3d");}catch(e){}}cartes.push({i:String(c.i),nom:c.nom,p2,p3});}
   const d={aid:id,cartes,ms:Date.now(),v:VT_V};await setDoc(doc(db,"vitrine",id),d);if(!VT_PH)VT_PH={};VT_PH[id]=d;if(document.querySelector(".vitrine,.atphoto,.atparcomp"))render();}
@@ -15770,7 +15771,7 @@ async function atParCompose(id,D,pm){const cv=document.querySelector("canvas.atp
 function atPhotoBox(ph,alt){return '<div class="atphoto"><img src="'+esc(ph.u)+'" alt="'+esc(alt)+'">'+(ph.base?'<p class="desc">Dés de base : la photo de ce set sera prise à l\'enregistrement. Pour le voir tout de suite : « Essayer ».</p>':'')+'</div>';}
 // dés enregistrés avant la vitrine : leur photo se prend toute seule à la prochaine visite de l'atelier par leur propriétaire
 /* VT_V : version des formes 2D (2 = d20 en hexagone) ; une photo plus ancienne est reprise */
-const VT_V=3;let VT_AUTO={},VT_CHAIN=Promise.resolve();function vtAutoShoot(id){if(!id||!ATELIER[id]||VT_AUTO[id]||!VT_PH)return;const P=VT_PH[id];if(P&&P.ms>=(+ATELIER[id].majLe||0)&&(+P.v||1)>=VT_V&&!((P.cartes||[]).some(x=>!x.p3)&&at3dOk()))return;VT_AUTO[id]=1;
+const VT_V=4;let VT_AUTO={},VT_CHAIN=Promise.resolve();function vtAutoShoot(id){if(!id||!ATELIER[id]||VT_AUTO[id]||!VT_PH)return;const P=VT_PH[id];if(P&&P.ms>=(+ATELIER[id].majLe||0)&&(+P.v||1)>=VT_V&&!((P.cartes||[]).some(x=>!x.p3)&&at3dOk()))return;VT_AUTO[id]=1;
   VT_CHAIN=VT_CHAIN.then(()=>new Promise(r=>setTimeout(r,1500))).then(()=>vtShoot(id,ATELIER[id])).catch(e=>console.warn("Photo de vitrine",e));}
 // les dés tels qu'ils sont enregistrés (atelier/{aid}) à partir d'un brouillon {sets, mode, tous, par} ; null si trop lourd
 function atBuild(id,D){const sets=D.sets.slice(0,AT_MAX).map((x,i)=>{const S=atClean(x);if(S.tex==="img"&&!S.img)S.tex="none";const keep=S.tex==="img"||(S.symImg&&!!S.img);return {nom:String(x.nom||("Set "+(i+1))).slice(0,30),...(x.de?{de:String(x.de).slice(0,60)}:{}),bg:S.bg,fg:S.fg,ol:S.ol,mat:S.mat,tex:S.tex,comp:S.comp,sym:S.symImg?"":S.sym,symImg:S.symImg&&!!S.img,img:keep?S.img:"",base:keep?S.base:""};});
@@ -15817,7 +15818,7 @@ let AT3D_P=null;
 // une seule table, même si l'aperçu la demande pendant qu'elle se prépare encore (avant : deux tables se marchaient dessus)
 function at3dTable(){if(AT3D_B)return Promise.resolve(AT3D_B);if(!AT3D_P)AT3D_P=at3dTable1().catch(e=>{AT3D_P=null;try{const h=document.getElementById("at-3dhost");if(h)h.remove();}catch(e2){}throw e;});return AT3D_P;}
 async function at3dTable1(){const DiceBox=await dice3dLoad(),host=document.createElement("div");host.id="at-3dhost";host.style.cssText="position:fixed;left:-4000px;top:0;width:720px;height:480px;pointer-events:none";document.body.appendChild(host);
-  const box=new DiceBox("#at-3dhost",{assetPath:DICE_ASSET,sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:0.7,gravity_multiplier:400,baseScale:100,light_intensity:1.1});
+  const box=new DiceBox("#at-3dhost",{assetPath:DICE_ASSET,sounds:false,shadows:true,theme_colorset:"white",theme_material:"plastic",theme_texture:"",strength:0.7,gravity_multiplier:400,baseScale:100,light_intensity:1.4});
   await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);try{box.renderer.setPixelRatio(2);box.renderer.setSize(720,480);}catch(e){}return AT3D_B={box,host,n:0};}
 function at3dPreview(roll){clearTimeout(AT3D_T);AT3D_T=setTimeout(()=>at3dCells(roll),roll?250:40);}
 // photo de chaque case : seuls ses dés visibles (le d100 : ses deux dés côte à côte)
