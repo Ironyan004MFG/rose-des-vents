@@ -31,8 +31,8 @@ service cloud.firestore {
         && (!('glad' in d) || (d.glad is map && d.glad.size() <= 2 && (!('act' in d.glad) || (d.glad.act is list && d.glad.act.size() <= 20))))
         && (!('dt' in d) || (d.dt is map && d.dt.size() <= 6 && (!('log' in d.dt) || (d.dt.log is list && d.dt.log.size() <= 30))))
         && (!('celeb' in d) || (d.celeb is map && d.celeb.size() <= 6 && (!('band' in d.celeb) || (d.celeb.band is list && d.celeb.band.size() <= 12))))
-        // Crimes : réputation dans le milieu, rang, larbins (12 au plus), étoiles Wanted par région
-        && (!('crime' in d) || (d.crime is map && d.crime.size() <= 8 && (!('band' in d.crime) || (d.crime.band is list && d.crime.band.size() <= 12)) && (!('w' in d.crime) || (d.crime.w is map && d.crime.w.size() <= 30))))
+        // Crimes : réputation dans le milieu, rang, larbins (12 au plus), étoiles Wanted par région, nom du gang, sabotages en cours
+        && (!('crime' in d) || (d.crime is map && d.crime.size() <= 10 && (!('band' in d.crime) || (d.crime.band is list && d.crime.band.size() <= 12)) && (!('w' in d.crime) || (d.crime.w is map && d.crime.w.size() <= 30))))
         && (!('crMus' in d) || (d.crMus is map && d.crMus.size() <= 2 && (!('s' in d.crMus) || (d.crMus.s is list && d.crMus.s.size() <= 5))))
         && (!('don' in d) || (d.don is map && d.don.size() <= 2 && (!('c' in d.don) || (d.don.c is list && d.don.c.size() <= 52))))
         && d.proprietaire is string
