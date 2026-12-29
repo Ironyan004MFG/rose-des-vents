@@ -5173,7 +5173,7 @@ function atlView(a,S){const T=ATL_TH[S.t]||ATL_TH.objet,qn=S.qual>=80?"chef-d'œ
   const fin=S.prog>=100,last=S.tour>=S.max;
   h+='<div class="tbtourb">'+Object.keys(T.a).map(k=>'<button class="btn sm" type="button" data-a="dt-atl" data-v="'+k+'" data-id="'+esc(a.id)+'"'+(ui.dtBusy||last?' disabled':'')+' title="'+esc({dose:"Progression sûre mais modeste",feu:"Grosse progression, mais l'instabilité grimpe",rem:"Calme l'instabilité et fait monter la qualité",rare:"Gros bonus de qualité (coûte "+gsFmt(S.rc/100)+" de plus)"}[k])+'">'+T.a[k][0]+' '+esc(T.a[k][1])+(k==="rare"?' ('+gsFmt(S.rc/100)+')':'')+'</button>').join("")+
     '<button class="btn gold sm" type="button" data-a="dt-atl-fin" data-id="'+esc(a.id)+'"'+(fin&&!ui.dtBusy?'':' disabled')+'>'+T.fin+'</button><button class="btn ghost sm" type="button" data-a="dt-atl-stop" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>Abandonner</button></div>';
-  h+='<p class="desc">'+(fin?'✓ L\'objet est prêt : finis-le maintenant, ou continue pour la qualité (attention à l\'instabilité). ':'Mène la progression à 100 en '+S.max+' tours. ')+'Qualité : 40 = supérieure (valeur ×1,5), 80 = chef-d\'œuvre (×2). Si l\'instabilité atteint 100 : 💥.'+(last&&!fin?' <strong>Plus de tours : il faut abandonner (la moitié des matériaux est récupérée).</strong>':'')+'</p></div>';
+  h+='<p class="desc">'+(fin?'✓ L\'objet est prêt : finis-le maintenant, ou continue pour la qualité (attention à l\'instabilité). ':'Mène la progression à 100 en '+S.max+' tours. ')+'Qualité : 40 = supérieure (valeur ×1,5), 80 = chef-d\'œuvre (×2). Si l\'instabilité atteint 100 : 💥 (les matériaux sont sauvés, sauf si c\'est un 1 naturel qui fait tout sauter).'+(last&&!fin?' <strong>Plus de tours : il faut abandonner (la moitié des matériaux est récupérée).</strong>':'')+'</p></div>';
   return h;}
 function atlStart(A,F,P){const t=ui.dtT||"objet",r=atlRar(P),dd=t==="objet"?10:t==="parchemin"?10+(+ui.dtLv||0):(ATL_RAR[r]||[12])[0],B=atlBonus(A,F,t);
   return {aid:A.id,t,n:P.n,qte:P.qte,j:P.j,cp:P.cp,item:P.item,rar:r,dd,b:B.b,prof:B.prof,prog:0,qual:0,inst:0,tour:0,max:8,log:[],rc:Math.max(100,Math.round(P.cp*0.1)),crit:0,ms:Date.now()};}
@@ -5182,7 +5182,7 @@ function atlAct(A,S,k){const T=ATL_TH[S.t]||ATL_TH.objet,o=tlD20(S.b),ok=o.tot>=
   else if(k==="feu")d=ok?{prog:(32+mg*2)*x2,qual:0,inst:15}:{prog:10,qual:-5,inst:28};
   else if(k==="rem")d=ok?{prog:3,qual:(14+mg)*x2,inst:-25}:{prog:0,qual:0,inst:-6};
   else if(k==="rare")d=ok?{prog:8,qual:(28+mg)*x2,inst:5}:{prog:0,qual:8,inst:8};
-  if(n1){d.inst+=20;d.qual-=5;}if(n20)S.crit=1;
+  if(n1){d.inst+=20;d.qual-=5;}if(n20)S.crit=1;S.n1=n1?1:0;
   S.prog=atlCl(S.prog+d.prog);S.qual=atlCl(S.qual+d.qual);S.inst=atlCl(S.inst+d.inst);S.tour++;
   const f=v=>v?(v>0?"+":"")+v:"";S.log.push(T.a[k][0]+' '+esc(T.a[k][1])+' : 🎲 '+o.nat+(S.b>=0?'+':'')+S.b+' = <strong>'+o.tot+'</strong> '+(n20?'💫 20 naturel !':n1?'💥 1 naturel…':ok?'✓':'✗')+' <span class="desc">'+[["prog",d.prog],["qualité",d.qual],["instab.",d.inst]].filter(z=>z[1]).map(z=>z[0]+" "+f(z[1])).join(", ")+'</span>');
   if(S.inst<100&&Math.random()<0.3){const E=dtPick(ATL_EV),e=E[1];S.prog=atlCl(S.prog+(e.prog||0));S.qual=atlCl(S.qual+(e.qual||0));S.inst=atlCl(S.inst+(e.inst||0));S.log.push('🎲 <em>'+esc(E[0])+'</em>');}
@@ -6309,10 +6309,14 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-atl"){const S=atlLoad(A.id);if(!S||S.tour>=S.max||ui.dtBusy)return;const k=v;
     if(k==="rare"){ui.dtBusy=true;const ok=await run("Ingrédient rare",()=>dtDo(A,0,"Atelier : ingrédient rare",F=>{const b=bourseDebit(F.bourse,S.rc);if(!b)throw new Error("Pas assez d'argent pour l'ingrédient rare ("+gsFmt(S.rc/100)+").");return {bourse:b};}));ui.dtBusy=false;if(!ok)return;}
     const r=atlAct(A,S,k);
-    if(r==="boum"){atlClear(A.id);const C=dtPick(["Le chaudron explose dans un nuage violet : tu as les sourcils roussis et une odeur de soufre pour la semaine.","BOUM ! La moitié de l'atelier est repeinte en vert. Le voisin ne te parle plus.","Une flamme bleue jaillit au plafond : tout est perdu, sauf ton honneur (presque).","L'ouvrage se brise en mille morceaux dans un éclair aveuglant. Tes cheveux tiennent debout tout seuls."]);
-      await tlComp(A,"atelier",S.n+" : "+C+(S.ctr?" Contrat de "+S.ctr.nom+" raté : il n'est pas content.":"")).catch(()=>{});
-      if(S.ctr)await tlRec(A,{type:"activite",act:"contrat",sujet:S.ctr.id+"|"+S.ctr.day,detail:("Contrat de "+S.ctr.nom+" : "+S.n+" — explosion, 0 %").slice(0,300)}).catch(()=>{});
-      ui.dtMsg="💥 <strong>Explosion !</strong> "+esc(C)+(S.ctr?" "+esc(S.ctr.nom)+" ne paiera rien pour cette commande.":" Les matériaux sont perdus.");return;}
+    if(r==="boum"){atlClear(A.id);const n1=!!S.n1,C=dtPick(["Le mélange explose dans un nuage violet : tu as les sourcils roussis et une odeur de soufre pour la semaine.","BOUM ! La moitié de l'atelier est repeinte en vert. Le voisin ne te parle plus.","Une flamme bleue jaillit au plafond. Tes cheveux tiennent debout tout seuls.","L'ouvrage se brise dans un éclair aveuglant, et tu tousses pendant une heure."]);
+      // Sans 1 naturel, les matériaux sont sauvés (rendus) ; avec un 1 naturel, ils sont perdus
+      if(!n1){if(S.ctr){ui.dtMsg="💥 <strong>Explosion !</strong> "+esc(C)+" Heureusement, les matériaux de "+esc(S.ctr.nom)+" sont intacts : la commande t'attend toujours, tu pourras la reprendre.";}
+        else{await run("Atelier",()=>dtDo(A,0,"Atelier : "+S.n+" a explosé (matériaux récupérés)",F=>({bourse:bourseCredit(F.bourse,S.cp)})));ui.dtMsg="💥 <strong>Explosion !</strong> "+esc(C)+" Heureusement, les matériaux sont intacts : tu les récupères ("+gsFmt(S.cp/100)+"). Seul le temps est perdu.";}
+        await tlComp(A,"atelier",S.n+" : "+C).catch(()=>{});return;}
+      await tlComp(A,"atelier",S.n+" : "+C+" (1 naturel : tout est perdu)"+(S.ctr?" Contrat de "+S.ctr.nom+" raté : il n'est pas content.":"")).catch(()=>{});
+      if(S.ctr)await tlRec(A,{type:"activite",act:"contrat",sujet:S.ctr.id+"|"+S.ctr.day,detail:("Contrat de "+S.ctr.nom+" : "+S.n+" — explosion sur un 1 naturel, 0 %").slice(0,300)}).catch(()=>{});
+      ui.dtMsg="💥 <strong>Explosion sur un 1 naturel !</strong> "+esc(C)+(S.ctr?" Les matériaux de "+esc(S.ctr.nom)+" sont perdus, et il ne paiera rien.":" Les matériaux sont perdus.");return;}
     atlSave(S);return;}
   if(a==="dt-atl-stop"){const S=atlLoad(A.id);if(!S)return;if(S.ctr){if(!confirm("Abandonner le contrat ? "+S.ctr.nom+" ne paiera rien, et il ne sera pas content."))return;atlClear(A.id);await tlRec(A,{type:"activite",act:"contrat",sujet:S.ctr.id+"|"+S.ctr.day,detail:("Contrat de "+S.ctr.nom+" : "+S.n+" — abandonné, 0 %").slice(0,300)}).catch(()=>{});await tlComp(A,"atelier","Contrat de "+S.ctr.nom+" abandonné : il n'est pas content.").catch(()=>{});ui.dtMsg="Contrat abandonné.";return;}if(!confirm("Abandonner ? Tu récupères la moitié des matériaux, mais le temps est perdu."))return;ui.dtBusy=true;
     const ok=await run("Atelier",()=>dtDo(A,0,"Atelier abandonné : "+S.n+" (moitié des matériaux récupérée)",F=>({bourse:bourseCredit(F.bourse,Math.floor(S.cp/2))})));ui.dtBusy=false;if(ok){atlClear(A.id);ui.dtMsg="L'ouvrage est abandonné : tu récupères "+gsFmt(Math.floor(S.cp/2)/100)+" de matériaux.";}return;}
