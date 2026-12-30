@@ -6574,8 +6574,9 @@ async function arAct(A,b,a){const S=ui.arF;if(!S)return;if(a==="dt-ar-ovskip"){i
   if(a==="dt-ar-capt"){if(!S.bh||!S.ini||S.side==="e"||(S.bh.tries||0)>=3)return;arMark(S);S.bh.tries=(S.bh.tries||0)+1;const E=S.e,b=bhCapB(S),hm=bhCapHp(S),hp=Math.max(0,Math.ceil(bhCapH(S)));let ok,txt;
     const ch=bhCapH(S),how=ch<=1?"Il ne tient plus debout : tu le ligotes sans qu'il puisse résister.":ch>25?"Il est encore bien trop en forme…":ch>12?"Il vacille, mais il se débat comme un diable…":"Il est à bout de forces…";
     if(b===99){ok=true;txt="🪢 "+how;}
-    else{AR_WHO="p";const r=arD20(b===null?0:b,!!S.bh.cadv,S.pc==="restrained");AR_WHO="e";const q=arD20(E.fo||0);AR_WHO="p";ok=b===null?r.nat===20:(r.nat===20||(r.nat!==1&&r.tot>q.tot));
-      txt="🪢 Tu tentes de le ligoter. "+how+" "+(ok?"<strong>"+esc(arEN(S))+" est ligoté !</strong>":esc(arEN(S))+" se dégage !")+(r.nat===20?" (20 naturel !)":r.nat===1?" (1 naturel…)":"");}
+    else{const pb=(+S.bh.ath||0)+(+S.bh.cb||0);AR_WHO="p";const r=arD20(pb,!!S.bh.cadv,S.pc==="restrained"),q=1+Math.floor(Math.random()*20);ok=b===null?r.nat===20:(r.nat===20||(r.nat!==1&&r.nat+b>q+(+E.fo||0)));
+      const nat=r.nat;
+      txt="🪢 Tu tentes de le ligoter : 🎲 "+nat+(S.bh.cadv?" (avantage)":"")+" "+shSg(S.bh.ath||0)+" (Athlétisme)"+((+S.bh.cb||0)?" "+shSg(S.bh.cb)+" (enquête)":"")+" = <strong>"+(nat+pb)+"</strong>. "+how+" "+(ok?"<strong>"+esc(arEN(S))+" est ligoté !</strong>":esc(arEN(S))+" se dégage !")+(r.nat===20?" (20 naturel !)":r.nat===1?" (1 naturel…)":"");}
     arSay(S,arPN(S)+" tente de capturer "+arEN(S)+" !","atk");S.rTxt="Capture";S.log.push(txt);
     arSay(S,ok?arEN(S)+" est ligoté !":arEN(S)+" se dégage !",ok?"hit":"miss");S.menu="";
     if(ok){S.capt=1;await arPlay(S);if(ui.arF!==S)return;S.fin="🪢 "+esc(arEN(S))+" est ligoté et ne bouge plus.";await arEnd(A,true);render();return;}
