@@ -5651,9 +5651,9 @@ async function crBossEnd(A,S,win){const B=S.boss,k=B.k,rn=(bureaux.find(b=>b.id=
 // Le tableau des primes de la Guilde : 3 contrats générés par région et par jour (les mêmes pour tout le monde), plus les vrais criminels de la région (2 étoiles et plus)
 const BH_T=[null,
   {l:"Petit malfrat",i:"🪙",dif:0.4,po:30,mv:0,dd:10,D:"normal"},
-  {l:"Bandit recherché",i:"🗡️",dif:1.2,po:50,mv:0,dd:12,D:"normal"},
-  {l:"Criminel dangereux",i:"☠️",dif:2.2,po:85,mv:1,dd:14,D:"veteran"},
-  {l:"Ennemi public",i:"👹",dif:3.2,po:130,mv:1,dd:16,D:"veteran"}];
+  {l:"Bandit recherché",i:"🗡️",dif:1.2,po:70,mv:0,dd:12,D:"normal"},
+  {l:"Criminel dangereux",i:"☠️",dif:2.2,po:120,mv:1,dd:14,D:"veteran"},
+  {l:"Ennemi public",i:"👹",dif:3.2,po:180,mv:1,dd:16,D:"veteran"}];
 const BH_CRIMES=[null,
   ["a volé la recette d'une taverne","a vendu de faux remèdes au marché","a détroussé des pèlerins sur la route","a triché aux dés et cassé le nez du perdant","vole des poules et des chèvres dans les fermes","a filé avec la caisse de son patron"],
   ["attaque les convois sur la route du nord","a cambriolé la maison d'un échevin","rackette les pêcheurs du port","a incendié l'entrepôt d'un concurrent","a dévalisé la diligence de la poste","fait passer de la contrebande sous le nez du Guet"],
@@ -5692,7 +5692,7 @@ function crCapSync(a,F){const Wd=CR_WANTED[a.id];if(!Wd||!Wd.cap||!user||a.propr
 // Contacts du milieu légal gagnés en livrant une prime (carnet des relations, pas de troupe) : ils te doivent une faveur, ou te renseignent au besoin
 function bhFem(){Object.assign(TL_FEM,{"geôlier":"geôlière","greffier du tribunal":"greffière du tribunal","marchand détroussé":"marchande détroussée","prévôt des routes":"prévôte des routes","avocat":"avocate","avocat réputé":"avocate réputée","noble reconnaissant":"noble reconnaissante","noble influent":"noble influente","magistrat":"magistrate","commandant du Guet":"commandante du Guet"});}
 const BH_CONTACT=[null,["garde du Guet","sergent du Guet","geôlier","greffier du tribunal"],["sergent du Guet","greffier du tribunal","marchand détroussé","prévôt des routes"],["capitaine du Guet","magistrat","avocat","noble reconnaissant"],["commandant du Guet","juge","avocat réputé","noble influent","échevin"]];
-function bhContactChance(c){return c.pl?0.5:0.25+0.1*c.tier;}
+function bhContactChance(c){return c.pl?0.35:0.1+0.05*c.tier;}
 // Capture : jets opposés (d20 + Athlétisme + enquête + PV, contre d20 + Force). Au-dessus de 25 % de ses PV, seul un 20 naturel ;
 // à 25 %, la prise est dure (−8), puis de plus en plus facile jusqu'à +10 ; à 1 % ou moins, automatique
 function bhCapH(S){const E=S.e;return E.pv/Math.max(1,E.max)*100;}
