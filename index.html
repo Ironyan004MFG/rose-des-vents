@@ -5650,10 +5650,10 @@ async function crBossEnd(A,S,win){const B=S.boss,k=B.k,rn=(bureaux.find(b=>b.id=
 // ----- Chasseur de primes : retrouver la cible (Investigation), la filer (Discrétion), puis la capturer vivante en combat d'arène -----
 // Le tableau des primes de la Guilde : 3 contrats générés par région et par jour (les mêmes pour tout le monde), plus les vrais criminels de la région (2 étoiles et plus)
 const BH_T=[null,
-  {l:"Petit malfrat",i:"🪙",dif:0.4,po:30,mv:0,dd:10,D:"normal"},
-  {l:"Bandit recherché",i:"🗡️",dif:1.2,po:50,mv:0,dd:12,D:"normal"},
-  {l:"Criminel dangereux",i:"☠️",dif:2.2,po:85,mv:1,dd:14,D:"veteran"},
-  {l:"Ennemi public",i:"👹",dif:3.2,po:130,mv:1,dd:16,D:"veteran"}];
+  {l:"Petit malfrat",i:"🪙",dif:0.4,po:40,mv:0,dd:10,D:"normal"},
+  {l:"Bandit recherché",i:"🗡️",dif:1.2,po:100,mv:0,dd:12,D:"normal"},
+  {l:"Criminel dangereux",i:"☠️",dif:2.2,po:200,mv:1,dd:14,D:"veteran"},
+  {l:"Ennemi public",i:"👹",dif:3.2,po:400,mv:1,dd:16,D:"veteran"}];
 const BH_CRIMES=[null,
   ["a volé la recette d'une taverne","a vendu de faux remèdes au marché","a détroussé des pèlerins sur la route","a triché aux dés et cassé le nez du perdant","vole des poules et des chèvres dans les fermes","a filé avec la caisse de son patron"],
   ["attaque les convois sur la route du nord","a cambriolé la maison d'un échevin","rackette les pêcheurs du port","a incendié l'entrepôt d'un concurrent","a dévalisé la diligence de la poste","fait passer de la contrebande sous le nez du Guet"],
@@ -5690,15 +5690,9 @@ function crCapSync(a,F){const Wd=CR_WANTED[a.id];if(!Wd||!Wd.cap||!user||a.propr
       if(ok&&W2)crWantedPub(a,W2,crRank(ui.feu||F));},0);}});
   return h;}
 // Contacts du milieu légal gagnés en livrant une prime (carnet des relations, pas de troupe) : ils te doivent une faveur, ou te renseignent au besoin
-function bhFem(){Object.assign(TL_FEM,{"geôlier":"geôlière","greffier du tribunal":"greffière du tribunal","marchand détroussé":"marchande détroussée","prévôt des routes":"prévôte des routes","avocat":"avocate","avocat réputé":"avocate réputée","noble reconnaissant":"noble reconnaissante","noble influent":"noble influente","magistrat":"magistrate","commandant du Guet":"commandante du Guet"});}
+function bhFem(){Object.assign(TL_FEM,{"sergent du Guet":"sergente du Guet","garde du Guet":"garde du Guet","échevin":"échevine","geôlier":"geôlière","greffier du tribunal":"greffière du tribunal","marchand détroussé":"marchande détroussée","prévôt des routes":"prévôte des routes","avocat":"avocate","avocat réputé":"avocate réputée","noble reconnaissant":"noble reconnaissante","noble influent":"noble influente","magistrat":"magistrate","commandant du Guet":"commandante du Guet"});}
 const BH_CONTACT=[null,["garde du Guet","sergent du Guet","geôlier","greffier du tribunal"],["sergent du Guet","greffier du tribunal","marchand détroussé","prévôt des routes"],["capitaine du Guet","magistrat","avocat","noble reconnaissant"],["commandant du Guet","juge","avocat réputé","noble influent","échevin"]];
-function bhContactChance(c){return c.pl?0.5:0.25+0.1*c.tier;}
-// Capture : jets opposés (d20 + Athlétisme + enquête + PV, contre d20 + Force). Au-dessus de 25 % de ses PV, seul un 20 naturel ;
-// à 25 %, la prise est dure (−8), puis de plus en plus facile jusqu'à +10 ; à 1 % ou moins, automatique
-function bhCapH(S){const E=S.e;return E.pv/Math.max(1,E.max)*100;}
-function bhCapHp(S){const h=bhCapH(S);return h<=1?99:h>25?null:Math.round(-8+18*(25-h)/24);}
-function bhCapB(S){const m=bhCapHp(S);return m===null||m===99?m:(+S.bh.ath||0)+(+S.bh.cb||0)+m;}
-function bhCapPct(S){const b=bhCapB(S),fo=+S.e.fo||0;if(b===99)return 100;let w=0;for(let a=1;a<=20;a++)for(let a2=1;a2<=20;a2++){const r=S.bh.cadv?Math.max(a,a2):a;for(let q=1;q<=20;q++){const ok=b===null?r===20:(r===20||(r!==1&&r+b>q+fo));if(ok)w++;}}return Math.round(w/8000*100);}
+function bhContactChance(c){return c.pl?0.35:0.1+0.05*c.tier;}
 function bhNew(A,c){return {v:1,aid:A.id,c,bid:c.bid,st:0,used:[],lost:[],G:0,E:0,n1:0,log:[],ms:Date.now()};}
 const BH_INV={n1:["💨","Tes questions sont remontées jusqu'à {n} : la piste est froide, et le commanditaire reprend son contrat."],
   m1:["😬","Tu poses trop de questions aux mauvaises personnes. Tu finis par trouver {l}, mais {n} se méfie. Ta prise sera plus difficile."],
@@ -5706,40 +5700,64 @@ const BH_INV={n1:["💨","Tes questions sont remontées jusqu'à {n} : la piste 
   p1:["😎","Un indic bavard te décrit ses habitudes : tu sais quand {n} est seul, à {l}. Ta prise sera plus facile."],
   p2:["🤩","Tu sais tout de {n} : ses habitudes, ses gardes, son point faible. Ta prise sera bien plus facile."],
   n20:["💫","Coup de génie : tu connais même la peur secrète de {n}. Il est à toi : ta prise sera redoutable !"]};
-const BH_STH={n1:["💥","Une caisse s'effondre sous ton pied… {n} se retourne et te fonce dessus, avec l'avantage de la surprise !"],
-  e:["😬","Tu fais du bruit : {n} se prépare et frappera le premier."],
-  norm:["🙂","Tu le suis sans te faire voir jusqu'à {l}. Combat à armes égales (initiative normale)."],
-  adv:["😎","Tu te glisses dans son ombre jusqu'à {l} : avantage à l'initiative."],
-  n20:["💫","Tu surgis de nulle part : {n} est confus, désorienté. Avantage à l'initiative et à tous tes coups !"]};
+const BH_STH={n1:["💥","Une caisse s'effondre sous ton pied… {n} se retourne : toute sa bande te tombe dessus, avec l'avantage de la surprise !"],
+  e:["😬","Tu fais du bruit : {n} se prépare, et ses hommes frappent les premiers, au grand complet."],
+  norm:["🙂","Tu le suis sans te faire voir jusqu'à {l}, et tu assommes un de ses hommes au passage."],
+  adv:["😎","Tu te glisses dans son ombre jusqu'à {l} : deux de ses hommes ne se relèveront pas, et tu as l'avantage à l'initiative."],
+  n20:["💫","Tu le coinces au moment où il est seul, à {l} : pas un seul homme pour le protéger, et il est confus, désorienté !"]};
 function bhFill(t,S){return String(t).split("{n}").join(S.c.n).split("{l}").join(S.c.lieu);}
 const BHK={id:"bh",ls:"rdv-bh-",act:"dt-bh",theme:"bhn",n:2,sfx:"audio/crime/",sfxK:["boo","ok","top","n20","splat"],tbl:[[0,0],[0,0],[0,0],[0,0]],n1:1,
   valid:x=>!!(x.c&&x.c.n),steps:()=>BH_STEPS,sk:(A,F,S,i)=>i?"Discrétion":"Investigation",dd:(A,F,S)=>+S.c.dd||10,pen:()=>0,band:()=>[],mb:()=>0,
   flop:()=>({log:"",card:""}),
   after:S=>{const o=stRoll.last,i=o.i,nat=o.D[0].nat,adj=o.adj;let k;
     if(i===0){k=nat===1?"n1":nat===20?"n20":adj>=20?"p2":adj>=14?"p1":adj>=9?"z":"m1";S.ik=k;S.cb={n1:0,m1:-1,z:0,p1:1,p2:2,n20:2}[k];S.cadv=k==="n20"?1:0;if(k==="n1"){S.lostT=1;S.st=2;}S.log[0]="Investigation : "+o.D[0].tot+(S.c.dd>10?" (ajusté : "+adj+")":"")+". "+esc(bhFill(BH_INV[k][1],S));}
-    else{k=nat===1?"n1":nat===20?"n20":adj>=14?"adv":adj>=9?"norm":"e";S.sk=k;S.log[1]="Discrétion : "+o.D[0].tot+(S.c.dd>10?" (ajusté : "+adj+")":"")+". "+esc(bhFill(BH_STH[k][1],S));}},
+    else{k=nat===1?"n1":nat===20?"n20":adj>=17?"adv":adj>=9?"norm":"e";S.sk=k;S.log[1]="Discrétion : "+o.D[0].tot+(S.c.dd>10?" (ajusté : "+adj+")":"")+". "+esc(bhFill(BH_STH[k][1],S));}},
   caught:()=>false,
   react:(S,o)=>{const X=o.i===0?BH_INV[S.ik]:BH_STH[S.sk];return [X[0],bhFill(X[1],S)];},
-  barH:S=>'<p class="shsub bhst">🔍 Enquête : '+(S.ik?{n1:"piste perdue",m1:"😬 il se méfie",z:"🙂 tu sais où il est",p1:"😎 tu connais ses habitudes",p2:"🤩 tu sais tout de lui",n20:"💫 tu connais sa peur secrète"}[S.ik]:"…")+' · 🥷 Approche : '+(S.sk?{n1:"repéré, il attaque avec avantage",e:"il frappe le premier",norm:"initiative normale",adv:"avantage à l'initiative",n20:"il est confus !"}[S.sk]:"…")+'</p>',
+  barH:S=>'<p class="shsub bhst">🔍 Enquête : '+(S.ik?{n1:"piste perdue",m1:"😬 il se méfie",z:"🙂 tu sais où il est",p1:"😎 tu connais ses habitudes",p2:"🤩 tu sais tout de lui",n20:"💫 tu connais sa peur secrète"}[S.ik]:"…")+' · 🥷 Approche : '+(S.sk?{n1:"repéré, sa bande attaque avec avantage",e:"ses hommes frappent les premiers",norm:"un homme en moins",adv:"deux hommes en moins, avantage à l'initiative",n20:"il est seul et confus !"}[S.sk]:"…")+'</p>',
   gainH:(S,o)=>'',
   stepNote:(S,i)=>i===0?'<p class="shsub crsc">🎯 <strong>'+esc(S.c.n)+'</strong>, '+esc(S.c.race)+', '+esc(S.c.cr)+'. Prime : <strong>'+S.c.po+' po</strong>'+(S.c.mv?' (mort ou vif : la moitié s\'il est mort)':' (vivant seulement)')+'.</p>':'',
   hdr:(a,F,S)=>'🎯 '+esc(S.c.n)+' · '+BH_T[S.c.tier].i+' '+esc(BH_T[S.c.tier].l)+' · prime '+S.c.po+' po'+(S.c.mv?' (mort ou vif)':' (vivant)')+' · DD '+S.c.dd,
   fin:S=>S.lostT?{sfx:"boo",big:"🌫️",h:"Piste perdue…",big2:"🌫️",btn:"🌫️ Rentrer bredouille (1 j)",body:'<p class="shreact">'+esc(bhFill(BH_INV.n1[1],S))+'</p>'}
-    :{sfx:S.sk==="n20"?"n20":S.sk==="adv"?"top":S.sk==="norm"?"ok":"boo",big:"🎯",h:"Tu le tiens !",big2:"⚔️",btn:"⚔️ Lui tomber dessus (1 j)",body:'<p class="shreact">'+esc(bhFill(BH_STH[S.sk||"norm"][1],S))+'</p><p class="shsub">Affaiblis-le sans le tuer, puis 🪢 <strong>capture-le</strong>. Tu n\'auras que 3 essais : choisis bien ton moment.</p>'},
+    :{sfx:S.sk==="n20"?"n20":S.sk==="adv"?"top":S.sk==="norm"?"ok":"boo",big:"🎯",h:"Tu le tiens !",big2:"⚔️",btn:"⚔️ Lui tomber dessus (1 j)",body:'<p class="shreact">'+esc(bhFill(BH_STH[S.sk||"norm"][1],S))+'</p><p class="shsub">Élimine ses hommes, puis rattrape-le, plaque-le et ligote-le avant qu\'il ne disparaisse.</p>'},
   w:{g:"",gi:"",l:"",li:"",pick:"Prêt ?",alone:"Tu chasses seul.",used:"",pickHelp:"",go:"🎯 Commencer la traque",back:"🎯 Reprendre la traque",fin:S=>S.lostT?"🌫️ Rentrer bredouille":"⚔️ Passer à l'attaque",quit:"Fermer",intro:"🎯 Un avis de recherche cloué au tableau de la Guilde…<br><small>🔊 L'expérience est meilleure avec le son !</small>",aria:"Chasse à la prime",xx:"Quitter (la traque reste en cours)"}};
 // L'adversaire : généré (classe d'arène, au niveau du chasseur), ou le portrait de gladiateur d'un vrai criminel
 function bhFoe(c,lvl){const T=BH_T[c.tier]||BH_T[1],nm=c.pl?c.n:c.n+", "+c.race;let E;
   if(c.pl&&c.snap){const P=c.snap;E=arEnemy(T.dif,P.L||lvl,nm);E.L=P.L||lvl;E.xa=E.L>=11?1:0;E.dm=1;E.cls="";E.ca=+P.ca||E.ca;E.at=+P.at||E.at;E.dg=P.dg||E.dg;if(P.arme)E.arme={n:"son arme ("+P.arme+")",ty:null};E.max=E.pv=Math.max(8,+P.pv||E.max);E.joueur=1;}
   else{E=arEnemy(T.dif,lvl,nm);const D=AR_DIFF[T.D]||AR_DIFF.normal,sh=Math.max(0,Math.min(1,(lvl-2)/12));E.L=lvl;E.xa=lvl>=11?1:0;E.dm=D.dg*(1+0.65*sh);E.ca+=D.b;E.at+=D.b;E.sv+=D.b;E.cls=c.cls||"";let pv=E.max*D.pv*(1-0.3*sh);if(E.cls==="brute")pv*=0.8;if(E.cls==="bretteur"||E.cls==="pugiliste")pv*=0.9;E.max=E.pv=Math.max(8,Math.round(pv));}
   E.s=c.n;E.fo=Math.max(1,Math.round(E.at*0.5))+(E.cls==="brute"||E.cls==="pugiliste"?1:0);return E;}
+// La bande : 3 hommes pour un petit malfrat, puis de plus en plus (6, 12, 24) ; une filature réussie en retire 1 ou 2 (il en reste au moins 1), un 20 naturel tous
+const BH_BANDE=[0,3,6,12,24],BH_LDG=[null,"1d6+1","1d6+2","1d8+2","1d8+3"];
+function bhBand(t,sk){const n=BH_BANDE[Math.min(4,Math.max(1,t))];return sk==="n20"?0:sk==="adv"?Math.max(1,n-2):sk==="norm"?Math.max(1,n-1):n;}
+function bhPack(c,lvl,n){const t=Math.min(4,Math.max(1,c.tier)),up=Math.floor((lvl-4)/3),sh=Math.max(0,Math.min(1,(lvl-2)/12)),pvL=4+t+Math.floor(lvl/2);
+  return {n:"Les hommes de "+c.n,s:"ses hommes",pv:n*pvL,max:n*pvL,pvL,nL:n,ca:11+t+Math.max(-1,up),at:2+t+up,dg:BH_LDG[t],sv:1+Math.max(0,up),dm:1+0.65*sh,L:lvl,xa:0,cls:"",bete:false};}
+function bhAlive(S){const E=S.e;return Math.max(0,Math.ceil(Math.max(0,E.pv)/Math.max(1,E.pvL||1)));}
 function bhFight(A,F,S){const c=S.c,lvl=Math.max(1,charLevel(A)||1),sl={},EM=((F.sorts||{}).empl)||{};Object.keys(EM).forEach(x=>{sl[+x]=Math.max(0,+((EM[x]||{}).max)||0);});
-  const E=bhFoe(c,lvl),pv=+((F.pv||{}).max)||+((A.stats||{}).pv)||10;
+  const Ld=bhFoe(c,lvl),nb=bhBand(c.tier,S.sk||"norm"),E=nb?bhPack(c,lvl,nb):Object.assign({},Ld),pv=+((F.pv||{}).max)||+((A.stats||{}).pv)||10;
+  Ld.cx=[0,0,1,2,3][Math.min(4,Math.max(1,c.tier))];
   ui.arF={aid:A.id,ar:"locale",rg:0,adv:c.n,s0:c.n,p:{pv,max:pv,ca:+F.ca||+((A.stats||{}).ca)||10},e:E,slots:sl,max:Object.assign({},sl),mod:{cha:tlBonus(A,F,"mod.cha"),sag:tlBonus(A,F,"mod.sag")},log:[],menu:"",L:lvl,cls:arCls(A),u:{},sav:{for:tlBonus(A,F,"sauv.for"),con:tlBonus(A,F,"sauv.con"),ath:Math.max(tlBonus(A,F,"Athlétisme"),tlBonus(A,F,"Acrobaties"))},pn:A.nom,ini:0,side:"p",
-    bh:{c,cb:+S.cb||0,cadv:S.cadv?1:0,sk:S.sk||"norm",ath:tlBonus(A,F,"Athlétisme")},advAll:S.sk==="n20"?1:0,foeAll:S.sk==="n1"?1:0};
-  ui.arF.log.push("🎯 "+esc(bhFill(BH_STH[S.sk||"norm"][1],S))+" Affaiblis-le sans le tuer, puis capture-le !");ui.dtOpen="bh";}
+    bh:{c,cb:+S.cb||0,tadv:(S.cadv||S.sk==="n20")?1:0,sk:S.sk||"norm",nb,cd:nb?nb+2:4,Ld,step:0,chase:nb?0:1,dex:tlBonus(A,F,"mod.dex"),ath:tlBonus(A,F,"Athlétisme"),esc:tlBonus(A,F,"Escamotage"),hit:bhHitB(F)},foeAll:S.sk==="n1"?1:0};
+  if(!nb){const S2=ui.arF;S2.ini=1;S2.side="p";S2.e=Ld;}
+  ui.arF.log.push("🎯 "+esc(bhFill(BH_STH[S.sk||"norm"][1],S))+(nb?(nb>1?" Élimine ses "+nb+" hommes":" Élimine son dernier homme")+" avant qu'il ne file !":" Attrape-le !"));ui.dtOpen="bh";}
+function bhHitB(F){const H=glActs(F).filter(x=>(x.t||"atk")==="atk").map(x=>parseInt(String(x.hit||"").replace(/[^\d+-]/g,""),10)).filter(x=>!isNaN(x));return H.length?Math.max.apply(null,H):0;}
+// La course-poursuite : l'attraper (Dextérité), le plaquer (Athlétisme), le ligoter (Escamotage) ; un échec, et c'est reparti pour la course (et il gagne du terrain)
+const BH_CH=[["🏃","Le rattraper","dex","Dextérité","cx"],["🤼","Le plaquer au sol","ath","Athlétisme","cx"],["🪢","Le ligoter","esc","Escamotage","cx"]];
+function bhChaseH(S){const B=S.bh,st=BH_CH[B.step],L=B.Ld;return '<div class="bhchase"><p class="arturn me">'+st[0]+' Course-poursuite · '+esc(st[1])+' ('+(B.step+1)+'/3) · ⏳ '+B.cd+' tour'+(B.cd>1?'s':'')+' avant qu\'il ne disparaisse</p><div class="tbtourb"><button class="btn gold" type="button" data-a="dt-ar-chase" data-v="go">'+st[0]+' '+esc(st[1])+' <em>('+esc(st[3])+')</em></button>'+(B.c.mv?'<button class="btn sm" type="button" data-a="dt-ar-chase" data-v="kill">🗡️ L\'abattre (mort ou vif : demi-prime)</button>':'')+'</div></div>';}
+async function bhChase(A,S,v){const B=S.bh,L=B.Ld,nm=esc(B.c.n);AR_TRAY=[];AR_WHO="p";S.tray=AR_TRAY;S.tid=++AR_TID;S.t0=0;
+  if(v==="kill"&&B.c.mv){const r=arD20(B.hit,!!B.tadv);const ok=r.nat===20||(r.nat!==1&&r.tot>=L.ca);S.log.push("🗡️ Tu frappes pour tuer : 🎲 "+r.nat+" "+shSg(B.hit)+" = <strong>"+r.tot+"</strong>"+(ok?" : "+nm+" s'effondre, mort.":" : raté, il esquive et file de plus belle."));arSay(S,ok?nm+" s'effondre !":"Raté !",ok?"hit":"miss");
+    if(ok){S.e=Object.assign({},L,{pv:0});S.bhKill=1;await arPlay(S);if(ui.arF!==S)return;S.fin="☠️ "+nm+" s'effondre.";await arEnd(A,true);render();return;}
+    B.cd--;}
+  else{const st=BH_CH[B.step],b=(+B[st[2]]||0)+(+B.cb||0),r=arD20(b,!!B.tadv,S.pc==="restrained"),q=1+Math.floor(Math.random()*20),ok=r.nat===20||(r.nat!==1&&r.tot>q+(+L[st[4]]||0));
+    S.log.push(st[0]+" "+esc(st[1])+" : 🎲 "+r.nat+(B.tadv?" (avantage)":"")+" "+shSg(B[st[2]]||0)+" ("+st[3]+")"+((+B.cb||0)?" "+shSg(B.cb)+" (enquête)":"")+" = <strong>"+r.tot+"</strong>"+(r.nat===20?" (20 naturel !)":r.nat===1?" (1 naturel…)":"")+" : "+(ok?["tu le rattrapes !","il est plaqué au sol !","<strong>"+nm+" est ligoté !</strong>"][B.step]:["il te distance…","il se dégage, se relève et détale !","il se tortille hors des cordes et détale !"][B.step]));
+    arSay(S,ok?["Rattrapé !","Plaqué !","Ligoté !"][B.step]:"Il t'échappe !",ok?"hit":"miss");
+    if(ok&&B.step===2){S.capt=1;await arPlay(S);if(ui.arF!==S)return;S.fin="🪢 "+nm+" est ligoté et ne bouge plus.";await arEnd(A,true);render();return;}
+    if(ok)B.step++;else{B.step=0;B.cd--;}}
+  if(B.cd<=0){S.esc=1;S.log.push("💨 "+nm+" tourne au coin d'une ruelle… et disparaît.");await arPlay(S);if(ui.arF!==S)return;S.fin="💨 "+nm+" a disparu.";await arEnd(A,false);render();return;}
+  await arPlay(S);render();}
+
 async function bhEnd(A,S,win){const B=S.bh,c=B.c,lvl=Math.max(1,Math.min(20,S.L||1)),LOW=AR_XP_LOW[lvl-1],capt=!!S.capt,kill=win&&!capt,po=capt?c.po:kill&&c.mv?Math.round(c.po/2):0,ko=!win&&S.p&&S.p.pv<=0,rn=(bureaux.find(b=>b.id===c.bid)||{}).nom||c.bid;
   const xp=Math.max(1,Math.round(LOW*(capt?0.3+0.1*c.tier:kill&&c.mv?0.15+0.05*c.tier:kill?0.1:0.05)));
-  const res=capt?"capturé (+"+po+" po)":kill?(c.mv?"tué (demi-prime : +"+po+" po)":"tué : pas de prime"):S.esc?"la cible s'est dégagée trois fois et s'est enfuie":"la cible s'est échappée";
+  const res=capt?"capturé (+"+po+" po)":kill?(c.mv?"tué (demi-prime : +"+po+" po)":"tué : pas de prime"):S.esc?"la cible s'est enfuie":"la cible s'est échappée";
   const ok=await run("Prime",()=>dtDo(A,0,"Prime : "+c.n+" à "+rn+" : "+res,F=>{const o={};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(ko)hfBump(F,o,"ko");return o;}));
   if(ok&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp,t:("Prime : "+c.n+" ("+res+")").slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP de la prime",e));
   if(ok&&capt&&c.pl&&user)setDoc(doc(db,"wanted",c.pl),{cap:{[c.bid]:{ms:Date.now(),n:String(A.nom||"").slice(0,60)}}},{merge:true}).catch(e=>console.warn("capture",e));
@@ -5747,16 +5765,16 @@ async function bhEnd(A,S,win){const B=S.bh,c=B.c,lvl=Math.max(1,Math.min(20,S.L|
   if(ok&&ko&&Math.random()<0.25)tlComp(A,"prime","Blessé en traquant "+c.n+" : désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long.").catch(()=>{});
   S.fin=(capt?"🪢 <strong>"+esc(c.n)+" est capturé !</strong> Tu le livres au Guet de "+esc(rn)+" : <strong>+"+po+" po</strong>."+(c.pl?" Il perd deux étoiles dans la région.":"")+(ct?" 🤝 <strong>"+esc(ct)+"</strong> te remercie en personne : un contact de plus dans ton carnet des relations, qui te doit une faveur.":"")
     :kill?(c.mv?"☠️ "+esc(c.n)+" ne se relèvera pas. « Mort ou vif » : la Guilde te verse la moitié de la prime, <strong>+"+po+" po</strong>.":"☠️ "+esc(c.n)+" ne se relèvera pas… Le contrat le voulait vivant : <strong>pas de prime</strong>.")
-    :S.esc?"💨 Trois prises ratées : "+esc(c.n)+" t'a glissé entre les doigts et s'est enfui. Contrat perdu.":(S.p&&S.p.pv<=0&&/Abandon/.test(S.fin||"")?"🏳️ Tu abandonnes.":"💫 Tu t'effondres, à bout de forces.")+" 💨 "+esc(c.n)+" en profite pour s'échapper. Contrat perdu.")+(ok?" ✨ +"+xp+" XP.":"");}
+    :S.esc?"💨 "+esc(c.n)+" t'a filé entre les doigts. Contrat perdu.":(S.p&&S.p.pv<=0&&/Abandon/.test(S.fin||"")?"🏳️ Tu abandonnes.":"💫 Tu t'effondres, à bout de forces.")+" 💨 "+esc(c.n)+" en profite pour s'échapper. Contrat perdu.")+(ok?" ✨ +"+xp+" XP.":"");}
 function bhView(a,F,bal,dm){crWantedListen();const S=stLoad(BHK,a.id),done=bhDone(a.id);
   let h='<details class="dtact"'+(ui.dtOpen==="bh"?' open':'')+'><summary data-a="dt-open" data-v="bh">🎯 Chasseur de primes</summary>';
-  h+='<details class="atlrules"><summary>📖 Règles de la chasse</summary><p class="desc">1 jour par contrat, en trois étapes. <strong>🔍 Retrouver sa trace</strong> (Investigation) : plus ton enquête est bonne, plus ta prise sera facile ; sur un 1 naturel, la piste est perdue, et le contrat aussi. <strong>🥷 Le filer</strong> (Discrétion) : 1 naturel, il te repère et t\'attaque avec l\'avantage pendant tout le combat · 2-8 il frappe le premier · 9-13 initiative normale · 14+ avantage à l\'initiative · 20 naturel, il est confus : avantage à l\'initiative et à tous tes coups. <strong>⚔️ Le combat</strong> se joue comme à l\'arène (ta fiche de gladiateur 🛡️). Affaiblis-le sans le tuer, puis 🪢 <strong>Capturer</strong> (ton action, contre sa Force). Tant qu\'il est en forme, il se dégagera presque à coup sûr ; plus il est affaibli, plus la prise est facile. À toi d\'apprendre quand tenter ta chance ! Tu n\'as que <strong>3 essais</strong> : à la troisième prise ratée, il se libère et s\'enfuit. S\'il tombe à 0 PV, il est mort : pas de prime, sauf pour les contrats « mort ou vif » (la moitié). Si tu tombes, il s\'échappe. Les vrais criminels de la région (2 étoiles et plus) sont aussi au tableau : capturés, ils perdent deux étoiles. Livrer une prime peut te valoir un contact du milieu légal (garde, greffier, avocat, magistrat, noble…) dans ton carnet des relations : il te doit une faveur, ou te renseigne au besoin.</p></details>';
+  h+='<details class="atlrules"><summary>📖 Règles de la chasse</summary><p class="desc">1 jour par contrat, en trois étapes. <strong>🔍 Retrouver sa trace</strong> (Investigation) : plus ton enquête est bonne, plus ta prise sera facile ; sur un 1 naturel, la piste est perdue, et le contrat aussi. <strong>🥷 Le filer</strong> (Discrétion) : 1 naturel, il te repère et toute sa bande t\'attaque avec l\'avantage pendant tout le combat · 2-8 ses hommes frappent les premiers, au complet · 9-16 un homme en moins · 17+ deux hommes en moins et l\'avantage à l\'initiative (il en reste toujours au moins un) · 20 naturel, tu le coinces seul : pas un homme, et l\'avantage sur tes jets de poursuite. <strong>⚔️ Ses hommes</strong> (3 pour un petit malfrat, bien plus pour les gros poissons) se combattent comme à l\'arène (ta fiche de gladiateur 🛡️), pendant qu\'il cherche à filer : élimine-les avant qu\'il ne disparaisse. <strong>🏃 La poursuite</strong> : le rattraper (Dextérité), le plaquer au sol (Athlétisme), le ligoter (Escamotage), avec le bonus de ton enquête ; un échec, il se relève et c\'est reparti pour la course, et il gagne du terrain. Les contrats « mort ou vif » te laissent l\'abattre, pour la moitié de la prime. Si tu tombes, il s\'échappe.  (2 étoiles et plus) sont aussi au tableau : capturés, ils perdent deux étoiles. Livrer une prime peut te valoir un contact du milieu légal (garde, greffier, avocat, magistrat, noble…) dans ton carnet des relations : il te doit une faveur, ou te renseigne au besoin.</p></details>';
   if(ui.arF&&ui.arF.bh&&ui.arF.aid===a.id)return h+arView(a,F)+'</details>';
   if(S)return h+stView(BHK,a,F,S)+'</details>';
   const L=bhBoard(a).filter(c=>done.indexOf(c.id)<0),rn=(bureaux.find(b=>b.id===dtRegOf(a))||{}).nom||dtRegOf(a);
   h+='<div class="mpform">'+dtRegField(a,"bh")+'</div><p class="desc">📜 Le tableau des primes de la Guilde à '+esc(rn)+' (renouvelé chaque jour) :</p>';
   if(!L.length)h+='<p class="desc">Plus de contrat aujourd\'hui ici. Reviens demain, ou va voir le tableau d\'une autre région.</p>';
-  h+='<ul class="tbtourl bhboard">'+L.map(c=>{const T=BH_T[c.tier];return '<li><div><strong>'+(c.pl?'🦹 ':T.i+' ')+esc(c.n)+'</strong>, '+esc(c.race)+', '+esc(c.cr)+'.<br><small>'+esc(T.l)+' · DD '+c.dd+' · '+(c.mv?'mort ou vif':'vivant seulement')+(c.cls?' · '+esc((AR_CLS[c.cls]||{}).i||"")+' '+esc((AR_CLS[c.cls]||{}).l||""):'')+'</small></div><button class="btn gold sm" type="button" data-a="dt-bh-take" data-v="'+esc(c.id)+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy||ui.arF?' disabled':'')+'>💰 '+c.po+' po · Accepter (1 j)</button></li>';}).join("")+'</ul>';
+  h+='<ul class="tbtourl bhboard">'+L.map(c=>{const T=BH_T[c.tier];return '<li><div><strong>'+(c.pl?'🦹 ':T.i+' ')+esc(c.n)+'</strong>, '+esc(c.race)+', '+esc(c.cr)+'.<br><small>'+esc(T.l)+' · DD '+c.dd+' · '+(c.mv?'mort ou vif':'vivant seulement')+' · '+(c.pl?'sa bande':BH_BANDE[c.tier]+' hommes de main')+'</small></div><button class="btn gold sm" type="button" data-a="dt-bh-take" data-v="'+esc(c.id)+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy||ui.arF?' disabled':'')+'>💰 '+c.po+' po · Accepter (1 j)</button></li>';}).join("")+'</ul>';
   return h+'</details>';}
 
 function dtPrest(F){const L=((((F||{}).celeb||{}).hf||{}).prest);return Array.isArray(L)?L:[];}
@@ -6473,7 +6491,7 @@ function arTrayView(S,a,E){const T=S.tray||[];if(!T.length)return '<div class="a
   return '<div class="artray" aria-label="Dés du tour">'+(me.length?'<div class="artrow"><span class="artnm">'+esc(a.nom)+'</span>'+me.map(d=>arDie(d,(d.id>seen?i++:0),d.id>seen)).join("")+'</div>':'')+(S.wait?'<div class="artrow artwait"><span class="artnm">'+esc(E.s||E.n)+'</span><em>prépare sa riposte…</em></div>':fo.length?'<div class="artrow"><span class="artnm">'+esc(E.s||E.n)+'</span>'+fo.map(d=>arDie(d,(d.id>seen?i++:0),d.id>seen)).join("")+'</div>':'')+'</div>';}
 function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const O=S.ov,E=O?Object.assign({},S.e,{pv:O.ep}):S.e,P=O?Object.assign({},S.p,{pv:O.pp,tmp:O.pt}):S.p,bar=(v,m)=>'<span class="arbar"><i style="width:'+Math.max(0,Math.round(v/m*100))+'%"></i></span>';
   const act=S.fin?"":S.side==="e"?"e":"p";
-  let h=(S.fin?'':!S.ini?'<p class="arturn me">🎲 Le combat va commencer : qui frappera le premier ?</p>':'<p class="arturn '+(act==="e"?'foe':'me')+'">'+(act==="e"?'🗡️ Tour '+(S.rnd||1)+' · Au tour de '+esc(E.s||E.n)+'…':'⚔️ Tour '+(S.rnd||1)+' · À toi de jouer, '+esc(a.nom)+' !')+'</p>')+'<div class="arfight"><div class="arside'+(act==="p"?' actif':'')+'"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+(S.rage?' · <strong>😤 en rage</strong>':'')+(P.tmp>0?' · 🐻 +'+P.tmp+' PV temp.':'')+(S.insp?' · 🎶 inspiré':'')+(S.pc==="restrained"?' · <strong>entravé</strong>':'')+(S.ba?' · <em>action bonus utilisée</em>':'')+'</p></div><div class="arvs">VS</div><div class="arside'+(act==="e"?' actif foe':'')+'"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p>'+(E.cls?'<p class="desc">'+esc(arFoeTxt(E))+'</p>':'')+'</div></div>';
+  let h=(S.fin?'':!S.ini?'<p class="arturn me">🎲 Le combat va commencer : qui frappera le premier ?</p>':'<p class="arturn '+(act==="e"?'foe':'me')+'">'+(act==="e"?'🗡️ Tour '+(S.rnd||1)+' · Au tour de '+esc(E.s||E.n)+'…':'⚔️ Tour '+(S.rnd||1)+' · À toi de jouer, '+esc(a.nom)+' !')+'</p>')+'<div class="arfight"><div class="arside'+(act==="p"?' actif':'')+'"><p class="arnm">'+esc(a.nom)+'</p>'+bar(P.pv,P.max)+'<p>'+P.pv+' / '+P.max+' PV · CA '+P.ca+(S.rage?' · <strong>😤 en rage</strong>':'')+(P.tmp>0?' · 🐻 +'+P.tmp+' PV temp.':'')+(S.insp?' · 🎶 inspiré':'')+(S.pc==="restrained"?' · <strong>entravé</strong>':'')+(S.ba?' · <em>action bonus utilisée</em>':'')+'</p></div><div class="arvs">VS</div><div class="arside'+(act==="e"?' actif foe':'')+'"><p class="arnm">'+(E.bete?'🐾 ':'⚔️ ')+esc(E.nL?E.n+' ('+bhAlive(S)+' debout)':E.n)+'</p>'+bar(E.pv,E.max)+'<p>'+Math.max(0,E.pv)+' / '+E.max+' PV · CA '+E.ca+(S.cond?' · <strong>'+esc((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1])+'</strong>':'')+'</p>'+(E.cls?'<p class="desc">'+esc(arFoeTxt(E))+'</p>':'')+'</div></div>';
   h+='<ul class="arlog">'+(O?S.log.slice(0,O.ln):S.log).slice(-7).map(l=>'<li>'+l+'</li>').join("")+'</ul>'+arTrayView(O?Object.assign({},S,{tray:(S.tray||[]).slice(0,O.tn)}):S,a,E);
   if(S.busy){if(!O)return h;const OD=(S.tray||[]).slice(O.t0,O.tn),rows=[["p",a.nom],["e",E.s||E.n]].map(w=>{const L=OD.map((d,i)=>[d,i]).filter(z=>(z[0].w==="e"?"e":"p")===w[0]);return L.length?'<div class="arovr"><small>'+esc(w[1])+'</small>'+L.map(z=>arDie(z[0],Math.max(0,O.t0+z[1]-O.an0),O.t0+z[1]>=O.an0)).join("")+'</div>':'';}).join("");
     if(O.c)return h+'<div class="arov k-fail" data-a="dt-ar-ovskip" role="status" aria-live="assertive"><div class="arfail"><b class="arfd">1</b><small>Échec critique !</small><span>'+esc(O.c.t)+'</span><p>'+esc(O.c.d)+'</p><strong>'+esc(O.c.e)+'</strong></div>'+(rows?'<div class="arovd">'+rows+'</div>':'')+'<em>Touche pour passer</em></div>';
@@ -6483,9 +6501,10 @@ function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const O
   if(S.warn)h+='<p class="desc warn">⚠️ '+esc(S.warn)+'</p>';
   if(!S.ini)return h+'<div class="tbtourb"><button class="btn gold" type="button" data-a="dt-ar-init">🎲 Lancer l\'initiative</button></div>';
   if(S.rw)return h+'<div class="arreac"><p><strong>⚡ Réaction ?</strong> <span class="desc">'+esc(E.s||E.n)+' t\'a touché ('+S.rq.tot+' contre ta CA '+S.rq.ca+', −'+S.rq.d+' PV). Vite !</span></p><div class="arbarre"><i></i></div><div class="tbtourb">'+S.rw.opts.map(o=>'<button class="btn gold sm" type="button" data-a="dt-ar-reac" data-v="'+o.k+'">'+esc(o.l)+' <em>'+esc(o.d)+'</em></button>').join("")+'<button class="btn sm" type="button" data-a="dt-ar-reac" data-v="">Laisser passer</button></div></div>';
+  if(S.bh&&S.bh.chase)return h+bhChaseH(S)+'<div class="arflee"><button class="linkbtn" type="button" data-a="dt-ar-flee">🏳️ Abandonner la poursuite</button></div>';
+  if(S.bh&&!S.bh.chase&&S.ini)h+='<p class="desc">⏳ '+esc(S.bh.c.n)+' cherche à filer : '+S.bh.cd+' tour'+(S.bh.cd>1?'s':'')+' pour éliminer ses hommes.</p>';
   const M=S.menu||"",A=glActs(F),slotTxt=n=>n?' · niv. '+n+' ('+(S.slots[n]||0)+' empl.)':'';
   h+='<div class="tbtourb armenu">'+[["atk","⚔️ Attaquer"],["sort","✨ Sort"],["soin","🧪 Se soigner"]].concat(S.cls&&S.cls.length?[["cap","🌟 Capacités"]]:[]).map(x=>'<button class="btn sm'+(M===x[0]?' on':'')+'" type="button" data-a="dt-ar-menu" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'</div>';
-  if(S.bh){const tl=3-(S.bh.tries||0);h+='<div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-capt">🪢 Capturer <em>('+tl+' essai'+(tl>1?'s':'')+' restant'+(tl>1?'s':'')+')</em></button></div>';}
   const flee='<div class="arflee"><button class="linkbtn" type="button" data-a="dt-ar-flee">🏳️ Abandonner le combat</button></div>';
   if(M==="cap")return h+'<ul class="tbtourl">'+arCaps(S).map(c=>'<li><button class="btn sm" type="button" data-a="dt-ar-cap" data-v="'+c.k+'"'+(c.ok&&!(c.ba&&S.ba)?'':' disabled')+'><strong>'+esc(tt(c.l))+'</strong>'+(c.r?' · '+esc(c.r):'')+' <em>'+esc(c.d)+'</em></button></li>').join("")+'</ul>'+flee;
   if(M){let L=A.map((x,i)=>Object.assign({i},x)).filter(x=>(x.t||"atk")===M||(M==="sort"&&x.t==="auto"));let pots=[];
@@ -6496,7 +6515,7 @@ function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const O
   return h+flee;}
 function arPotDice(n){return /majeur/i.test(n)?"8d4+8":/supérieur|superieur/i.test(n)?"4d4+4":/suprême|supreme/i.test(n)?"10d4+20":"2d4+2";}
 // tour de l'ennemi
-function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0)return;E.turn=(E.turn||0)+1;if(E.caT){E.ca+=E.caT;E.caT=0;}
+function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0||(S.bh&&S.bh.chase))return;E.turn=(E.turn||0)+1;if(E.caT){E.ca+=E.caT;E.caT=0;}
   if(E.skipN){E.skipN=0;arLS(S,"🌀 "+nm+" se remet de son échec critique et perd son tour.");S.cond="";return;}
   if(S.cond&&GL_SKIP.indexOf(S.cond)>=0){arLS(S,"😵 "+nm+" est "+esc(((PT_CONDS.find(k=>k[0]===S.cond)||[,""])[1]||"").toLowerCase())+" et perd son tour.");S.cond="";return;}
   const c=E.cls,lo=E.pv<E.max*0.5,push=x=>{S.log.push(x.t);return x;},dd=8+E.at;
@@ -6509,6 +6528,7 @@ function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0
   else if(c==="bete"&&E.bt==="charge"&&E.turn===1){const x=push(arFoeAtk(S,{l:nm+" charge",ic:"🐗",plus:"1d8",pl:"élan"}));
     if(x.hit&&P.pv>0){const v=arSave(S,"for",dd);arLS(S,"Sauvegarde de Force ("+v.tot+(v.adv?", avantage":"")+" contre DD "+dd+") : "+(v.ok?"tu restes debout.":"tu tombes à la renverse !"));if(!v.ok){S.pc="prone";push(arFoeAtk(S,{adv:true,l:nm+" mord à terre",ic:"🦷"}));S.pc="";}}}
   else if(c==="bete"&&E.bt==="etreinte"){const x=push(arFoeAtk(S,{ic:"🐾"}));if(x.hit&&S.pc!=="restrained"&&P.pv>0){const v=arSave(S,"for",dd);arLS(S,"Étreinte ! Sauvegarde de Force ("+v.tot+(v.adv?", avantage":"")+" contre DD "+dd+") : "+(v.ok?"tu te dégages.":"tu es entravé !"));if(!v.ok){S.pc="restrained";S.pcT=E.turn;}}}
+  else if(S.bh&&E.nL){const n=Math.min(2,bhAlive(S));for(let i=0;i<n&&P.pv>0;i++)push(arFoeAtk(S,{l:"Un homme de "+esc(S.bh.c.n)+(i?" (un autre)":""),ic:"🗡️"}));}
   else push(arFoeAtk(S,{}));
   if(E.xa&&c!=="bretteur"&&c!=="pugiliste"&&P.pv>0&&E.pv>0)push(arFoeAtk(S,{l:esc(E.s||E.n)+" enchaîne (attaque supplémentaire)"}));
   if(S.pc==="restrained"&&S.pcT<E.turn&&P.pv>0){const v=arSave(S,"ath",dd);arLS(S,"Tu luttes pour te libérer (Athlétisme "+v.tot+" contre DD "+dd+") : "+(v.ok?"libre !":"toujours entravé."));if(v.ok)S.pc="";}
@@ -6520,7 +6540,7 @@ async function arNext(A,S){S.pT=(S.pT||0)+1;if(S.lockFresh)S.lockFresh=0;else S.
   if(S.surge){arEndTurn(S);await arPlay(S);return;}
   if(S.boss){crLarbAtk(S,true);await arPlay(S);if(ui.arF!==S)return;if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);render();return;}}
   await arFoePhase(A,S);}
-function arNewRound(S){S.rnd=(S.rnd||1)+1;S.log.push('<span class="arsep">— Tour '+S.rnd+' —</span>');}
+function arNewRound(S){S.rnd=(S.rnd||1)+1;if(S.bh&&!S.bh.chase){S.bh.cd--;if(S.bh.cd>0)S.log.push("⏳ "+esc(S.bh.c.n)+" recule vers la sortie… ("+S.bh.cd+" tour"+(S.bh.cd>1?"s":"")+")");}S.log.push('<span class="arsep">— Tour '+S.rnd+' —</span>');}
 // Tour de l'adversaire : bulle « C'est le tour de… », ses attaques, ta réaction éventuelle (3 s), puis « C'est ton tour »
 async function arFoePhase(A,S){if(S.first==="e"&&S.pT>0)arNewRound(S);S.side="e";AR_WHO="e";S.rq=null;arSay(S,"C'est le tour de "+arEN(S)+" !","tourE");arEndTurn(S);await arPlay(S);if(ui.arF!==S)return;
   if(S.rq&&S.rq.d>0){const F=ui.feu&&feuId===A.id?ui.feu:null,O=arReacs(A,F,S);if(O.length){S.rw={opts:O,t:Date.now()};render();const k=await new Promise(res=>{S.rwRes=res;setTimeout(()=>res(null),3000);});S.rwRes=null;S.rw=null;AR_WHO="p";if(k&&k!=="skip")arReacApply(S,k,O.find(o=>o.k===k));else S.log.push(k==="skip"?"🤷 Tu laisses passer.":"⏱️ Trop tard : pas de réaction.");await arPlay(S);if(ui.arF!==S)return;}}
@@ -6540,11 +6560,12 @@ function arReacApply(S,k,o){const P=S.p,E=S.e,q=S.rq,use=()=>{const n=arSlotFree
   if(k==="rebuke"){const n=use(),H=glHit(o.x)||{},dd=H.dd||13,r=arFoeSave(E.sv);let d=arRoll("2d10")+Math.max(0,n-1)*arRoll("1d10");if(r.tot>=dd)d=Math.floor(d/2);E.pv-=d;arLS(S,"🔥 Représailles infernales ! "+esc(E.s||E.n)+" "+(r.tot>=dd?"résiste à moitié":"brûle")+" : −"+d+" PV (emplacement niv. "+n+").");}}
 function arEndTurn(S){if(S.e.pv<=0)return;if(S.surge){S.surge=false;arLS(S,"⚡ Sursaut : tu rejoues aussitôt !");return;}
   arEnemyTurn(S);if(S.boss&&S.p.pv>0)crLarbAtk(S,false);if(S.stunNext&&S.p.pv>0){S.stunNext=0;arLS(S,S.skipTxt||"💫 Étourdi, tu perds ton tour.");S.skipTxt="";S.pc="stunned";arEnemyTurn(S);S.pc="";}S.ba=S.baLock?1:0;S.baLock=0;S.snk=0;S.vise=!!S.advN;S.advN=0;if(S.caT){S.p.ca-=S.caT;S.caT=0;}}
-function arCheckEnd(S){if(S.e.pv<=0)S.fin="🏆 "+esc(S.e.s||S.e.n)+" s'effondre. Victoire !";else if(S.p.pv<=0)S.fin="💫 Tu t'effondres sur le sable. Défaite…";return !!S.fin;}
+function arCheckEnd(S){if(S.bh&&!S.bh.chase&&S.e.nL){if(S.e.pv<=0){S.bh.chase=1;S.bh.cd=Math.max(4,S.bh.cd);S.e=S.bh.Ld;S.log.push("🏃 Ses hommes sont à terre ! "+esc(S.bh.c.n)+" détale : rattrape-le !");return false;}if(S.bh.cd<=0&&S.p.pv>0){S.esc=1;S.fin="💨 "+esc(S.bh.c.n)+" a profité de la bagarre pour filer.";return true;}}
+  if(S.e.pv<=0)S.fin="🏆 "+esc(S.e.s||S.e.n)+" s'effondre. Victoire !";else if(S.p.pv<=0)S.fin="💫 Tu t'effondres sur le sable. Défaite…";return !!S.fin;}
 async function arAct(A,b,a){const S=ui.arF;if(!S)return;if(a==="dt-ar-ovskip"){if(S.ovRes)S.ovRes();return;}if(S.fin)return;if(a==="dt-ar-reac"){if(S.rwRes)S.rwRes(b.getAttribute("data-v")||"skip");return;}if(S.busy||S.rw)return;const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;S.warn="";if(a!=="dt-ar-menu"){AR_TRAY=[];AR_WHO="p";S.tray=AR_TRAY;S.tid=++AR_TID;S.t0=0;S.rTxt="";S.lastSay=null;}
   if(a==="dt-ar-menu"){S.menu=S.menu===b.getAttribute("data-v")?"":b.getAttribute("data-v");return;}
   // Initiative : d20 + Dextérité contre l'adversaire ; égalité pour le joueur
-  if(a==="dt-ar-init"){if(S.ini)return;S.ini=1;S.pn=S.pn||A.nom;arMark(S);AR_WHO="p";const bi=S.bh?S.bh.sk:"",rp=arD20(tlBonus(A,F,"mod.dex"),bi==="adv"||bi==="n20");AR_WHO="e";const re=arD20(arFoeIni(S.e));AR_WHO="p";S.first=bi==="e"||bi==="n1"?"e":rp.tot>=re.tot?"p":"e";if(bi==="e"||bi==="n1")S.log.push("👁️ Il t'a repéré : il frappe le premier"+(bi==="n1"?", et il a l'avantage sur toi pendant tout le combat !":"."));if(bi==="n20")S.log.push("💫 Il est confus et désorienté : tu as l'avantage sur tous tes coups.");
+  if(a==="dt-ar-init"){if(S.ini)return;S.ini=1;S.pn=S.pn||A.nom;arMark(S);AR_WHO="p";const bi=S.bh?S.bh.sk:"",rp=arD20(tlBonus(A,F,"mod.dex"),bi==="adv"||bi==="n20");AR_WHO="e";const re=arD20(arFoeIni(S.e));AR_WHO="p";S.first=bi==="e"||bi==="n1"?"e":rp.tot>=re.tot?"p":"e";if(bi==="e"||bi==="n1")S.log.push("👁️ Ils t'ont repéré : ses hommes frappent les premiers"+(bi==="n1"?", avec l'avantage pendant tout le combat !":"."));
     S.log.push("🎲 Initiative : "+esc(A.nom)+" "+rp.tot+" · "+esc(S.e.s||S.e.n)+" "+re.tot+" → "+(S.first==="p"?esc(A.nom):esc(arEN(S)))+" commence.");
     arSay(S,"🎲 Initiative ! "+A.nom+" : "+rp.tot+" · "+arEN(S)+" : "+re.tot,"init");
     if(S.first==="p"){arSay(S,A.nom+" agit en premier !","tour");arSay(S,"C'est ton tour, "+A.nom+" !","tour");await arPlay(S);}
@@ -6571,17 +6592,7 @@ async function arAct(A,b,a){const S=ui.arF;if(!S)return;if(a==="dt-ar-ovskip"){i
     if(k==="arts"||k==="deluge"){const x=arMartial(F);if(!x||glCheck(x)){S.warn="Il te faut une attaque à mains nues bien configurée dans ta fiche de gladiateur.";return;}if(k==="deluge")S.u.deluge=(S.u.deluge||0)+1;
       for(let i=0;i<(k==="deluge"?2:1)&&S.e.pv>0;i++)S.log.push(arHit(S,x,{nm:(k==="deluge"?"🌀 Déluge : ":"👊 ")+x.n}));}
     if(C.ba)S.ba=1;S.menu="";sayNew();await arPlay(S);if(ui.arF!==S)return;if(arCheckEnd(S)){await arEnd(A,S.e.pv<=0);render();}return;}
-  if(a==="dt-ar-capt"){if(!S.bh||!S.ini||S.side==="e"||(S.bh.tries||0)>=3)return;arMark(S);S.bh.tries=(S.bh.tries||0)+1;const E=S.e,b=bhCapB(S),hm=bhCapHp(S),hp=Math.max(0,Math.ceil(bhCapH(S)));let ok,txt;
-    const ch=bhCapH(S),how=ch<=1?"Il ne tient plus debout : tu le ligotes sans qu'il puisse résister.":ch>25?"Il est encore bien trop en forme…":ch>12?"Il vacille, mais il se débat comme un diable…":"Il est à bout de forces…";
-    if(b===99){ok=true;txt="🪢 "+how;}
-    else{const pb=(+S.bh.ath||0)+(+S.bh.cb||0);AR_WHO="p";const r=arD20(pb,!!S.bh.cadv,S.pc==="restrained"),q=1+Math.floor(Math.random()*20);ok=b===null?r.nat===20:(r.nat===20||(r.nat!==1&&r.nat+b>q+(+E.fo||0)));
-      const nat=r.nat;
-      txt="🪢 Tu tentes de le ligoter : 🎲 "+nat+(S.bh.cadv?" (avantage)":"")+" "+shSg(S.bh.ath||0)+" (Athlétisme)"+((+S.bh.cb||0)?" "+shSg(S.bh.cb)+" (enquête)":"")+" = <strong>"+(nat+pb)+"</strong>. "+how+" "+(ok?"<strong>"+esc(arEN(S))+" est ligoté !</strong>":esc(arEN(S))+" se dégage !")+(r.nat===20?" (20 naturel !)":r.nat===1?" (1 naturel…)":"");}
-    arSay(S,arPN(S)+" tente de capturer "+arEN(S)+" !","atk");S.rTxt="Capture";S.log.push(txt);
-    arSay(S,ok?arEN(S)+" est ligoté !":arEN(S)+" se dégage !",ok?"hit":"miss");S.menu="";
-    if(ok){S.capt=1;await arPlay(S);if(ui.arF!==S)return;S.fin="🪢 "+esc(arEN(S))+" est ligoté et ne bouge plus.";await arEnd(A,true);render();return;}
-    if(S.bh.tries>=3){S.esc=1;S.log.push("💨 Troisième prise ratée : "+esc(arEN(S))+" se libère d'un coup de reins et file dans la nuit !");await arPlay(S);if(ui.arF!==S)return;S.fin="💨 "+esc(arEN(S))+" s'est dégagé trois fois.";await arEnd(A,false);render();return;}
-    await arNext(A,S);return;}
+  if(a==="dt-ar-chase"){if(!S.bh||!S.bh.chase||!S.ini)return;arMark(S);S.menu="";await bhChase(A,S,b.getAttribute("data-v")||"go");return;}
   if(a==="dt-ar-act"){const xi=+b.getAttribute("data-v"),x=glActs(F)[xi];if(!x)return;if(S.lockI===xi){S.warn="« "+tt(x.n)+" » est encore dans les gradins : joue autre chose ce tour.";return;}S.curI=xi;const err=glCheck(x);if(err){S.warn="« "+x.n+" » est mal configurée : "+err+" Corrige ta fiche de gladiateur, ou joue autre chose.";return;}
     const nv=+x.niv||0;let used=0;if(nv){used=[1,2,3,4,5,6,7,8,9].find(n=>n>=nv&&(S.slots[n]||0)>0)||0;if(!used){S.warn="Plus d'emplacement de sort de niveau "+nv+" ou plus pour « "+x.n+" ». Joue autre chose.";return;}S.slots[used]--;}
     const E=S.e,D=tbDmgF(x.dmg||""),roll=crit=>D?(D.f?arRoll(crit?tbCritF(D.f):D.f):D.flat||0):0,cn=k=>((PT_CONDS.find(c=>c[0]===k)||[,""])[1]||"").toLowerCase();let t="";
