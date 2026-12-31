@@ -7449,17 +7449,21 @@ const VOY_PORTS=["luskan","neverwinter","waterdeep","baldurs-gate"];
 const VOY_MODE={pied:{l:"🥾 À pied",d:"gratuit"},carriole:{l:"🛒 Navette de la Guilde (carriole)",d:"gratuite, d'un comptoir de la Guilde à un autre"},cheval:{l:"🐎 À cheval (location)",d:"plus rapide, mais il faut louer la monture"},bateau:{l:"⛵ En bateau",d:"de port en port seulement (Luskan, Neverwinter, Waterdeep, Baldur's Gate), le plus rapide et le plus cher"}};
 const VOY_J={regionale:{pied:1,cheval:0.5},globale:{pied:3,carriole:1.5,cheval:1.5,bateau:1}},VOY_CP={regionale:{cheval:100},globale:{cheval:300,bateau:1500}};
 function voyFmt(cp){cp=Math.round(cp);const po=Math.floor(cp/100),pa=Math.floor(cp%100/10),pc=cp%10;return [po?po+" po":"",pa?pa+" pa":"",pc?pc+" pc":""].filter(Boolean).join(" ")||"0 po";}
+// Le personnage a son propre cheval (inventaire ou compagnon) : le voyage à cheval est gratuit
+const VOY_CHEV=/\b(cheval|chevaux|poney|ponette|destrier|mule|jument|étalon|horse|pony|warhorse|steed)\b/i;
+function voyHorse(a){const F=(a&&feuId===a.id&&ui.feu)||null,I=((F&&F.inv)||[]).find(x=>x&&x.n&&VOY_CHEV.test(String(x.n))&&!/selle|saddle|fer à|horseshoe|statuette|figurine/i.test(String(x.n)));if(I)return String(I.n);
+  const C=((a&&a.compagnons)||[]).find(c=>c&&(c.t==="monture"||VOY_CHEV.test(String(c.n||""))||VOY_CHEV.test(String(c.st||"").split("\n")[0]||"")));return C?String(C.n||"ta monture"):"";}
 function voyPlan(a,dest,mode){const here=dtRegOf(a),ici=dtLieuIci(a);let P,r,l;
   if(dest.indexOf("l:")===0){P="regionale";r=here;l=dest.slice(2);}else{r=dest.slice(2);l="";if(r===here){if(!ici)return {ok:false,why:"Tu y es déjà."};P="regionale";}else P="globale";}
   const j=VOY_J[P][mode];if(j==null)return {ok:false,why:mode==="carriole"?"La navette de la Guilde ne relie que les comptoirs de régions différentes.":"Pas de bateau pour un voyage dans la région."};
   if(mode==="carriole"&&ici)return {ok:false,why:"La navette part d'un comptoir de la Guilde : retourne d'abord à la ville du bureau."};
   if(mode==="bateau"&&(ici||VOY_PORTS.indexOf(here)<0||VOY_PORTS.indexOf(r)<0))return {ok:false,why:"Le bateau va de port en port : il faut partir d'un port et aller vers un port."};
-  return {ok:true,P,j,cp:(VOY_CP[P]||{})[mode]||0,r,l};}
+  const hv=mode==="cheval"?voyHorse(a):"";return {ok:true,P,j,cp:hv?0:((VOY_CP[P]||{})[mode]||0),r,l,hv};}
 function tlVoyBox(a,F,bal){const here=dtRegOf(a),ici=dtLieuIci(a),bn=(bureaux.find(x=>x.id===here)||{}).nom||here,dest=ui.voyD||"",mode=VOY_MODE[ui.voyM]?ui.voyM:"pied";
   const loc=tlLieuxDe(a).filter(x=>x[0]!==bn).map(x=>["l:"+x[0],x[0]+" ("+(TL_TAILLE[x[2]||"village"]||TL_TAILLE.village).l.toLowerCase()+")"]).concat(ici?[["r:"+here,bn+" (la ville)"]]:[]),oth=bureaux.filter(b=>b.id!==here).map(b=>["r:"+b.id,b.nom]);
   let h='<details class="dtact"'+(ui.dtOpen==="voy"?' open':'')+'><summary data-a="dt-open" data-v="voy">🧭 Voyager</summary><p class="desc">Changer de lieu pendant le temps libre. <strong>Régional</strong> (un lieu de la région) : 1 jour à pied, ½ jour à cheval (1 po). <strong>Global</strong> (la ville d\'une autre région) : 3 jours à pied ; 1 jour ½ en navette de la Guilde (gratuite, d\'un comptoir à l\'autre) ou à cheval (3 po) ; 1 jour en bateau de port en port (15 po). Après une quête, tout le monde repart du bureau de la mission.</p><div class="mpform">'+
     '<label for="voy-d">Destination<select id="voy-d" data-dt="voyd"><option value="">— Choisis —</option><optgroup label="Dans la région de '+esc(bn)+'">'+loc.map(x=>'<option value="'+esc(x[0])+'"'+(x[0]===dest?' selected':'')+'>'+esc(x[1])+'</option>').join("")+'</optgroup><optgroup label="Autres régions">'+oth.map(x=>'<option value="'+esc(x[0])+'"'+(x[0]===dest?' selected':'')+'>'+esc(x[1])+'</option>').join("")+'</optgroup></select></label>';
-  if(dest){h+='<label for="voy-m">Moyen de transport<select id="voy-m" data-dt="voym">'+Object.keys(VOY_MODE).map(k=>{const P=voyPlan(a,dest,k);return '<option value="'+k+'"'+(k===mode?' selected':'')+(P.ok?'':' disabled')+'>'+VOY_MODE[k].l+(P.ok?' · '+dtFmtJ(P.j)+(P.cp?' · '+voyFmt(P.cp):''):' (impossible)')+'</option>';}).join("")+'</select></label><p class="desc">'+esc(VOY_MODE[mode].d)+'.</p>';}
+  if(dest){h+='<label for="voy-m">Moyen de transport<select id="voy-m" data-dt="voym">'+Object.keys(VOY_MODE).map(k=>{const P=voyPlan(a,dest,k);return '<option value="'+k+'"'+(k===mode?' selected':'')+(P.ok?'':' disabled')+'>'+(P.hv?'🐎 À cheval (ton cheval)':VOY_MODE[k].l)+(P.ok?' · '+dtFmtJ(P.j)+(P.cp?' · '+voyFmt(P.cp):P.hv?' · gratuit':''):' (impossible)')+'</option>';}).join("")+'</select></label><p class="desc">'+(mode==="cheval"&&voyHorse(a)?'Tu pars sur '+esc(voyHorse(a))+' : pas de location à payer':esc(VOY_MODE[mode].d))+'.</p>';}
   const P=dest?voyPlan(a,dest,mode):null;
   if(P&&!P.ok)h+='<p class="desc warn">'+esc(P.why)+'</p>';
   h+='<button class="btn gold sm" type="button" data-a="dt-voy" data-id="'+esc(a.id)+'"'+(!P||!P.ok||bal<P.j-1e-9||ui.dtBusy?' disabled':'')+'>🧭 Partir'+(P&&P.ok?' ('+dtFmtJ(P.j)+(P.cp?', '+voyFmt(P.cp):'')+')':'')+'</button></div></details>';return h;}
@@ -7738,7 +7742,7 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
   if(!A)return false;
   if(a==="dt-voy"){const dest=ui.voyD||"",mode=VOY_MODE[ui.voyM]?ui.voyM:"pied",P=dest?voyPlan(A,dest,mode):null;if(!P||!P.ok){ui.dtMsg=(P&&P.why)||"Choisis une destination.";return true;}
     const F0=ui.feu&&feuId===A.id?ui.feu:{};if(dtBal(A,F0)<P.j-1e-9){ui.dtMsg="Pas assez de temps libre ("+dtFmtJ(P.j)+").";return true;}
-    const nm=P.l||((bureaux.find(x=>x.id===P.r)||{}).nom||P.r),how=P.P?" ("+VOY_MODE[mode].l.replace(/^\S+ /,"").toLowerCase()+")":"";ui.dtBusy=true;
+    const nm=P.l||((bureaux.find(x=>x.id===P.r)||{}).nom||P.r),how=P.hv?" (à cheval, sur "+P.hv+")":P.P?" ("+VOY_MODE[mode].l.replace(/^\S+ /,"").toLowerCase()+")":"";ui.dtBusy=true;
     const ok=await run("Voyage",()=>dtDo(A,P.j,"Voyage vers "+nm+how,F=>{const o=dtPosPatch(P.r,P.l);if(P.cp>0){const b=bourseDebit(F.bourse,P.cp);if(!b)throw new Error("Pas assez d'argent dans ta bourse ("+voyFmt(P.cp)+").");o.bourse=b;}return o;}));
     ui.dtBusy=false;if(ok){ui.voyD="";ui.dtMsg="🧭 Te voilà à "+nm+" !";}return true;}
   if(a==="dt-enq"){const P=ui.tlP||"locale",E=TL_ENQ[P],suj=String((document.getElementById("tl-suj")||{}).value||ui.tlSuj||"").trim().slice(0,200);if(!suj){ui.dtMsg="Écris d'abord ce que tu cherches.";return true;}const lieu=tlLieuOf(A,P);if(P==="regionale"&&!lieu){ui.dtMsg="Écris le lieu où tu vas enquêter.";return true;}
