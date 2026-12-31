@@ -1594,6 +1594,13 @@ header .pill{margin-left:auto}
 .dmbar.import{border-color:var(--gold)}
 .ptfav{margin-left:6px}.ptfavs .ptfavi{border-top:1px solid var(--line);padding:6px 0}.ptfavs .ptfavi p{margin:2px 0}.ecbeg select{max-width:100%}.ecfavrem{display:block;color:var(--gold);font-size:.9em;margin-bottom:4px}
 .feudongrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:8px}.feudonc{display:flex;gap:4px;align-items:center}.feudonc input{flex:1;min-width:0}.feudonc select{width:5.6em}.feudonc.used{opacity:.45}.feudonk{min-width:1.8em;text-align:right;font-weight:700;color:#b07fd8}.dicebar .dcolpick input,.dcolpick input[type=color]{flex:none!important;width:34px!important;min-width:0!important;max-width:34px}.dcolpick{display:inline-flex;gap:6px;align-items:center;font-size:13px}.dcolpick input{width:34px;height:26px;padding:0;border:1px solid #8a7550;border-radius:6px;background:none;cursor:pointer}.dcolpick code{font-size:12px;opacity:.8}.feudonw{display:inline-flex;gap:2px;align-items:center;margin-left:6px;font-size:13px}.donman{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0;padding:8px;border:1px dashed #b07fd8;border-radius:8px}.donman input{width:4.5em}.feudoned{display:grid;gap:8px}.feudoned label{display:grid;gap:2px}.feudoned label.feuchk{display:flex;gap:6px;align-items:center}
+
+#tl-aide{position:fixed;left:10px;bottom:10px;z-index:2147483000;display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-width:calc(100vw - 20px);padding:6px 8px;border-radius:12px;background:rgba(30,22,14,.88);box-shadow:0 4px 14px rgba(0,0,0,.35);font-size:13px;color:#f4e6c8}
+#tl-aide .tlah{opacity:.75;font-size:11px}
+#tl-aide button{border:1px solid #b8955a;background:#3a2c1c;color:#f4e6c8;border-radius:9px;padding:4px 8px;cursor:pointer;font:inherit}
+#tl-aide button.on{background:#d4a63c;color:#2a1d0c;border-color:#f0cf7a;box-shadow:0 0 0 2px rgba(240,207,122,.35)}
+#tl-aide button.used{opacity:.45;cursor:default}
+#tl-aide small{opacity:.8}
 </style>
 </head>
 <body>
@@ -4210,7 +4217,7 @@ function dmNode(x,y){if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue
   if(tg==="INPUT"){const ty=(x.type||"").toLowerCase();if(ty==="checkbox"||ty==="radio"){const c=y.hasAttribute("checked");if(x.checked!==c)x.checked=c;}else if(ty!=="file"){const v=y.getAttribute("value")||"";if(x.value!==v)x.value=v;}}
   else if(tg==="SELECT"){const o=[...x.options],i=o.findIndex(op=>op.hasAttribute("selected")),k=i>=0?i:(x.multiple?-1:0);if(!x.multiple&&k>=0&&x.selectedIndex!==k)x.selectedIndex=k;}
   else if(tg==="DETAILS"){const op=y.hasAttribute("open");if(x.open!==op)x.open=op;}}
-function render(){termsCtx=null;
+function render(){termsCtx=null;setTimeout(tlAideUi,0);
   if(isAdmin&&butins.length)lootDeliver();
   qlSync();
   if(ui.office&&ui.office.indexOf("table-")===0){try{rdModeSeen("carte");}catch(e){}document.body.classList.add("ecmode");tbView(ui.office.slice(6));return;}
@@ -6866,9 +6873,21 @@ let TL_RL=[];
 function tlD20F(b,n){n=Math.max(1,Math.min(20,Math.round(n)));const o={nat:n,tot:n+b,b,geste:1};TL_RL.push({o,d:[n]});return o;}
 // Précision du geste → valeur du dé : pile au centre de la zone = 20, puis ça décroît jusqu'à 1 aux deux bouts
 function atlGesteNat(T0,pos,av){if(T0.kind==="ryt")return 20-19*Math.min(1,av/(T0.per*0.5));if(pos>100)return 1;const c=(T0.z[0]+T0.z[1])/2,d=Math.abs(pos-c),side=pos<c?c:Math.max(1,100-c);return 20-19*Math.min(1,d/side);}
-function tlD20(b){const a=1+Math.floor(Math.random()*20),c=TL_ADV?1+Math.floor(Math.random()*20):0,n=Math.max(a,c);const o={nat:n,tot:n+b,b};TL_RL.push({o,d:TL_ADV?[a,c]:[a]});return o;}
+function tlD20(b){const a=1+Math.floor(Math.random()*20),c=TL_ADV?1+Math.floor(Math.random()*20):0,n=Math.max(a,c);const o={nat:n,tot:n+b,b};tlAideUse(o);TL_RL.push({o,d:TL_ADV?[a,c]:[a]});return o;}
+// Aides en temps libre : Assistance (Guidance, d4) et Inspiration bardique, une fois chacune par activité ; armée, elle s'ajoute au prochain jet (un 20 ou un 1 naturel le reste)
+let TL_AIDE={aid:"",arm:{},used:{}};
+function tlAidesOf(A,F){const o=[];if(!A||!F)return o;const L=((F.sorts||{}).liste)||[];if(L.some(x=>/\b(guidance|assistance)\b/i.test(String((x&&x.n)||""))))o.push({k:"g",n:"Assistance",i:"✨",d:4});
+  if(/bard/i.test(String(A.classe||""))){const lv=charLevel(A)||1;o.push({k:"i",n:"Inspiration bardique",i:"🎶",d:lv>=15?12:lv>=10?10:lv>=5?8:6});}return o;}
+function tlAideCtx(){if(!/^#tempslibre/.test(location.hash||"")||!user)return null;const A=aventuriers.find(x=>x.id===ui.tlSel);if(!A||feuId!==A.id||!ui.feu)return null;if(TL_AIDE.aid!==A.id)TL_AIDE={aid:A.id,arm:{},used:{}};const L=tlAidesOf(A,ui.feu);return L.length?{A,L}:null;}
+function tlAideUse(o){const C=tlAideCtx();if(!C)return;let add=0;const t=[];C.L.forEach(x=>{if(!TL_AIDE.arm[x.k])return;const r=1+Math.floor(Math.random()*x.d);add+=r;t.push(x.i+" "+x.n+" +"+r+" (d"+x.d+")");delete TL_AIDE.arm[x.k];TL_AIDE.used[x.k]=Date.now();});
+  if(!add)return;o.tot+=add;o.b=(+o.b||0)+add;o.aide=t.join(", ");setTimeout(tlAideUi,0);}
+function tlAideNew(){const now=Date.now();Object.keys(TL_AIDE.used).forEach(k=>{if(now-TL_AIDE.used[k]>45000)delete TL_AIDE.used[k];});setTimeout(tlAideUi,0);}
+function tlAideUi(){let el=document.getElementById("tl-aide");const C=tlAideCtx();if(!C){if(el)el.remove();return;}
+  if(!el){el=document.createElement("div");el.id="tl-aide";el.setAttribute("role","group");el.setAttribute("aria-label","Aides pour tes jets");document.body.appendChild(el);
+    el.addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;e.preventDefault();e.stopPropagation();const k=b.getAttribute("data-k");if(TL_AIDE.used[k])return;if(TL_AIDE.arm[k])delete TL_AIDE.arm[k];else TL_AIDE.arm[k]=1;tlAideUi();},true);}
+  el.innerHTML='<span class="tlah">Aides (1× par activité)</span>'+C.L.map(x=>{const u=!!TL_AIDE.used[x.k],a=!!TL_AIDE.arm[x.k];return '<button type="button" data-k="'+x.k+'" class="'+(u?'used':a?'on':'')+'" aria-pressed="'+a+'"'+(u?' disabled':'')+' title="'+(u?'Déjà utilisée pour cette activité':a?'Ajoutée à ton prochain jet. Touche pour annuler':'Touche pour l\'ajouter à ton prochain jet')+'">'+x.i+' '+x.n+' <small>d'+x.d+(u?' · utilisée':a?' · prochain jet':'')+'</small></button>';}).join("");}
 function tlOvView(){const O=ui.dtOv;if(!O)return "";let k=0;
-  const rows=O.r.map(x=>{const keep=Math.max(...x.d);return '<div class="tlovr"><small>'+esc(tt(x.l||"Jet"))+'</small><span class="tlovd">'+x.d.map((v,j)=>arDie({t:20,v,w:"p",k:x.d.length<2||(x.kh==="dis"?v===Math.min(...x.d):v===keep)&&(j===x.d.indexOf(x.kh==="dis"?Math.min(...x.d):keep)),b:x.b},k++,true)).join("")+'</span><b>'+x.tot+'</b>'+(x.dd!=null?'<em class="'+(x.tot>=x.dd?'ok':'ko')+'">DD '+x.dd+(x.tot>=x.dd?' ✓':' ✗')+'</em>':'')+'</div>';}).join("");
+  const rows=O.r.map(x=>{const keep=Math.max(...x.d);return '<div class="tlovr"><small>'+esc(tt(x.l||"Jet"))+(x.aide?' · '+esc(x.aide):'')+'</small><span class="tlovd">'+x.d.map((v,j)=>arDie({t:20,v,w:"p",k:x.d.length<2||(x.kh==="dis"?v===Math.min(...x.d):v===keep)&&(j===x.d.indexOf(x.kh==="dis"?Math.min(...x.d):keep)),b:x.b},k++,true)).join("")+'</span><b>'+x.tot+'</b>'+(x.dd!=null?'<em class="'+(x.tot>=x.dd?'ok':'ko')+'">DD '+x.dd+(x.tot>=x.dd?' ✓':' ✗')+'</em>':'')+'</div>';}).join("");
   return '<div class="arov k-tl" data-a="dt-ov-x" role="dialog" aria-live="assertive"><span>🎲 Résultat</span><div class="arovd tlovdd">'+rows+'</div><div class="tlovm">'+O.m+'</div><em>Touche pour fermer</em></div>';}
 function tlRec(A,o){return setDoc(doc(collection(db,"tempslibre")),Object.assign({aid:A.id,uid:A.proprietaire||(user&&user.uid)||"",nom:String(A.nom).slice(0,60),ms:Date.now(),reponse:"",vu:false},o));}
 function tlComp(A,type,txt){const F=ui.feu&&feuId===A.id?ui.feu:null;if(type!=="faveur"&&F&&hfHas(F,"aimant")&&Math.random()<0.5)return Promise.resolve();return tlRec(A,{type:"complication",act:type,detail:txt});}
@@ -7765,7 +7784,7 @@ function tlTodo(it){if(!isAdmin)return;tlListen();tlAll.filter(x=>!x.vu&&x.type!
     it.push({k:"temps",t:'🎨 <strong>Portrait à faire</strong> : <strong>'+esc(x.sujet||m.nom||"")+'</strong>, '+(x.act==="portrait-larbin"?'nouveau larbin de la bande de ':'nouveau membre de la troupe de ')+esc(x.nom)+'.<br><details><summary>Prompt pour GPT</summary><textarea id="tlp-'+esc(x.id)+'" rows="6" readonly>'+esc(pr)+'</textarea><button class="mini" type="button" data-a="dt-pt-copy" data-id="'+esc(x.id)+'">📋 Copier le prompt</button></details><label class="tlcar">Le portrait de GPT <input type="file" accept="image/*" id="tlf-'+esc(x.id)+'"></label>',act:'<button class="mini gold" data-a="dt-pt-ok" data-id="'+esc(x.id)+'">Ajouter le portrait</button><button class="mini" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Plus tard (retirer)</button>'});}
   else it.push({k:"temps",t:'<strong>'+esc(x.nom)+'</strong> · '+(x.type==="activite"?'activité de temps libre':'complication de temps libre')+' : '+esc(x.detail)+'<br><textarea id="tlr-'+esc(x.id)+'" rows="1" maxlength="2000" aria-label="Note pour '+esc(x.nom)+'" placeholder="Suite (facultatif, visible par le joueur)"></textarea>',act:'<button class="mini" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Traité</button>'});});}
 // Écrit une activité dans la feuille : vérifie le solde sur une lecture fraîche, applique fn(F) (bourse, inv, celeb), journalise
-async function dtDo(a,jours,label,fn){if(feuId===a.id&&feuDirty)await feuSaveNow();const ref=doc(db,"feuilles",a.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{};
+async function dtDo(a,jours,label,fn){if(jours>0)tlAideNew();if(feuId===a.id&&feuDirty)await feuSaveNow();const ref=doc(db,"feuilles",a.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{};
   if(jours>0&&dtBal(a,F)<jours-1e-9)throw new Error("Pas assez de temps libre ("+dtFmtJ(dtBal(a,F))+").");
   const patch=fn(F)||{},D=Object.assign({},F.dt||{});if(ui.dtArFn){D.arene=ui.dtArFn(Object.assign({v:0,d:0},D.arene||{}));ui.dtArFn=null;}if(ui.dtArene){const P=ui.dtArene,Ar=Object.assign({v:0,d:0},D.arene||{});if(P.win)Ar.v=(+Ar.v||0)+1;else Ar.d=(+Ar.d||0)+1;if(P.fin)Ar.titres=(+Ar.titres||0)+1;Ar.rang=P.rang;Ar.jetons=P.jetons;Ar.adv=String(P.adv||"").slice(0,120);D.arene=Ar;ui.dtArene=null;}if(ui.dtD){Object.keys(ui.dtD).forEach(k=>{if(ui.dtD[k]==null)delete D[k];else D[k]=ui.dtD[k];});ui.dtD=null;}if(ui.dtFormSet||ui.dtFormDone){let L=dtForms(D);delete D.form;if(ui.dtFormSet){const k=dtFoKey(ui.dtFormSet),i=L.findIndex(x=>dtFoKey(x)===k);if(i>=0)L[i]=ui.dtFormSet;else L.push(ui.dtFormSet);ui.tlFoSel=k;}if(ui.dtFormDone){const k=dtFoKey(ui.dtFormDone);L=L.filter(x=>dtFoKey(x)!==k);ui.tlFoSel="";}D.forms=L;ui.dtFormSet=null;ui.dtFormDone=null;}D.spent=Math.round(((+D.spent||0)+jours)*100)/100;D.log=(D.log||[]).concat([{t:String(label).slice(0,120),j:jours,ms:Date.now()}]).slice(-30);
   await setDoc(ref,Object.assign({proprietaire:a.proprietaire||"",dt:D,majLe:serverTimestamp()},patch),{merge:true});
