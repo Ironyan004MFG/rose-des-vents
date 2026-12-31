@@ -640,9 +640,14 @@ service cloud.firestore {
     match /tempslibre/{id} {
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow create: if isAdmin() || (realAccount()
-        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'ms', 'reponse', 'vu', 'type', 'act', 'sujet', 'portee', 'bid', 'jet', 'nat', 'res', 'detail'])
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'ms', 'reponse', 'vu', 'type', 'act', 'sujet', 'portee', 'bid', 'jet', 'nat', 'res', 'detail', 'q', 'jets', 'ns', 'prop'])
         && request.resource.data.uid == request.auth.uid && request.resource.data.reponse == '' && request.resource.data.vu == false
-        && request.resource.data.type in ['enquete', 'complication', 'contact', 'arene', 'activite']
+        && request.resource.data.type in ['enquete', 'complication', 'contact', 'arene', 'activite', 'finalt']
+        // Fin alternative : 3 jets, le nombre de réussites et la proposition du joueur
+        && (request.resource.data.type != 'finalt' || (request.resource.data.q is string && request.resource.data.q.size() <= 60
+          && request.resource.data.jets is list && request.resource.data.jets.size() <= 3
+          && request.resource.data.ns is int && request.resource.data.ns >= 0 && request.resource.data.ns <= 3
+          && request.resource.data.prop is string && request.resource.data.prop.size() <= 1500))
         && (!('sujet' in request.resource.data) || request.resource.data.sujet.size() <= 600)
         && (!('detail' in request.resource.data) || request.resource.data.detail.size() <= 300)
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
