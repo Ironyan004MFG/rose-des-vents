@@ -344,6 +344,7 @@ img.zoomable{cursor:zoom-in}img.zoomable:focus-visible{outline:3px solid #2a6fb0
 .dtbox .dtdm{border-top:1px dashed rgba(216,180,94,.35);padding-top:8px}
 .wikibody .croquis{float:right;width:44%;max-width:360px;margin:6px 0 12px 18px}
 .wikibody .croquis.cq-l{float:left;margin:6px 18px 12px 0}
+.croquis.cq-g,.wikibody .croquis.cq-g{float:none;width:100%;max-width:720px;margin:14px auto}
 .wikibody .croquis img{display:block;width:100%;height:auto;border-radius:4px}
 .gazette .wikibody .croquis img{mix-blend-mode:multiply;border-radius:0}
 .wikibody .croquis figcaption{font-style:italic;font-size:.85em;text-align:center;opacity:.8;margin-top:2px}
@@ -3260,7 +3261,7 @@ function newsChars(n){const l=(n.aventuriers||[]).map(id=>aventuriers.find(a=>a.
 function newsBody(n){const C=(n.croquis||[]).filter(c=>c&&/^data:image\/(webp|png|jpeg);base64,/.test(String(c.img||"")));if(!C.length)return md(n.contenu);
   const P=String(n.contenu||"").split(/\n\s*\n/),out=[],at=k=>Math.max(0,Math.min(P.length,Math.floor(+C[k].p||0)));
   C.forEach((c,k)=>{if(at(k)===0)out.push("@@CQ"+k+"@@");});P.forEach((x,i)=>{out.push(x);C.forEach((c,k)=>{if(at(k)===i+1)out.push("@@CQ"+k+"@@");});});
-  return md(out.join("\n\n")).replace(/<p>@@CQ(\d+)@@<\/p>/g,(m,k)=>{const c=C[+k];if(!c)return "";return '<figure class="croquis '+(+k%2?'cq-l':'cq-r')+'"><img src="'+esc(c.img)+'" alt="'+esc(c.leg||"Croquis de l'auteur")+'" loading="lazy">'+(c.leg?'<figcaption>'+esc(c.leg)+'</figcaption>':'')+'</figure>';});}
+  return md(out.join("\n\n")).replace(/<p>@@CQ(\d+)@@<\/p>/g,(m,k)=>{const c=C[+k];if(!c)return "";return '<figure class="croquis '+(c.g?'cq-g':+k%2?'cq-l':'cq-r')+'"><img src="'+esc(c.img)+'" alt="'+esc(c.leg||"Croquis de l'auteur")+'" loading="lazy">'+(c.leg?'<figcaption>'+esc(c.leg)+'</figcaption>':'')+'</figure>';});}
 function newsArticle(n){return '<article class="newsitem"><div class="ntop"><span class="creg">'+esc(regionName(n.region))+'</span><span class="jd">'+esc(fmtDate(n.date))+'</span></div><h3>'+esc(n.titre)+'</h3><div class="wikibody">'+newsBody(n)+'</div>'+newsChars(n)+'</article>';}
 function newsList(list){return '<div class="news">'+list.map(newsArticle).join("")+'</div>';}
 function gazette(){const l=nouvelles.slice().sort((a,b)=>tms(b.date)-tms(a.date));if(!l.length&&!isAdmin)return "";
@@ -3282,10 +3283,10 @@ function draftFromQuest(q){const r=qRapport(q)||{},b=office(q.bureau),parts=(r.p
   return {titre:titre.slice(0,120),region:q.bureau,quete:q.id,aventuriers:parts.map(x=>x.aventurier).filter(Boolean),
     contenu:(intro+corps+(r.resume?"\n\nSelon les témoins : *"+r.resume+"*":"")+"\n\nQue l'on se le dise !").slice(0,5000)};}
 function nwCqInit(n){if(ui.nwCqFor!==ui.newsEdit){ui.nwCqFor=ui.newsEdit;ui.nwCq=((n&&n.croquis)||[]).map(c=>Object.assign({},c));}return ui.nwCq;}
-function nwCqRead(){(ui.nwCq||[]).forEach((c,k)=>{const l=document.getElementById("nwcq-l-"+k),p=document.getElementById("nwcq-p-"+k);if(l)c.leg=l.value.slice(0,120);if(p)c.p=Math.max(0,Math.floor(+p.value||0));});}
+function nwCqRead(){(ui.nwCq||[]).forEach((c,k)=>{const l=document.getElementById("nwcq-l-"+k),p=document.getElementById("nwcq-p-"+k);if(l)c.leg=l.value.slice(0,120);if(p)c.p=Math.max(0,Math.floor(+p.value||0));const g=document.getElementById("nwcq-g-"+k);if(g)c.g=!!g.checked;});}
 function nwCqBox(n){const C=nwCqInit(n);
   return '<fieldset class="wide pick nwcq"><legend>Croquis de l\'auteur (dessins à la plume, 3 au plus)</legend><p class="hint">Un dessin sur fond blanc : il se fond dans le parchemin, comme si le crieur l\'avait griffonné. « Après le paragraphe » : 0 = tout en haut.</p>'+
-    C.map((c,k)=>'<div class="nwcqrow"><img src="'+esc(c.img)+'" alt=""><label for="nwcq-l-'+k+'">Légende<input id="nwcq-l-'+k+'" maxlength="120" value="'+esc(c.leg||"")+'"></label><label for="nwcq-p-'+k+'">Après le paragraphe<input id="nwcq-p-'+k+'" type="number" min="0" max="40" value="'+esc(c.p==null?2:c.p)+'"></label><button class="mini" type="button" data-a="nwcq-del" data-v="'+k+'">Retirer</button></div>').join("")+
+    C.map((c,k)=>'<div class="nwcqrow"><img src="'+esc(c.img)+'" alt=""><label for="nwcq-l-'+k+'">Légende<input id="nwcq-l-'+k+'" maxlength="120" value="'+esc(c.leg||"")+'"></label><label for="nwcq-p-'+k+'">Après le paragraphe<input id="nwcq-p-'+k+'" type="number" min="0" max="40" value="'+esc(c.p==null?2:c.p)+'"></label><label class="chk" for="nwcq-g-'+k+'"><input id="nwcq-g-'+k+'" type="checkbox"'+(c.g?' checked':'')+'> Pleine largeur</label><button class="mini" type="button" data-a="nwcq-del" data-v="'+k+'">Retirer</button></div>').join("")+
     (C.length<3?'<label for="nwcq-add">Ajouter un croquis<input id="nwcq-add" type="file" accept="image/png,image/jpeg,image/webp"></label>':'')+'</fieldset>';}
 async function nwCqAdd(inp){const f=inp.files&&inp.files[0];if(!f)return;nwCqRead();
   try{const url=URL.createObjectURL(f),im=new Image();await new Promise((ok,ko)=>{im.onload=ok;im.onerror=ko;im.src=url;});
@@ -19771,7 +19772,7 @@ document.addEventListener("submit",async e=>{
     const cur=isNew?null:nouvelles.find(n=>n.id===ed);const id=isNew?doc(collection(db,"nouvelles")).id:ed;
     const chars=[];document.querySelectorAll("#newsform input[data-nwc]").forEach(c=>{if(c.checked)chars.push(c.getAttribute("data-nwc"));});
     const d={titre,region:v("nw-reg")||"cote",contenu:((document.getElementById("nw-texte")||{}).value||"").slice(0,5000),aventuriers:chars,quete:isCr?ed.slice(7):isFrom?ed.slice(5):((cur&&cur.quete)||"")};
-    nwCqRead();d.croquis=(ui.nwCq||[]).slice(0,3).map(c=>({img:c.img,leg:String(c.leg||"").slice(0,120),p:Math.max(0,Math.floor(+c.p||0))}));ui.nwCqFor=null;
+    nwCqRead();d.croquis=(ui.nwCq||[]).slice(0,3).map(c=>Object.assign({img:c.img,leg:String(c.leg||"").slice(0,120),p:Math.max(0,Math.floor(+c.p||0))},c.g?{g:true}:{}));ui.nwCqFor=null;
     if(isNew)d.date=serverTimestamp();ui.newsEdit=null;
     await run("Nouvelle publiée",()=>setDoc(doc(db,"nouvelles",id),d,{merge:true}));
     if(isFrom&&crieur){const qid=d.quete;if(((crieur.demandes||{})[qid])||((crieur.brouillons||{})[qid]))await updateDoc(doc(db,"prive","crieur"),new FieldPath("demandes",qid),deleteField(),new FieldPath("brouillons",qid),deleteField()).catch(()=>{});}
