@@ -1348,6 +1348,13 @@ footer .who a{color:var(--gold)}
 .feubadges dt{font-family:var(--display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}.feubadges dd{margin:0;font-size:22px;font-weight:700}
 .feusave{font-size:13px;color:var(--ink-soft);min-width:90px}
 .feupriv{margin:0}
+.faoffer{border:2px solid #b8892e;border-radius:8px;padding:8px 12px;background:#fbf1d3;margin:0 0 8px}
+.faoffer p{margin:0 0 6px}
+.faintro{margin:0;text-align:left;line-height:1.45;font-size:15px}
+.fasav{text-align:left;font-size:14px;background:rgba(0,0,0,.25);border-radius:8px;padding:8px 12px}
+.fasav ul{margin:4px 0 0;padding-left:18px}
+.faprop{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;font-size:14px}
+.faprop textarea{width:100%;box-sizing:border-box;font:inherit;font-size:14px;border-radius:6px;padding:6px}
 .feunav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px solid #c9b98f;border-radius:8px;background:#efe5c9}
 .feunavall{margin-left:auto;display:flex;gap:6px}
 .feubox.feudrw{scroll-margin-top:12px}
@@ -3370,7 +3377,7 @@ const MAN={
     ["resume","Résumé de l'intrigue (pour toi)","md"],["signes","Signes publics : ce que le peuple voit et entend (rumeurs, Crieur)","md"],["consequences","Conséquences par région (pour les évolutions)","md"],["accroches","Quêtes secondaires pour la Guilde (aider les héros)","md"],["etapes","Étapes (« ## Titre » par étape, puis « ## Fin positive », « ## Fin normale », « ## Fin négative »)","md"],["notes","Notes","md"]]},
   rencontres:{coll:"rencontres",nom:"rencontre",fields:[["nom","Nom","text",1],["region","Région","region"],["quete","Quête liée","questref"],["monstres","Monstres","monsterlist"],["terrain","Terrain et ambiance","textarea"],["notes","Tactique et déroulement","md"],["butin","Butin prévu (une ligne par objet, ex. « Épée courte (10 po) »)","textarea"]]},
   dossiers:{coll:"dossiers",nom:"dossier",fields:[["outerworlder","Outerworlder","select",0,[["","À déterminer"],["oui","Oui"],["non","Non (natif)"]]],["donNom","Don du Weave","text"],["donDesc","Effet du Don","md"],["niveau","Niveau","number"],["sousClasse","Sous-classe","text"],["ca","CA","number"],["pv","PV max","number"],["percPassive","Perception passive","number"],["regles","Règles et capacités particulières (dons, style de combat, manifestations, objets…)","md"],["qpTitre","Quête personnelle : titre","text"],["qpFil","Quête personnelle : fil conducteur (secret)","md"],["qpSecrets","Quête personnelle : chapitres et secrets","secrets"],["qpRumeur","Quête personnelle : rumeur du chapitre 1 (ne périme jamais)","questref"],["qpRumeur2","Quête personnelle : rumeur du chapitre 2","questref"],["qpFinale","Quête personnelle : épreuve finale (chapitre 3)","questref"],["accroches","Accroches et liens","md"],["notes","Notes du DM","md"]]},
-  scenarios:{coll:"scenarios",nom:"scénario",fields:[["module","Module officiel lié (quête secondaire)","moduleref"],["scenario","Scénario","md"],["trajet","Trajet depuis le bureau (jours)","trajet"],["duree","Durée sur place (jours)","trajet"],["cartes","Cartes des scènes (écran de table)","scmaps"],["objectifs","Objectifs (secrets)","objs"],["backgrounds","Éléments de background (facultatifs)","bgs"],["consequences","Autres conséquences pour le monde","consq"],["rencontres","Rencontres liées","rencmulti"],["pnj","PNJ liés","pnjmulti"],["monstres","Monstres liés","monstermulti"],["butinQuete","Objets de quête","questloot"],["notes","Notes","md"]]}
+  scenarios:{coll:"scenarios",nom:"scénario",fields:[["module","Module officiel lié (quête secondaire)","moduleref"],["scenario","Scénario","md"],["trajet","Trajet depuis le bureau (jours)","trajet"],["duree","Durée sur place (jours)","trajet"],["cartes","Cartes des scènes (écran de table)","scmaps"],["objectifs","Objectifs (secrets)","objs"],["backgrounds","Éléments de background (facultatifs)","bgs"],["consequences","Autres conséquences pour le monde","consq"],["finAlt","Fin alternative (secrets d'enquête : ## Secrets, ## Intro, ## Étapes, ## Proposition, ## Bonus)","md"],["rencontres","Rencontres liées","rencmulti"],["pnj","PNJ liés","pnjmulti"],["monstres","Monstres liés","monstermulti"],["butinQuete","Objets de quête","questloot"],["notes","Notes","md"]]}
 };
 function manList(t){return t==="objets"?objets:t==="modules"?modules:t==="factions"?factions:t==="pnj"?pnjs:t==="monstres"?monstres:t==="rencontres"?rencontres:[];}
 function byName(l){return l.slice().sort((a,b)=>String(a.nom||"").localeCompare(String(b.nom||""),"fr"));}
@@ -8121,8 +8128,54 @@ async function relAction(a,b){const id=b.getAttribute("data-id")||"";
   if(a==="fav-opt"){ui.favOpt=b.getAttribute("data-v")||"";return;}
   if(a==="fav-go"){const A=aventuriers.find(x=>x.id===id);if(A)await favGo(A,b.getAttribute("data-v")||"");return;}
   if(a==="rel-del"){if(!isAdmin)return;await run("Relation",()=>deleteDoc(doc(db,"tempslibre",id)));return;}}
+// ----- Fins alternatives : chaque joueur, avec son propre carnet, trouve en enquête tous les secrets d'une quête ; il peut alors tenter de la régler seul, hors partie (3 jets, une seule tentative, 1 jour) -----
+function faParse(md){md=String(md||"");if(!md.trim())return null;const sec={},cur=[];let k="";md.split(/\n/).forEach(l=>{const m=l.match(/^#{1,3}\s*(.+?)\s*$/);if(m){k=m[1].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");sec[k]=[];return;}if(k)sec[k].push(l);});
+  const g=n=>{const key=Object.keys(sec).find(x=>x.indexOf(n)===0);return key?sec[key]:[];},txt=n=>g(n).join("\n").trim();
+  const S=g("secret").map(l=>l.replace(/^\s*[-*]\s*/,"").split("|").map(x=>x.trim())).filter(x=>x.length>=2&&x[0]).map(x=>({k:x[0],t:x.slice(1).join(" | ")}));
+  const E=g("etape").map(l=>l.replace(/^\s*\d+[.)]\s*/,"").split("|").map(x=>x.trim())).filter(x=>x.length>=4&&+x[1]>0).slice(0,3).map(x=>({comp:x[0],dd:+x[1],k:x[2],q:x.slice(3).join(" | ")}));
+  if(!S.length||E.length<3)return null;return {secrets:S,intro:txt("intro"),etapes:E,prop:txt("proposition")||"Que proposes-tu ?",bonus:txt("bonus")};}
+function faOf(qid){const sc=(typeof scenarios==="object"&&scenarios)?scenarios[qid]:null;return sc?faParse(sc.finAlt):null;}
+function faFound(aid,qid,extra){const L=tlAll.filter(x=>x.aid===aid&&x.type==="enquete"&&x.sec&&x.sec.q===qid).map(x=>x.sec);if(extra)L.push(extra);const o={};L.forEach(z=>{o[z.k]=o[z.k]||!!z.ex;});return o;}
+function faSecSel(x){if(!isAdmin)return "";const Q=quetes.filter(q=>q.statut!=="terminee"&&q.statut!=="archivee"&&faOf(q.id));if(!Q.length)return "";
+  const opts=Q.map(q=>{const fa=faOf(q.id),f=faFound(x.aid,q.id);const L=fa.secrets.filter(z=>!(z.k in f));return L.length?'<optgroup label="'+esc(q.titre)+'">'+L.map(z=>'<option value="'+esc(q.id+"|"+z.k)+'">'+esc(z.t.slice(0,90))+'</option>').join("")+'</optgroup>':'';}).join("");
+  return opts?'<label class="tlcar">🗝️ Secret de quête révélé <select id="tls-'+esc(x.id)+'"><option value="">Aucun</option>'+opts+'</select></label>':'';}
+async function faCheck(A,qid){const fa=faOf(qid),q=questById(qid);if(!fa||!q||!A)return false;const f=faFound(A.id,qid);if(!fa.secrets.every(z=>z.k in f))return false;
+  if(tlAll.some(x=>x.aid===A.id&&(x.type==="finaltOffre"||x.type==="finalt")&&x.q===qid))return false;
+  const et=fa.etapes.map(e=>{const z=fa.secrets.find(y=>y.k===e.k),ex=!!f[e.k];return {comp:e.comp,dd0:e.dd,dd:e.dd-(ex?2:0),q:e.q,why:ex&&z?"−2 : tu connais bien ce secret (« "+z.t.slice(0,80)+" »)":""};});
+  await tlRec(A,{type:"finaltOffre",vu:true,q:qid,sujet:String(q.titre||"").slice(0,600),intro:fa.intro,sav:fa.secrets.map(z=>z.t),etapes:et,prop:fa.prop,statut:"offerte"});return true;}
+function faBox(a,mine,bal){const O=mine.filter(x=>x.type==="finaltOffre"&&!mine.some(y=>y.type==="finalt"&&y.q===x.q));if(!O.length)return "";
+  return O.map(o=>'<div class="faoffer"><p><strong>🗝️ Fin alternative : '+esc(o.sujet)+'</strong></p><p class="desc">Tu as découvert tous les secrets de cette quête. Tu peux tenter de la régler seul, hors partie : trois jets, puis ta proposition. <strong>Une seule tentative</strong> (1 jour de temps libre).</p><button class="btn gold sm" type="button" data-a="dt-fa" data-id="'+esc(a.id)+'" data-v="'+esc(o.id)+'"'+(bal<1||ui.dtBusy?' disabled':'')+'>🗝️ Tenter la fin alternative (1 j)</button></div>').join("");}
+function faLoad(id){try{return JSON.parse(localStorage.getItem("rdv-fa-"+id)||"null");}catch(e){return null;}}
+function faSave(id,S){try{if(S)localStorage.setItem("rdv-fa-"+id,JSON.stringify(S));else localStorage.removeItem("rdv-fa-"+id);}catch(e){}}
+function faStage(A,O){if(document.querySelector(".shc"))return;let S=faLoad(O.id)||{i:0,jets:[]};
+  const root=document.createElement("div");root.className="shc";root.setAttribute("role","dialog");root.setAttribute("aria-modal","true");root.setAttribute("aria-label","Fin alternative");
+  root.innerHTML='<div class="shst"><div class="shin" aria-live="polite"></div><div class="shcl"></div><div class="shcr"></div><button type="button" class="shxx" aria-label="Fermer (la tentative reste en cours)">✕</button></div>';document.body.appendChild(root);
+  const st=root.querySelector(".shst"),inn=root.querySelector(".shin");let closed=false;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  const close=()=>{if(closed)return;closed=true;document.removeEventListener("keydown",kd,true);root.remove();render();};
+  const kd=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}};document.addEventListener("keydown",kd,true);root.querySelector(".shxx").onclick=close;
+  const card=h=>new Promise(res=>{inn.innerHTML='<div class="shcard shtapc">'+h+'<p class="shtap">Touche pour continuer</p></div>';inn.onclick=()=>{inn.onclick=null;res();};});
+  const sheet=async()=>{if(ui.feu&&feuId===A.id)return ui.feu;const sn=await getDoc(doc(db,"feuilles",A.id));return sn.exists()?sn.data():{};};
+  const para=t=>esc(t).split(/\n\s*\n/).map(x=>'<p class="faintro">'+x.replace(/\n/g,"<br>")+'</p>').join("");
+  (async()=>{try{st.classList.add("open");await wait(900);if(closed)return;
+    if(!S.i&&!S.jets.length)await card('<div class="shbig1">🗝️</div><h2>'+esc(O.sujet)+'</h2>'+para(O.intro||"")+'<div class="fasav"><strong>Ce que tu sais :</strong><ul>'+(O.sav||[]).map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul></div><p class="shsub">Trois jets, puis ta proposition. Une seule tentative.</p>');
+    const F=await sheet();
+    while(!closed&&S.i<3){const i=S.i,E=O.etapes[i],b=tlBonus(A,F,E.comp);
+      await new Promise(res=>{inn.innerHTML='<div class="shcard"><div class="shbig1">'+(i+1)+' / 3</div><p class="faintro">'+esc(E.q)+'</p><p class="shsub">'+esc(E.comp)+' : d20 '+(b>=0?"+":"")+b+' · <strong>DD '+E.dd+'</strong>'+(E.why?'<br>'+esc(E.why):'')+'</p><button type="button" class="btn gold shroll">🎲 Lancer le d20</button></div>';inn.querySelector(".shroll").onclick=()=>res();});
+      if(closed)return;const nat=1+Math.floor(Math.random()*20),tot=nat+b,ok=nat===20||(nat!==1&&tot>=E.dd);
+      S.jets.push({c:E.comp,dd:E.dd,nat,tot,ok});S.i=i+1;faSave(O.id,S);
+      if(nat===20&&user){const xg=tlNat20Xp(A);setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp:xg,t:"Temps libre : coup d'éclat (20 naturel)",ms:Date.now()}).catch(e=>console.warn("XP du 20 naturel",e));}
+      inn.innerHTML='<div class="shcard"><div class="shdice"><div class="shdie rl"><b>…</b><em>…</em><small>toi</small></div></div></div>';const t1=Date.now();while(Date.now()-t1<1000){await wait(70);const bb=inn.querySelector(".shdie b");if(bb)bb.textContent=1+Math.floor(Math.random()*20);}
+      if(closed)return;await card('<p class="shsub">'+esc(E.comp)+' · DD '+E.dd+'</p><div class="shdice"><div class="shdie'+(nat===1?' n1':nat===20?' n20':'')+'"><b>'+nat+'</b><em>'+tot+'</em><small>toi</small></div></div><div class="shreact">'+(nat===20?'💫 20 naturel : réussite éclatante !':nat===1?'💥 1 naturel : c\'est raté.':ok?'✅ Réussi.':'❌ Raté.')+'</div>');}
+    if(closed)return;const ns=S.jets.filter(x=>x.ok).length;
+    await new Promise(res=>{inn.innerHTML='<div class="shcard"><div class="shbig1">📜</div><h2>'+ns+' / 3</h2><p class="shsub">'+S.jets.map(x=>(x.ok?'✅ ':'❌ ')+esc(x.c)+' ('+x.tot+' / DD '+x.dd+')').join(" · ")+'</p><label class="faprop">'+esc(O.prop||"Que proposes-tu ?")+'<textarea rows="5" maxlength="1500" placeholder="Explique ta proposition…"></textarea></label><button type="button" class="btn gold shroll">📜 Envoyer au Maître de la Guilde (1 j)</button></div>';
+      inn.querySelector(".shroll").onclick=async e=>{const ta=inn.querySelector("textarea"),pr=String(ta.value||"").trim().slice(0,1500);if(!pr){ta.focus();return;}e.currentTarget.disabled=true;e.currentTarget.textContent="…";
+        try{await dtDo(A,1,"Fin alternative : "+O.sujet,()=>({}));await tlRec(A,{type:"finalt",q:O.q,sujet:String(O.sujet||"").slice(0,600),jets:S.jets,ns,prop:pr,detail:("Fin alternative « "+O.sujet+" » : "+ns+" / 3").slice(0,300)});faSave(O.id,null);
+          inn.innerHTML='<div class="shcard shfin"><div class="shbig1">🕯️</div><div class="shmsg">Ta tentative est faite. Le Maître de la Guilde te dira comment ça s\'est passé, dans ton carnet.</div><button type="button" class="btn gold shroll">Fermer</button></div>';inn.querySelector(".shroll").onclick=close;res();}
+        catch(err){e.currentTarget.disabled=false;e.currentTarget.textContent="📜 Envoyer au Maître de la Guilde (1 j)";alert(err.message||String(err));}};});
+  }catch(e){console.warn("fin alternative",e);if(!closed)inn.innerHTML='<div class="shcard"><p>⚠️ '+esc(e.message||String(e))+'</p></div>';}})();}
+const FA_SUITE=["0 / 3 : il se fâche, menace, et le personnage s'enfuit de justesse. La quête empire : il se protège davantage.","1 / 3 : il écoute mais refuse de coopérer, et le laisse repartir contre une rançon (ex. 10 po). La quête empire, avec une conséquence.","2 / 3 : il est intéressé, mais refuse poliment. La quête s'améliore.","3 / 3 : il accepte la proposition (au moins en partie). La quête est réglée en solo : les po de la quête et le bonus."];
 function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P=ui.tlP||"locale";
-  let h='<details class="dtact"'+(ui.dtOpen==="enq"?' open':'')+'><summary data-a="dt-open" data-v="enq">🔍 Enquêter</summary><p class="desc">Écris ce que tu cherches. Locale : dans ta ville ; régionale : un lieu de la région ; globale : une autre région. Tu lances Intelligence (Investigation) ; le Maître de la Guilde te répond selon ton résultat.</p><div class="tbtourb">'+
+  let h=faBox(a,mine,bal)+'<details class="dtact"'+(ui.dtOpen==="enq"?' open':'')+'><summary data-a="dt-open" data-v="enq">🔍 Enquêter</summary><p class="desc">Écris ce que tu cherches. Locale : dans ta ville ; régionale : un lieu de la région ; globale : une autre région. Tu lances Intelligence (Investigation) ; le Maître de la Guilde te répond selon ton résultat.</p><div class="tbtourb">'+
     Object.keys(TL_ENQ).map(k=>'<button class="btn sm'+(P===k?' on':'')+'" type="button" data-a="dt-tlp" data-v="'+k+'" aria-pressed="'+(P===k)+'">'+TL_ENQ[k].l[0].toUpperCase()+TL_ENQ[k].l.slice(1)+' ('+dtFmtJ(TL_ENQ[k].j)+')</button>').join("")+'</div>'+
     '<div class="mpform"><label for="tl-suj">Sujet<textarea id="tl-suj" rows="3" maxlength="600" placeholder="Ex. Qui achète le mithral volé ?" data-dt="suj">'+esc(ui.tlSuj||"")+'</textarea></label>'+dtRegField(a,"2")+(P==="regionale"?tlLieuField(a):P==="globale"?tlGlobField(a):'')+
     '<button class="btn gold sm" type="button" data-a="dt-enq" data-id="'+esc(a.id)+'"'+(bal<TL_ENQ[P].j||ui.dtBusy?' disabled':'')+'>🎲 Enquêter</button></div>'+
@@ -8155,6 +8208,8 @@ function tlLine(x,joueur){const d=new Date(x.ms||0).toLocaleDateString("fr-CA",{
   if(x.type==="enquete")return d+' · 🔍 <strong>'+esc(x.sujet)+'</strong> ('+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?(x.portee==="globale"?', vers ':', ')+esc(rn):'')+(x.detail?' · '+esc(x.detail):'')+') : « '+esc(x.res)+' »'+(x.reponse?'<div class="tlrep">'+esc(x.reponse).replace(/\n/g,"<br>")+'</div>':'<span class="desc"> · en attente du Maître de la Guilde</span>');
   if(x.type==="contact"){const T=relTeachOf(x);return d+' · 🤝 '+esc(x.detail)+(T&&joueur?' <button class="linkbtn" type="button" data-a="dt-fo-ask" data-id="'+esc(x.aid)+'" data-c="'+esc(T.c)+'" data-k="'+T.k+'" data-n="'+esc(T.n)+'">Lui demander de m\'enseigner</button>':'');}
   if(x.type==="arene")return d+' · 🏟️ '+esc(x.detail);
+  if(x.type==="finaltOffre")return d+' · 🗝️ Fin alternative possible : <strong>'+esc(x.sujet)+'</strong>';
+  if(x.type==="finalt")return d+' · 🗝️ Fin alternative <strong>'+esc(x.sujet)+'</strong> : '+(+x.ns||0)+' / 3'+(x.prop?'<div class="desc">Ta proposition : '+esc(x.prop)+'</div>':'')+(x.reponse?'<div class="tlrep">'+esc(x.reponse).replace(/\n/g,"<br>")+'</div>':'<span class="desc"> · en attente du Maître de la Guilde</span>');
   if(x.type==="activite")return d+' · 📌 '+esc(x.detail)+(x.reponse?'<div class="tlrep">'+esc(x.reponse).replace(/\n/g,"<br>")+'</div>':'<span class="desc"> · en attente du Maître de la Guilde</span>');
   return d+' · ⚠️ '+esc(x.detail)+(x.reponse?'<div class="tlrep">'+esc(x.reponse)+'</div>':'');}
 async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
@@ -8170,7 +8225,23 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
       B[i]=Object.assign({},B[i],{img:url});Ce.band=B;await setDoc(ref,lk?{crime:Ce}:{celeb:Ce},{merge:true});await updateDoc(doc(db,"tempslibre",id),{reponse:"🎨 Le portrait de "+x.sujet+" est dans ta "+(lk?"bande":"troupe")+".",vu:true});});return true;}
   if(a==="dt-tl-rep"){if(!isAdmin)return true;const id=b.getAttribute("data-id"),t=String((document.getElementById("tlr-"+id)||{}).value||"").trim().slice(0,2000);
     {const x=tlAll.find(y=>y.id===id),cs=document.getElementById("tlc-"+id),A=x&&aventuriers.find(y=>y.id===x.aid);if(x&&A&&cs&&t){const rn=(bureaux.find(y=>y.id===x.bid)||{}).nom||"";await run("Carnet",()=>carnetAdd(A,cs.value||x.sujet,"*Enquête "+((TL_ENQ[x.portee]||{}).l||"")+(rn?", "+rn:"")+(x.detail?" · "+x.detail:"")+" : « "+(x.res||"")+" ».*\n\n"+t));}}
-    await run("Temps libre",()=>updateDoc(doc(db,"tempslibre",id),{reponse:t||"(vu)",vu:true}));return true;}
+    const se=document.getElementById("tls-"+id),sv=se&&se.value,x0=tlAll.find(y=>y.id===id);let fp={};
+    if(sv&&x0){const i=sv.indexOf("|"),sec={q:sv.slice(0,i),k:sv.slice(i+1),ex:x0.res==="Excellent"||x0.res==="Exceptionnel"};fp={sec};x0.sec=sec;}
+    await run("Temps libre",()=>updateDoc(doc(db,"tempslibre",id),Object.assign({reponse:t||"(vu)",vu:true},fp)));
+    if(fp.sec){const A2=aventuriers.find(y=>y.id===x0.aid);await run("Fin alternative",()=>faCheck(A2,fp.sec.q));}
+    return true;}
+  if(a==="dt-fa-ok"){if(!isAdmin)return true;const id=b.getAttribute("data-id"),x=tlAll.find(y=>y.id===id);if(!x)return true;const A2=aventuriers.find(y=>y.id===x.aid),q=questById(x.q);
+    const g=k=>document.getElementById(k+id),t=String((g("tlr-")||{}).value||"").trim().slice(0,2000),mj=String((g("tlq-")||{}).value||"").trim().slice(0,300),sc=g("tlsc-"),ok=g("tlok-"),ct=String((g("tlct-")||{}).value||"").trim().slice(0,300);
+    await run("Fin alternative",async()=>{
+      if(q){const qp={};if(mj&&mj!==(q.maj||""))qp.maj=mj;if(sc&&sc.checked&&!sc.disabled)qp.supercharged=true;
+        if(ok&&ok.checked&&A2){const po=Math.round((+q.poGroupe||0)*(q.supercharged?1.5:1)),ref=doc(db,"feuilles",A2.id),sn=await getDoc(ref),F=sn.exists()?sn.data():{};
+          await setDoc(ref,{bourse:bourseCredit(F.bourse,po*100),majLe:serverTimestamp()},{merge:true});if(ui.feu&&feuId===A2.id)ui.feu.bourse=bourseCredit(ui.feu.bourse,po*100);
+          if(ct)await tlRec(A2,{type:"contact",act:"finalt",bid:q.bureau||"",detail:ct,vu:true});
+          Object.assign(qp,{statut:"terminee",rapport:{date:new Date().toISOString().slice(0,10),resultat:"reussite",resume:("Réglée hors partie par "+A2.nom+" (fin alternative). "+t).slice(0,1500)}});}
+        if(Object.keys(qp).length){qp.majLe=serverTimestamp();await setDoc(doc(db,"quetes",q.id),qp,{merge:true});}}
+      if(A2&&t)await carnetAdd(A2,String(x.sujet||"Fin alternative").slice(0,60),"*Fin alternative : "+(+x.ns||0)+" / 3.*\n\n"+t);
+      await updateDoc(doc(db,"tempslibre",id),{reponse:t||"(vu)",vu:true});});
+    return true;}
   if(!A)return false;
   if(a==="dt-voy"){const dest=ui.voyD||"",mode=VOY_MODE[ui.voyM]?ui.voyM:"pied",P=dest?voyPlan(A,dest,mode):null;if(!P||!P.ok){ui.dtMsg=(P&&P.why)||"Choisis une destination.";return true;}
     const F0=ui.feu&&feuId===A.id?ui.feu:{};if(dtBal(A,F0)<P.j-1e-9){ui.dtMsg="Pas assez de temps libre ("+dtFmtJ(P.j)+").";return true;}
@@ -8213,9 +8284,16 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
     ui.dtBusy=false;if(ok)ui.dtMsg=esc(lab)+" : "+esc(tlFmt(L))+"<br>"+esc(msg)+(comp?"<br>⚠️ <strong>Complication :</strong> "+esc(comp):"");return true;}
   return false;}
 // À traiter (DM) : enquêtes et complications à traiter
-function tlTodo(it){if(!isAdmin)return;tlListen();tlAll.filter(x=>!x.vu&&x.type!=="contact"&&x.type!=="arene"&&x.act!=="decu"&&x.act!=="guilde"&&x.act!=="guilde-fin"&&x.act!=="recolte").forEach(x=>{const rn=(bureaux.find(b=>b.id===x.bid)||{}).nom||"";
+function tlTodo(it){if(!isAdmin)return;tlListen();tlAll.filter(x=>!x.vu&&x.type!=="contact"&&x.type!=="arene"&&x.type!=="finaltOffre"&&x.act!=="decu"&&x.act!=="guilde"&&x.act!=="guilde-fin"&&x.act!=="recolte").forEach(x=>{const rn=(bureaux.find(b=>b.id===x.bid)||{}).nom||"";
   if(x.type==="enquete"){const g=[...TL_BAREME,["","Exceptionnel",TL_EXC[1]]].find(z=>z[1]===x.res)||["","",""];
-    it.push({k:"temps",t:'<strong>'+esc(x.nom)+'</strong> a enquêté sur <strong>« '+esc(x.sujet)+' »</strong> ('+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?(x.portee==="globale"?', vers ':', ')+esc(rn):'')+(x.detail?' · '+esc(x.detail):'')+') et a reçu un résultat <strong>« '+esc(x.res)+' »</strong> ('+x.jet+') : donne-lui '+esc(g[2])+'.<br><label class="tlcar">📓 Sujet dans son carnet <input id="tlc-'+esc(x.id)+'" maxlength="60" value="'+esc(String(x.sujet||"").slice(0,60))+'"></label><textarea id="tlr-'+esc(x.id)+'" rows="2" maxlength="2000" aria-label="Réponse à '+esc(x.nom)+'" placeholder="Ce qu\'il apprend…"></textarea>',act:'<button class="mini gold" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Répondre</button><a class="mini" href="#perso-'+esc(x.aid)+'">Fiche</a>'});}
+    it.push({k:"temps",t:'<strong>'+esc(x.nom)+'</strong> a enquêté sur <strong>« '+esc(x.sujet)+' »</strong> ('+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?(x.portee==="globale"?', vers ':', ')+esc(rn):'')+(x.detail?' · '+esc(x.detail):'')+') et a reçu un résultat <strong>« '+esc(x.res)+' »</strong> ('+x.jet+') : donne-lui '+esc(g[2])+'.<br><label class="tlcar">📓 Sujet dans son carnet <input id="tlc-'+esc(x.id)+'" maxlength="60" value="'+esc(String(x.sujet||"").slice(0,60))+'"></label><textarea id="tlr-'+esc(x.id)+'" rows="2" maxlength="2000" aria-label="Réponse à '+esc(x.nom)+'" placeholder="Ce qu\'il apprend…"></textarea>'+faSecSel(x),act:'<button class="mini gold" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Répondre</button><a class="mini" href="#perso-'+esc(x.aid)+'">Fiche</a>'});}
+  else if(x.type==="finalt"){const q=questById(x.q)||{},fa=faOf(x.q)||{},ns=+x.ns||0,po=Math.round((+q.poGroupe||0)*(q.supercharged?1.5:1));
+    it.push({k:"temps",t:'🗝️ <strong>'+esc(x.nom)+'</strong> a tenté la fin alternative de <strong>« '+esc(x.sujet)+' »</strong> : <strong>'+ns+' / 3</strong> ('+(x.jets||[]).map(j=>(j.ok?'✅ ':'❌ ')+esc(j.c)+' '+j.tot+'/'+j.dd+(j.nat===20?' 💫':j.nat===1?' 💥':'')).join(" · ")+').<br><em>Sa proposition :</em> « '+esc(x.prop||"")+' »<br><span class="desc">Repère : '+esc(FA_SUITE[Math.max(0,Math.min(3,ns))])+'</span>'+
+      '<textarea id="tlr-'+esc(x.id)+'" rows="3" maxlength="2000" aria-label="Réaction pour '+esc(x.nom)+'" placeholder="Comment il a réagi (visible par le joueur)"></textarea>'+
+      '<label class="tlcar">📋 Mise à jour de la quête (sur le babillard) <input id="tlq-'+esc(x.id)+'" maxlength="300" value="'+esc(q.maj||"")+'"></label>'+
+      (ns<=1?'<label class="tlcar"><input type="checkbox" id="tlsc-'+esc(x.id)+'"'+(q.supercharged?' checked disabled':'')+'> Rendre la quête Supercharged (il se protège davantage)</label>':'')+
+      (ns===3?'<label class="tlcar"><input type="checkbox" id="tlok-'+esc(x.id)+'" checked> Régler la quête en solo : '+po+' po pour '+esc(x.nom)+', quête terminée</label><label class="tlcar">🤝 Bonus (contact) <input id="tlct-'+esc(x.id)+'" maxlength="300" value="'+esc(String(fa.bonus||"").slice(0,300))+'"></label>':''),
+      act:'<button class="mini gold" data-a="dt-fa-ok" data-id="'+esc(x.id)+'">Répondre</button><a class="mini" href="#perso-'+esc(x.aid)+'">Fiche</a>'});}
   else if(x.type==="activite"&&(x.act==="portrait"||x.act==="portrait-larbin")){const m=bandUnpack(x.detail)||{},pr=m.prompt||bandPrompt(Object.assign({look:"",trait:"",spec:""},m));
     it.push({k:"temps",t:'🎨 <strong>Portrait à faire</strong> : <strong>'+esc(x.sujet||m.nom||"")+'</strong>, '+(x.act==="portrait-larbin"?'nouveau larbin de la bande de ':'nouveau membre de la troupe de ')+esc(x.nom)+'.<br><details><summary>Prompt pour GPT</summary><textarea id="tlp-'+esc(x.id)+'" rows="6" readonly>'+esc(pr)+'</textarea><button class="mini" type="button" data-a="dt-pt-copy" data-id="'+esc(x.id)+'">📋 Copier le prompt</button></details><label class="tlcar">Le portrait de GPT <input type="file" accept="image/*" id="tlf-'+esc(x.id)+'"></label>',act:'<button class="mini gold" data-a="dt-pt-ok" data-id="'+esc(x.id)+'">Ajouter le portrait</button><button class="mini" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Plus tard (retirer)</button>'});}
   else it.push({k:"temps",t:'<strong>'+esc(x.nom)+'</strong> · '+(x.type==="activite"?'activité de temps libre':'complication de temps libre')+' : '+esc(x.detail)+'<br><textarea id="tlr-'+esc(x.id)+'" rows="1" maxlength="2000" aria-label="Note pour '+esc(x.nom)+'" placeholder="Suite (facultatif, visible par le joueur)"></textarea>',act:'<button class="mini" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Traité</button>'});});}
@@ -8227,10 +8305,11 @@ async function dtDo(a,jours,label,fn){if(jours>0)tlAideNew();if(feuId===a.id&&fe
   if(ui.feu&&feuId===a.id){Object.assign(ui.feu,patch);ui.feu.dt=D;}}
 async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventuriers.find(x=>x.id===id);let v=b.getAttribute("data-v");if(a==="dt-ov-x"){ui.dtOv=null;ui.atlFx=Date.now();return;}ui.dtMsg="";
   if(a==="dt-open"){ui.dtOpen=ui.dtOpen===v?"":v;return;}
+  if(a==="dt-fa"){const O=tlAll.find(x=>x.id===v&&x.type==="finaltOffre");if(A&&O)faStage(A,O);return;}
   if(a==="dt-pitopen"){const D=Object.assign({},ui.crDrw||{});D.fosse=true;ui.crDrw=D;setTimeout(()=>{const el=document.querySelector(".crpit");if(el)el.scrollIntoView({behavior:"smooth",block:"start"});},120);return;}
   if(a==="dt-crdrw"){const D=Object.assign({},ui.crDrw||{});D[v]=!D[v];ui.crDrw=D;return;}
   if(a==="dt-t"){ui.dtT=v;ui.dtQ=1;return;}
-  if(a==="dt-tlp"||a==="dt-tlr"||a==="dt-tl-rep"||a==="dt-fo-ok"||a==="dt-fo-no"){await tlAction(a,b,null);return;}
+  if(a==="dt-tlp"||a==="dt-tlr"||a==="dt-tl-rep"||a==="dt-fa-ok"||a==="dt-fo-ok"||a==="dt-fo-no"){await tlAction(a,b,null);return;}
   if(a==="dt-tlw"){ui.tlW=v;return;}
   if(a==="dt-gl-open"){ui.glOpen=!ui.glOpen;return;}
   if(a==="dt-gl-add"){glReadEd();(ui.glEd=ui.glEd||[]).push({n:"",t:"atk",hit:"",dmg:"",eff:"",niv:0});return;}
