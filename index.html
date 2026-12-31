@@ -5674,7 +5674,7 @@ async function crBossEnd(A,S,win){const B=S.boss,k=B.k,rn=(bureaux.find(b=>b.id=
 // Les titres régionaux et la Côte sont partagés (collection « fosse ») : joueurs et champions PNJ. On les prend en battant le miroir du détenteur.
 // Chaque jour réel, un challenger défie un de tes titres (ton miroir se bat seul) ; les champions PNJ qui t'ont pris une région reviennent à la charge
 // ailleurs le lendemain, et un PNJ qui tient 51 % des régions peut défier la Côte.
-// Cachet calé sur l'arène ; multiplicateur : +10 % par région tenue (au plus +50 %), la Côte donne ×2 (au lieu du reste).
+// Cachet calé sur l'arène ; multiplicateur : +10 % par région tenue (au plus +50 %), la Côte donne +75 % (au lieu des régions, ça ne s'additionne pas).
 const PIT_T=[null,{n:"Jeton de la Fosse",ar:"locale",base:25,boss:1},{n:"Champion du Grand Trou",ar:"regionale",base:70,boss:3},{n:"Légende des Fosses de la Côte",ar:"majeure",base:240,boss:4}];
 // Coups spéciaux à mains nues (1 fois chacun par combat) : sauvegarde contre DD 8 + maîtrise + FOR ou DEX ; ratée = dégâts de tes poings et l'état
 const PIT_MOVES=[["jambette","🦵 Jambette","dex","prone"],["crochet","🥊 Crochet au menton","con","stunned"],["cle","🤼 Clé de bras","for","restrained"],["coupbas","🦶 Coup bas","con","poisoned"]];
@@ -5691,7 +5691,7 @@ function pitNeed(){return Math.ceil(pitRegs().length*0.51);}
 function pitHoldId(id){const d=PIT_D[id];return d&&d.aid?d:null;}
 function pitMine(aid){return Object.keys(PIT_D).filter(id=>PIT_D[id]&&PIT_D[id].aid===aid);}
 function pitRegN(aid){return pitMine(aid).filter(id=>/_2$/.test(id)).length;}
-function pitMultOf(ids){ids=Array.from(new Set(ids||[]));if(ids.indexOf("cote_3")>=0)return 2;return Math.round((1+Math.min(0.5,0.1*ids.filter(id=>/_2$/.test(id)).length))*100)/100;}
+function pitMultOf(ids){ids=Array.from(new Set(ids||[]));if(ids.indexOf("cote_3")>=0)return 1.75;return Math.round((1+Math.min(0.5,0.1*ids.filter(id=>/_2$/.test(id)).length))*100)/100;}
 function pitMult(aid){return pitMultOf(pitMine(aid));}
 function pitMx(m){return "×"+String(Math.round(m*100)/100).replace(".",",");}
 function pitTok(F){return (crOf(F).pit||{}).tok||{};}
@@ -5740,7 +5740,7 @@ async function pitDaily(){if(!user||user.isAnonymous||PIT_DAY===pitToday())retur
 function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},mult=pitMult(a.id),off=ui.dtBusy||ui.arF,M=pitMine(a.id),T=pitTok(F),R=pitRegs();
   let h='<div class="crpit"><h4>🥊 La Fosse</h4><p class="desc">Combats clandestins dans les caves (illégaux : ils rapportent de l\'<strong>infamie</strong>, pas de célébrité), <strong>à mains nues uniquement</strong> : ni arme, ni sort, ni transformation (tes capacités de classe et tes potions, oui). Coups spéciaux, une fois chacun par combat : 🦵 jambette (à terre), 🥊 crochet au menton (étourdi), 🤼 clé de bras (entravé), 🦶 coup bas (empoisonné). Le moteur de l\'arène, sans arbitre… et les adversaires ont leurs bottes secrètes. Chaque victoire peut t\'attirer un gros bras pour ta bande ou un nouveau contact (recruteur, entraîneur, bookmaker…).</p>'+
     '<p class="desc">🎟️ Chaque ville et cité (pas les villages) a sa Fosse : bats son champion pour gagner son <strong>jeton</strong>. Avec les jetons de <strong>toutes</strong> les villes d\'une région, tu peux disputer son titre régional (dans la ville du bureau). Avec <strong>'+pitNeed()+' titres régionaux</strong> sur '+R.length+', tu peux prétendre à la <strong>Légende des Fosses de la Côte</strong> (à Waterdeep). Chaque jour, un challenger défie un de tes titres : ton miroir se bat pour toi.</p>'+
-    '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+' · 🎟️ '+Object.keys(T).length+' jeton'+(Object.keys(T).length>1?'s':'')+'. Ton cachet : <strong>'+pitMx(mult)+'</strong> (+10 % par titre régional, au plus +50 % ; la Côte : ×2).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
+    '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+' · 🎟️ '+Object.keys(T).length+' jeton'+(Object.keys(T).length>1?'s':'')+'. Ton cachet : <strong>'+pitMx(mult)+'</strong> (+10 % par titre régional, au plus +50 % ; la Côte : +75 %, à la place des régions).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
   const logs=M.map(id=>PIT_D[id].dl).filter(Boolean);if(logs.length)h+='<p class="desc">📜 Derniers défis : '+logs.map(esc).join(" ")+'</p>';
   if(!H.city)h+='<p class="desc">Pas de Fosse à '+esc(H.l)+' : il faut être dans une ville ou une cité (Voyager).</p>';
   else{h+='<p class="desc">📍 Tu es à <strong>'+esc(H.city.n)+'</strong>.</p><ul class="desc">';
