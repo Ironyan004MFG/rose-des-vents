@@ -679,6 +679,19 @@ service cloud.firestore {
              && get(/databases/$(database)/documents/aventuriers/$(resource.data.aid)).data.proprietaire == request.auth.uid)));
       allow delete: if isAdmin();
     }
+    // Gangs des joueurs : nom, couleur et blason (affichés sur la carte des gangs) ; un document par aventurier
+    match /gangs/{aid} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'col', 'logo', 'ms'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.aid == aid
+        && (!('nom' in request.resource.data) || (request.resource.data.nom is string && request.resource.data.nom.size() <= 60))
+        && (!('col' in request.resource.data) || (request.resource.data.col is string && request.resource.data.col.size() <= 9))
+        && (!('logo' in request.resource.data) || (request.resource.data.logo is string && request.resource.data.logo.size() <= 250000))
+        && get(/databases/$(database)/documents/aventuriers/$(aid)).data.proprietaire == request.auth.uid);
+      allow delete: if isAdmin();
+    }
     // Territoires du crime : un caïd par région (« <région>_2 ») et le Xanathar (« cote_4 »). Qui bat le chef prend le siège, avec son miroir ;
     // défis quotidiens : le détenteur note le défi (dj, dl) et, s'il perd, cède le siège à un chef de bande PNJ (aid vide, avec son miroir et sa bande).
     match /caids/{id} {
