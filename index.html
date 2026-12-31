@@ -5120,7 +5120,7 @@ function stBarH(K,S){if(K.barH)return K.barH(S);const W=K.w,bar=(l,v,c)=>'<div c
 // Une étape : jette les dés (par tlD20) et met l'état à jour ; le détail va dans stRoll.last
 function stRoll(K,A,F,S,sel){const i=S.st,k=K.sk(A,F,S,i),dd=K.dd(A,F,S),pen=K.pen(F,S),band=K.band(F),W=K.w,M=sel.map(id=>band.find(m=>shMid(m)===id)).filter(Boolean).slice(0,SH_MAXM);
   const me=tlD20(tlBonus(A,F,k)+pen);me.l=k;const D=[{o:me,n:"toi",f:0,me:1}];const adv=TL_ADV;TL_ADV=false;
-  try{M.forEach(m=>{const mb=K.mb(m,k),o=tlD20(tlBonus(A,F,k)+pen+mb);o.l=String(m.nom||"").split(" ")[0]+" ("+shSg(mb)+")";o.mb=1;D.push({o,n:String(m.nom||"").split(" ")[0],f:m.f,id:shMid(m)});});}finally{TL_ADV=adv;}
+  try{M.forEach(m=>{const mb=K.mb(m,k),o=tlD20(mb);o.l=String(m.nom||"").split(" ")[0]+" ("+shSg(mb)+")";o.mb=1;D.push({o,n:String(m.nom||"").split(" ")[0],f:m.f,id:shMid(m)});});}finally{TL_ADV=adv;}
   const fl=D.filter(x=>x.o.nat===1),best=D.reduce((x,y)=>y.o.tot>x.o.tot?y:x),adj=best.o.tot-(dd-10);let g=0,e=0,t;
   if(D.some(x=>x.o.nat===20)){const w=D.find(x=>x.o.nat===20);g=50;t="💫 20 naturel"+(w.me?"":" ("+esc(w.n)+")")+" !";}
   else{const TB=K.tbl||[[35,0],[20,0],[10,5],[5,10]],r=adj>=19?0:adj>=15?1:adj>=9?2:3;g=TB[r][0];e=TB[r][1];t=["🤩 Époustouflant !","👏 Très réussi.","🙂 Correct, sans plus.","😬 Ça se passe mal…"][r];}
@@ -5167,8 +5167,12 @@ function stStage(K,A){if(document.querySelector(".shc"))return;let S=stLoad(K,A.
     TL_RL=[];const adv=TL_ADV;TL_ADV=favAdvLeft(A,F)>0;let o;try{stRoll(K,A,F,S,sel);o=stRoll.last;}finally{TL_ADV=adv;TL_RL=[];}stSave(K,S);
     let xg=0;if(o.D[0].nat===20){xg=tlNat20Xp(A);if(xg&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp:xg,t:"Temps libre : coup d'éclat (20 naturel)",ms:Date.now()}).catch(e=>console.warn("XP du 20 naturel",e));}
     const die=(x,j,fin)=>'<div class="shdie'+(fin?(j===o.bi?' best':'')+(x.nat===1?' n1':x.nat===20?' n20':''):' rl')+'"><b>'+(fin?x.nat:1+Math.floor(Math.random()*20))+'</b><em>'+(fin?x.tot:'…')+'</em><small>'+esc(x.n)+'</small></div>';
-    const t0=Date.now();inn.innerHTML='<div class="shcard"><h3>'+N[i][0]+' '+esc(N[i][1])+'</h3><div class="shdice">'+o.D.map((x,j)=>die(x,j,false)).join("")+'</div></div>';
-    while(Date.now()-t0<1100){await wait(70);inn.querySelectorAll(".shdie.rl b").forEach(b=>b.textContent=1+Math.floor(Math.random()*20));}
+    inn.innerHTML='<div class="shcard"><h3>'+N[i][0]+' '+esc(N[i][1])+'</h3><div class="shdice">'+o.D.map((x,j)=>die(x,j,false)).join("")+'</div></div>';
+    // Les dés se dévoilent un par un : le tien d'abord, puis celui de chaque membre
+    const DV=[...inn.querySelectorAll(".shdie")];for(let j=0;j<DV.length;j++){const t1=Date.now(),dur=j?750:1000;
+      while(Date.now()-t1<dur){await wait(70);const b=DV[j].querySelector("b");if(b)b.textContent=1+Math.floor(Math.random()*20);}
+      const tmp=document.createElement("div");tmp.innerHTML=die(o.D[j],j,true);const nd=tmp.firstChild;nd.classList.remove("best");DV[j].replaceWith(nd);DV[j]=nd;if(j<DV.length-1)await wait(250);}
+    await wait(350);
     const R=K.react(S,o);drawBars();stSfx(K,K.caught&&K.caught(S)?"pris":o.kind);if(o.fl.length)setTimeout(()=>stSfx(K,"splat"),350);
     await card('<h3>'+N[i][0]+' '+esc(N[i][1])+'</h3><div class="shdice">'+o.D.map((x,j)=>die(x,j,true)).join("")+'</div><div class="shreact"><span>'+R[0]+'</span> '+esc(R[1])+'</div>'+
       (o.fx&&o.fx.card?'<p class="shflop">💥 '+o.fx.card+'</p>':'')+
@@ -5203,7 +5207,7 @@ const SHK={id:"show",ls:"rdv-sh-",act:"dt-sh",theme:"",sfx:"audio/spectacle/",sf
   react:(S,o)=>SH_REACT[o.kind],
   hdr:(a,F,S)=>{const G=DT_GENRES[S.gn],Q=DT_SHP[S.sp]||DT_SHP.locale,pen=dtPrest(F).indexOf(S.gn)>=0?0:-10;return esc(G.l)+' · spectacle '+esc(Q.l.toLowerCase())+' ('+String(Q.j).replace(".",",")+' j) · DD '+(10+2*dtCel(F).k)+(pen?' · <strong class="warn">sans maîtrise : −10</strong>':'');},
   fin:(S,R)=>({sfx:R>=100?"n20":R>=70?"top":R>=25?"ok":"boo",big:"🎭",h:"Rideau !",big2:"🙇",btn:"🙇 Saluer et encaisser",body:'<p class="shgain">Grandiose '+Math.round(S.G)+' % − ennui '+Math.round(S.E)+' % = <strong>'+R+' %</strong></p><p class="shreact">'+shTiTxt(R)+'</p>'+(S.tom?'<p class="shflop">🍅 Et '+S.tom+' tomate'+(S.tom>1?'s':'')+' pourrie'+(S.tom>1?'s':'')+' pour toi.</p>':'')}),
-  w:{g:"Grandiose",gi:"✨",l:"Ennui",li:"😴",pick:"Choisissez les artistes",alone:"Tu es seul sur scène ce soir.",used:"a joué",pickHelp:"Jusqu'à "+SH_MAXM+" artistes, chacun une seule fois par spectacle. Chacun ajoute un d20 (on garde le meilleur) et +"+SH_MBG+" % de grandiose, mais chaque 1 naturel fait monter l'ennui.",
+  w:{g:"Grandiose",gi:"✨",l:"Ennui",li:"😴",pick:"Choisissez les artistes",alone:"Tu es seul sur scène ce soir.",used:"a joué",pickHelp:"Jusqu'à "+SH_MAXM+" artistes, chacun une seule fois par spectacle. Chacun lance son propre d20 avec son bonus (on garde le meilleur dé) et +"+SH_MBG+" % de grandiose, mais chaque 1 naturel fait monter l'ennui.",
     go:"🎭 Entrer en scène",back:"🎭 Retourner sur scène",fin:"🙇 Saluer le public",quit:"Quitter la scène",intro:"🔊 L'expérience est meilleure avec le son !",aria:"Spectacle",xx:"Quitter la scène (le spectacle reste en cours)"}};
 function shLoad(aid){return stLoad(SHK,aid);}
 function shSave(S){stSave(SHK,S);}
@@ -5581,7 +5585,7 @@ const CRK={id:"crime",ls:"rdv-cr-",act:"dt-cr",theme:"crn",gl:S=>(CR_TYPES[S.t]|
     :S.caught?{sfx:"pris",big:"🚨",h:"Pris !",big2:"⛓️",btn:"⛓️ Faire face à la justice",body:'<p class="shreact">'+esc((crSc(S)||{f:[]}).f[2]||"Le Guet t'a eu.")+'</p><p class="shsub">Amende, butin confisqué, et quelques nuits au cachot…</p>'}
     :(CR_TYPES[S.t]||{}).sab?{sfx:R>=45?"top":"boo",big:"🕵️",h:R>=45?"Sabotage réussi !":"Sabotage raté…",big2:"🕵️",btn:R>=45?"🕵️ Affaiblir le chef":"🌙 Rentrer discrètement",body:'<p class="shgain">Sabotage '+Math.round(S.G)+' % − alerte '+Math.round(S.E)+' % = <strong>'+R+' %</strong></p>'+(crSc(S)?'<p class="shreact">'+esc(crSc(S).f[R>=45?0:1])+'</p>':'')+'<p class="shsub">'+(R>=45?"Il faut 45 % : c\'est réussi, le chef sera affaibli au combat.":"Il fallait 45 % : le chef ne sera pas affaibli cette fois, mais sa suspicion monte quand même.")+'</p>'}
     :{sfx:R>=70?"top":R>=25?"ok":"boo",big:"🌙",h:R>=10?((CR_TYPES[S.t]||{}).fh||"Le coup est fait !"):"Raté…",big2:R>=10?"💰":"🌙",btn:R>=10?"💰 Partager le butin":"🌙 Rentrer bredouille",body:'<p class="shgain">Butin '+Math.round(S.G)+' % − alerte '+Math.round(S.E)+' % = <strong>'+R+' %</strong></p>'+(crSc(S)?'<p class="shreact">'+esc(crSc(S).f[R>=45?0:1])+'</p>':'')+'<p class="shsub">'+crTiTxt(R,S)+'</p>'},
-  w:{g:"Butin",gi:"💰",l:"Alerte",li:"🚨",pick:"Qui t'accompagne ?",alone:"Tu agis seul cette nuit.",used:"a servi",pickHelp:"Jusqu'à "+SH_MAXM+" larbins, chacun une seule fois par coup. Chacun ajoute un d20 (on garde le meilleur) et +"+SH_MBG+" % au butin, mais aussi +3 % d'alerte (plus de monde, plus de bruit). Chaque 1 naturel fait monter l'alerte, et le maladroit peut se faire pincer.",
+  w:{g:"Butin",gi:"💰",l:"Alerte",li:"🚨",pick:"Qui t'accompagne ?",alone:"Tu agis seul cette nuit.",used:"a servi",pickHelp:"Jusqu'à "+SH_MAXM+" larbins, chacun une seule fois par coup. Chacun lance son propre d20 avec son bonus (on garde le meilleur dé) et +"+SH_MBG+" % au butin, mais aussi +3 % d'alerte (plus de monde, plus de bruit). Chaque 1 naturel fait monter l'alerte, et le maladroit peut se faire pincer.",
     go:"🌙 Passer à l'action",back:"🌙 Reprendre le coup",fin:"💰 Finir le coup",quit:"Disparaître dans la nuit",intro:"🌙 La nuit tombe sur la ville…<br><small>🔊 L'expérience est meilleure avec le son !</small>",aria:"Crime",xx:"Quitter (le coup reste en cours)"}};
 function crTiTxt(R,S){const x=R>=10&&S&&S.n20?" 💫 Un 20 naturel : butin doublé, et le milieu parle de toi !":"";return (R>=70?"💰 Gros butin : 4d6 × 9 po (× ta part).":R>=45?"💰 Joli butin : 4d6 × 9 po (× ta part).":R>=25?"🪙 Petit butin : 3d6 × 9 po (× ta part).":R>=10?"🪙 Des miettes : 3d6 × 9 po (× ta part).":"😶 Rien à se mettre sous la dent.")+x;}
 const CR_LOOT=[[4,4],[4,3],[3,2],[3,1]],CR_LOOTX=9; // d6 de butin (× 9 po × rang × bande), réputation gagnée
