@@ -658,6 +658,27 @@ service cloud.firestore {
         && request.resource.data.t is string && request.resource.data.t.size() <= 120
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
     }
+    // La Fosse (PitFight) : titres régionaux (« <région>_2 ») et la Côte (« cote_3 »). Qui gagne le combat pour le titre l'écrit, avec son miroir (snap).
+    // Défis quotidiens : le détenteur (son appli) note le défi (dj, dl) et, s'il perd, cède le titre à un champion PNJ (aid vide, avec le miroir du PNJ).
+    match /fosse/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'bid', 'k', 'c', 'snap', 'prev', 'ms', 'dj', 'dl'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.c is string && request.resource.data.c.size() <= 31
+        && id == request.resource.data.bid + '_' + string(request.resource.data.k) + request.resource.data.c
+        && request.resource.data.k is int && request.resource.data.k >= 1 && request.resource.data.k <= 3
+        && request.resource.data.bid is string && request.resource.data.bid.size() <= 40
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+        && request.resource.data.snap is map && request.resource.data.snap.size() <= 6
+        && (!('dl' in request.resource.data) || (request.resource.data.dl is string && request.resource.data.dl.size() <= 200))
+        && request.resource.data.aid is string
+        && ((request.resource.data.aid != ''
+             && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid)
+          || (request.resource.data.aid == '' && resource != null && resource.data.aid != ''
+             && get(/databases/$(database)/documents/aventuriers/$(resource.data.aid)).data.proprietaire == request.auth.uid)));
+      allow delete: if isAdmin();
+    }
     // Chefs joueurs des crimes : un document par région et par rang ; qui bat le chef prend le siège (lisible par tous les joueurs connectés)
     match /caids/{id} {
       allow read: if signedIn();
