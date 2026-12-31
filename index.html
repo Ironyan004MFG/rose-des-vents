@@ -5729,6 +5729,8 @@ function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},
   h+='</ul>';
   const others=pitCities(H.bid).filter(c=>c.c!==H.city.c).map(c=>{const id=pitId(1,H.bid,c.c),D=pitHoldId(id);return esc(c.n)+' : '+(D?(D.aid===a.id?'👑 toi':esc(D.nom)):'champion des caïds');});
   if(others.length)h+='<p class="desc">Les autres Fosses de la région : '+others.join(" · ")+'.</p>';
+  {const C=pitCities(H.bid),n=C.filter(c=>M.indexOf(pitId(1,H.bid,c.c))>=0).length,gt=M.indexOf(H.bid+"_2")>=0,R=pitRegs(),nf=R.filter(b=>pitRegFull(M,b)).length;
+    h+='<p class="desc">🗺️ Région complète : '+n+' / '+C.length+' ville'+(C.length>1?'s':'')+(gt?' + Grand Trou ✅':' + Grand Trou ❌')+(pitRegFull(M,H.bid)?' : <strong>complète !</strong>':'')+' · 🌊 Côte complète : '+nf+' / '+R.length+' régions'+(M.indexOf("cote_3")>=0?' + Légende ✅':' + Légende ❌')+'.</p>';}
   if(!H.cap)h+='<p class="desc">Le titre de la région se dispute dans la ville du bureau ; celui de toute la Côte, au Grand Trou de Waterdeep.</p>';
   return h+'</div>';}
 async function pitStart(A,mode){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;if(ui.arF){ui.dtMsg="Un combat est déjà en cours.";return;}
