@@ -5685,14 +5685,16 @@ function pitCities(bid){const b=bureaux.find(x=>x.id===bid);return [{l:"",n:b?b.
 function pitHere(a){const bid=dtRegOf(a),l=dtLieuIci(a),C=pitCities(bid),c=C.find(x=>x.l===l)||null;return {bid,l,city:c,cap:!l,gt:!l&&bid==="waterdeep"};}
 function pitId(t,bid,c){return t===3?"cote_3":t===2?bid+"_2":bid+"_1"+(c||"");}
 function pitHoldId(id){const d=PIT_D[id];return d&&d.aid?d:null;}
-// Multiplicateur du cachet (les niveaux ne s'additionnent pas, chacun remplace le précédent) :
+// Multiplicateur du cachet, par paliers qui ne s'additionnent pas (chacun remplace le précédent) :
 // - par ville tenue : +2,5 %, au plus +7,5 % par région ;
-// - une région tenue (titre du Grand Trou) remplace le bonus de ses villes : +10 % par région, au plus +50 % ;
-// - la Côte tenue remplace tout : +100 % (le double, le maximum).
-function pitW(id){return /_3$/.test(id)?1:/_2$/.test(id)?0.1:0.025;}
-function pitMultOf(ids){ids=Array.from(new Set(ids||[]));if(ids.some(id=>/_3$/.test(id)))return 2;const R=ids.filter(id=>/_2$/.test(id)).map(id=>id.split("_")[0]),C={};
-  ids.filter(id=>/_1(_|$)/.test(id)).forEach(id=>{const b=id.split("_")[0];if(R.indexOf(b)<0)C[b]=(C[b]||0)+1;});
-  return Math.round((1+Math.min(0.5,0.1*R.length)+Object.keys(C).reduce((m,b)=>m+Math.min(0.075,0.025*C[b]),0))*1000)/1000;}
+// - région complète (toutes ses villes ET son Grand Trou) : +10 % au lieu de ses villes, au plus +50 % ;
+// - Côte complète (toutes les régions complètes ET la Légende des Fosses) : +100 % au lieu de tout (×2, le maximum).
+function pitRegs(){return bureaux.map(b=>b.id);}
+function pitRegFull(ids,bid){return ids.indexOf(bid+"_2")>=0&&pitCities(bid).every(c=>ids.indexOf(pitId(1,bid,c.c))>=0);}
+function pitMultOf(ids){ids=Array.from(new Set(ids||[]));const R=pitRegs(),full=R.filter(b=>pitRegFull(ids,b));
+  if(ids.indexOf("cote_3")>=0&&R.length&&full.length===R.length)return 2;const C={};
+  ids.filter(id=>/_1(_|$)/.test(id)).forEach(id=>{const b=id.split("_")[0];if(full.indexOf(b)<0)C[b]=(C[b]||0)+1;});
+  return Math.round((1+Math.min(0.5,0.1*full.length)+Object.keys(C).reduce((m,b)=>m+Math.min(0.075,0.025*C[b]),0))*1000)/1000;}
 function pitMult(aid){return pitMultOf(pitMine(aid));}
 function pitMx(m){return "×"+String(Math.round(m*1000)/1000).replace(".",",");}
 function pitMine(aid){return Object.keys(PIT_D).filter(id=>PIT_D[id]&&PIT_D[id].aid===aid);}
@@ -5714,7 +5716,7 @@ function pitSnap(A,F,S){const x=(S.pitActs||[]).filter(x=>!x.pk).map(x=>({x,h:gl
   return {pv:Math.max(8,S.p.max||10),ca:Math.max(10,+F.ca||10),at:x?x.h.b:3,dg:String(x?x.x.dmg||"1d4":"1d4").slice(0,24),arme:"poings",L:Math.max(1,charLevel(A)||1)};}
 function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},mult=pitMult(a.id),off=ui.dtBusy||ui.arF,M=pitMine(a.id);
   let h='<div class="crpit"><h4>🥊 La Fosse</h4><p class="desc">Combats clandestins dans les caves (illégaux : ils rapportent de l\'<strong>infamie</strong>, pas de célébrité), <strong>à mains nues uniquement</strong> : ni arme, ni sort, ni transformation (tes capacités de classe et tes potions, oui). Coups spéciaux, une fois chacun par combat : 🦵 jambette (à terre), 🥊 crochet au menton (étourdi), 🤼 clé de bras (entravé), 🦶 coup bas (empoisonné). Le moteur de l\'arène, sans arbitre… et les adversaires ont leurs bottes secrètes. Chaque victoire peut t\'attirer un gros bras pour ta bande ou un nouveau contact (recruteur, entraîneur, bookmaker…). Il y a une Fosse dans chaque ville et chaque cité (pas dans les villages) : pour prendre un autre titre, il faut y aller.</p>'+
-    '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+'. Ton cachet : <strong>'+pitMx(mult)+'</strong> (+2,5 % par ville, au plus +7,5 % par région ; une région tenue remplace ses villes : +10 % chacune, au plus +50 % ; la Côte remplace tout : +100 %).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
+    '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+'. Ton cachet : <strong>'+pitMx(mult)+'</strong> (+2,5 % par ville, au plus +7,5 % par région ; une <strong>région complète</strong>, toutes ses villes et son Grand Trou, vaut +10 % à la place, au plus +50 % ; la <strong>Côte complète</strong>, toutes les régions complètes et la Légende des Fosses, vaut +100 % : le double).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
   if(!H.city)return h+'<p class="desc">Pas de Fosse à '+esc(H.l)+' : il faut être dans une ville ou une cité (Voyager).</p></div>';
   h+='<p class="desc">📍 Tu es à <strong>'+esc(H.city.n)+'</strong>.</p><ul class="desc">';
   const L=pitAvail(a,H);
