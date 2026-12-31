@@ -5151,7 +5151,7 @@ function stStage(K,A){if(document.querySelector(".shc"))return;let S=stLoad(K,A.
   root.innerHTML='<div class="shst'+(K.theme?' '+K.theme:'')+'"><div class="shin" aria-live="polite"></div><div class="shcl"></div><div class="shcr"></div><div class="shval"></div><div class="shbars"></div><div class="shson">'+W.intro+'</div>'+(K.sfx?'<button type="button" class="shmu" aria-label="Couper ou remettre le son">'+(shMuted()?'🔇':'🔊')+'</button>':'')+'<button type="button" class="shxx" aria-label="'+esc(W.xx)+'">✕</button></div>';
   document.body.appendChild(root);stSfxLoad(K);if(K.sfxK.indexOf("nuit")>=0)setTimeout(()=>stSfx(K,"nuit"),250);
   const st=root.querySelector(".shst"),inn=root.querySelector(".shin"),bars=root.querySelector(".shbars");let closed=false,tap=null;
-  const wait=ms=>new Promise(r=>setTimeout(r,ms)),open=async()=>{st.classList.add("open");await wait(1200);},shut=async()=>{st.classList.remove("open");await wait(1200);};
+  const wait=ms=>new Promise(r=>setTimeout(r,ms)),open=async()=>{st.classList.add("open");await wait(1200);},shut=async()=>{st.classList.remove("open");await wait(1200);if(!closed)inn.innerHTML="";};
   const drawBars=()=>{bars.innerHTML=stBarH(K,S);};
   const close=()=>{if(closed)return;closed=true;stSfxStop();document.removeEventListener("keydown",kd,true);root.remove();render();};
   const kd=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();}else if((e.key==="Enter"||e.key===" ")&&tap&&!(e.target&&e.target.closest&&e.target.closest("button"))){e.preventDefault();e.stopPropagation();const f=tap;tap=null;f();}};
@@ -5189,8 +5189,7 @@ function stStage(K,A){if(document.querySelector(".shc"))return;let S=stLoad(K,A.
   (async()=>{try{drawBars();await wait(2200);const sn=root.querySelector(".shson");if(sn)sn.classList.add("off");
     while(!closed){S=stLoad(K,A.id);if(!S){close();return;}drawBars();
       if(S.st>=(K.n||3)){await open();if(!closed)await finale();return;}
-      const i=S.st,N=K.steps(S);await open();if(closed)return;
-      await card('<div class="shbig1">'+N[i][0]+'</div><h2>'+esc(N[i][1])+' !</h2><p class="shsub">'+esc(tt(K.sk(A,FF(),S,i)))+'</p>'+(K.stepNote?K.stepNote(S,i):''));if(closed)return;
+      const i=S.st,N=K.steps(S);const cp=card('<div class="shbig1">'+N[i][0]+'</div><h2>'+esc(N[i][1])+' !</h2><p class="shsub">'+esc(tt(K.sk(A,FF(),S,i)))+'</p>'+(K.stepNote?K.stepNote(S,i):''));;await open();if(closed)return;await cp;if(closed)return;
       const sel=await pick(i);if(closed)return;await roll(i,sel);if(closed)return;
       await shut();if(closed)return;if(S.st<(K.n||3))await wait(2000);}
   }catch(e){console.warn("scène",e);if(!closed)inn.innerHTML='<div class="shcard"><p>⚠️ '+esc(e.message||String(e))+'</p></div>';st.classList.add("open");}})();}
