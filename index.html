@@ -1348,6 +1348,14 @@ footer .who a{color:var(--gold)}
 .feubadges dt{font-family:var(--display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}.feubadges dd{margin:0;font-size:22px;font-weight:700}
 .feusave{font-size:13px;color:var(--ink-soft);min-width:90px}
 .feupriv{margin:0}
+.carnav{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.carsub{border:1px solid #c9b98f;border-radius:8px;background:#fbf6e6;margin:0 0 6px;scroll-margin-top:12px}
+.carsub>summary{cursor:pointer;padding:7px 10px;font-weight:600}
+.carent{padding:6px 12px 8px;border-top:1px dashed #d8c9a0}
+.carent p{margin:4px 0}
+.cardt{font-size:12px;color:#8a6d3b;font-weight:600}
+.carmeta{font-size:13px;color:#5b4a2e}
+.carq{font-style:italic}
 .faoffer{border:2px solid #b8892e;border-radius:8px;padding:8px 12px;background:#fbf1d3;margin:0 0 8px}
 .faoffer p{margin:0 0 6px}
 .faintro{margin:0;text-align:left;line-height:1.45;font-size:15px}
@@ -2627,7 +2635,8 @@ function sheetView(id){
     if(dn&&dn.nom)h+='<section class="sheetdon"><h3>Don du Weave : '+esc(dn.nom)+'</h3>'+(dn.desc?'<div class="wikibody">'+md(dn.desc)+'</div>':'')+(ui.dm&&!mine?'<p class="desc"><em>Visible par le joueur sur sa fiche.</em></p>':'')+'</section>';
     // Secrets découverts : seulement le joueur propriétaire (copie « dons ») et le DM
     const SV=mine&&donsMine[a.id]?(donsMine[a.id].secrets||[]):(ui.dm&&isAdmin?qpSecretsVus(a.id):[]);
-    if(SV.length){let ch=null;h+='<section class="sheetdon sheetsec"><h3>🔎 Secrets découverts</h3><ul>'+SV.map(x=>{const hd=x.chap&&x.chap!==ch?'</ul><h4>'+esc(x.chap)+'</h4><ul>':'';ch=x.chap;return hd+'<li><p>'+esc(x.txt)+'</p>'+(x.quete?'<span class="desc">Découvert pendant « '+esc(x.quete)+' »</span>':'')+'</li>';}).join("")+'</ul>'+(ui.dm&&!mine?'<p class="desc"><em>Visible par le joueur sur sa fiche, dès qu\'un secret est coché comme découvert.</em></p>':'')+'</section>';}}
+    if(SV.length&&mine)h+='<section class="sheetdon sheetsec"><h3>🔎 Secrets découverts</h3><p>'+SV.length+' secret'+(SV.length>1?'s':'')+' découvert'+(SV.length>1?'s':'')+'. <button class="linkbtn" type="button" data-a="car-open" data-id="'+esc(a.id)+'">📓 Les lire dans ton carnet de notes</button></p></section>';
+    else if(SV.length){let ch=null;h+='<section class="sheetdon sheetsec"><h3>🔎 Secrets découverts</h3><ul>'+SV.map(x=>{const hd=x.chap&&x.chap!==ch?'</ul><h4>'+esc(x.chap)+'</h4><ul>':'';ch=x.chap;return hd+'<li><p>'+esc(x.txt)+'</p>'+(x.quete?'<span class="desc">Découvert pendant « '+esc(x.quete)+' »</span>':'')+'</li>';}).join("")+'</ul>'+(ui.dm&&!mine?'<p class="desc"><em>Visible par le joueur sur sa fiche, dès qu\'un secret est coché comme découvert.</em></p>':'')+'</section>';}}
   if(a.description)h+='<h3>Description</h3><p class="desc">'+esc(a.description)+'</p>';
   if(a.background)h+='<h3>Background</h3><p class="desc">'+esc(a.background)+'</p>';
   const known=bureaux.filter(b=>renown(a,b.id)!==51);
@@ -3110,10 +3119,11 @@ function feuView(id){feuRollCss();
   // compagnons
   if((a.compagnons||[]).length)h+='<section class="feubox sheetcompv"><h3>Compagnons</h3><ul>'+a.compagnons.map(c=>'<li>'+(c.token?'<img src="'+esc(c.token)+'" alt="" width="48" height="48">':'<span class="sctok ph" aria-hidden="true">'+(EC_INV[c.t]||EC_INV.autre).i+'</span>')+'<span><strong>'+esc(c.n||"")+'</strong><span class="desc">'+esc((EC_INV[c.t]||EC_INV.autre).l)+(c.ca!=null&&c.ca!==""?' · CA '+esc(c.ca):'')+(c.pv?' · PV '+esc(c.pv):'')+'</span>'+(c.st?feuCompJets(c):'')+(c.st?'<details class="scstv"><summary>Bloc de stats</summary><div class="wikibody">'+esc(c.st).replace(/\n/g,"<br>")+'</div></details>':'')+'</span></li>').join("")+'</ul><p class="desc">Ils se gèrent dans « Modifier le profil » de la fiche publique.</p></section>';
   h+=donView(F,dm)+plView(a);h+='<section class="feubox"><h3>⏳ Temps libre</h3><p><strong>'+dtFmtJ(dtBal(a,F))+'</strong> de temps libre. <a class="btn sm" href="#tempslibre" data-a="tlp-sel" data-id="'+esc(a.id)+'">Ouvrir le Temps libre →</a></p></section>'+relBox(a,F,dm)+hfBox(a,F);
+  h+='<section class="feubox carbox"><h3>📓 Carnet de notes</h3>'+carnetH(a)+'</section>';
   h+='<section class="feubox"><h3>Notes</h3>'+feuTa("notes",F.notes,6,"Ce que ton personnage veut retenir : noms, indices, dettes, promesses…")+'</section>';
   h+='<div class="actions"><a class="btn ghost" href="#perso-'+esc(a.id)+'">← Fiche publique</a></div>';
   h=feuDrwWrap(h);
-  return h+'</form>'+feuLecModal();
+  return h+'</form>'+feuLecModal()+carModal();
 }
 function feuSet(o,path,val){const p=path.split(".");let c=o;for(let i=0;i<p.length-1;i++){const k=p[i],nk=p[i+1];if(c[k]==null||typeof c[k]!=="object")c[k]=/^\d+$/.test(nk)&&k!=="empl"?[]:{};c=c[k];}c[p[p.length-1]]=val;}
 function feuRead(){const f=document.getElementById("feuform");if(!f||!ui.feu)return;f.querySelectorAll("[data-f]").forEach(el=>{const p=el.getAttribute("data-f");let v;
@@ -3145,8 +3155,8 @@ async function carnetAdd(a,sujet,entree){if(!isAdmin||!a)return;sujet=String(suj
   const pages=String(L.texte||"").replace(/\[\[manuscrit\]\]\s*/g,"").split(/\n={3,}\n/).map(x=>x.trim()).filter(Boolean);if(!pages.length)pages.push("# "+(L.nom||"Carnet"));
   const k=spNorm(sujet),idx=pages.map((p,i)=>[i,p]).filter(z=>z[0]>0&&spNorm(carnetTitre(z[1]))===k).map(z=>z[0]),ent="**"+new Date().toLocaleDateString("fr-CA",{day:"numeric",month:"long"})+"** · "+entree;
   if(idx.length){const j=idx[idx.length-1];if(pages[j].length<1100)pages[j]+="\n\n"+ent;else pages.splice(j+1,0,"# "+sujet+" · suite\n\n"+ent);}else pages.push("# "+sujet+"\n\n"+ent);
-  await setDoc(lr,{nom:L.nom||"Carnet de notes de "+a.nom,qui:L.qui&&L.qui.length?L.qui:[a.proprietaire].filter(Boolean),texte:carnetBuild(L.nom||"Carnet de notes",pages)},{merge:true});}
-async function feuLire(id){ui.feuLec={id,load:true};ui.feuLecP=0;render();try{const sn=await getDoc(doc(db,"lectures",id));ui.feuLec=sn.exists()?Object.assign({id},sn.data()):{id,err:"Ce document n'est pas encore disponible."};}catch(e){ui.feuLec={id,err:"Lecture impossible : "+errText(e)};}render();}
+  if(ui.carLec)delete ui.carLec[a.id];await setDoc(lr,{nom:L.nom||"Carnet de notes de "+a.nom,qui:L.qui&&L.qui.length?L.qui:[a.proprietaire].filter(Boolean),texte:carnetBuild(L.nom||"Carnet de notes",pages)},{merge:true});}
+async function feuLire(id){if(ui.feu&&feuId&&(ui.feu.inv||[]).some(x=>x&&x.lec===id&&x.src==="carnet de notes")){ui.carModal=feuId;render();return;}ui.feuLec={id,load:true};ui.feuLecP=0;render();try{const sn=await getDoc(doc(db,"lectures",id));ui.feuLec=sn.exists()?Object.assign({id},sn.data()):{id,err:"Ce document n'est pas encore disponible."};}catch(e){ui.feuLec={id,err:"Lecture impossible : "+errText(e)};}render();}
 function feuLecModal(){const L=ui.feuLec;if(!L)return "";return '<div class="modal-bg" data-a="feu-lire-x"><div class="modal wide lecmodal" role="dialog" aria-modal="true" aria-labelledby="lec-t"><h2 id="lec-t">📜 '+esc(L.nom||"Document")+'</h2>'+(L.load?'<p class="hint">Ouverture…</p>':L.err?'<p class="hint">'+esc(L.err)+'</p>':(L.image?'<img class="lecimg" src="'+esc(L.image)+'" alt="'+esc(L.nom||"Document")+'">':'')+(L.texte&&/\n={3,}\n/.test(L.texte)?lecBook(L.texte):L.texte?'<details class="lectxt"'+(L.image?'':' open')+'><summary>Lire le texte</summary><p>'+esc(L.texte).replace(/\n/g,"<br>")+'</p></details>':''))+'<div class="actions"><button class="btn" data-a="feu-lire-x">Fermer</button></div></div></div>';}
 function lecInl(t){return esc(t).replace(/\*\*([^*\n]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*\n]+)\*/g,"<em>$1</em>");}
 function lecBook(tx){const ms=/\[\[manuscrit\]\]/.test(tx),pg=tx.replace(/\[\[manuscrit\]\]\s*/g,"").split(/\n={3,}\n/).map(x=>x.trim()),n=pg.length,P=Math.min(Math.max(0,ui.feuLecP||0),n-1);
@@ -8203,7 +8213,41 @@ function tlBox(a,F,dm,bal){tlListen();const mine=tlAll.filter(x=>x.aid===a.id),P
   if(r==="arene")return h+'</div>'+glSheet(a,F)+(ui.arF&&ui.arF.aid===a.id&&!ui.arF.boss&&!ui.arF.bh?arView(a,F):ui.arPre&&ui.arPre.aid===a.id?arPreView(a,F):'<div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ar-start" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE||ui.dtBusy?' disabled':'')+'>⚔️ Entrer dans l\'arène (½ jour)</button></div>')+'</details>'+tlCarnet(a);
   h+=''+dtRegField(a,"3")+'<button class="btn gold sm" type="button" data-a="dt-risk" data-id="'+esc(a.id)+'"'+((bal<(r==="arene"?AR_DUREE:1)&&!(r==="fete"&&feLoad(a.id)))||ui.dtBusy?' disabled':'')+'>'+(r==="arene"?'⚔️ Combattre (½ jour)':r==="fete"?(feLoad(a.id)?'🍷 Retourner à la fête':'🍷 Aller à la fête (1 j)'):'🎲 Y aller')+'</button></div></details>';
   return h+tlCarnet(a);}
-function tlCarnet(a){const mine=tlAll.filter(x=>x.aid===a.id);return mine.length?'<details class="dtact"><summary>📓 Carnet ('+mine.length+')</summary><ul class="tlcar">'+mine.slice(0,30).map(x=>'<li>'+tlLine(x,true)+'</li>').join("")+'</ul></details>':'';}
+function tlCarnet(a){const n=carSubjects(a).length;return '<details class="dtact"'+(ui.dtOpen==="carnet"?' open':'')+'><summary data-a="dt-open" data-v="carnet">📓 Carnet de notes'+(n?' ('+n+' sujet'+(n>1?'s':'')+')':'')+'</summary>'+carnetH(a)+'</details>';}
+// ----- Le carnet de notes : UN seul carnet par personnage, rangé par sujet (enquêtes, secrets de quête, quête personnelle, fins alternatives, contacts, complications, activités, ancien carnet manuscrit) -----
+// l'ancien carnet manuscrit (objet « carnet de notes » de l'inventaire, écrit par le DM) est repris page par page dans le carnet unique
+function carLecGet(aid){ui.carLec=ui.carLec||{};if(aid in ui.carLec)return ui.carLec[aid];ui.carLec[aid]=null;
+  (async()=>{const F=(ui.feu&&feuId===aid)?ui.feu:((await getDoc(doc(db,"feuilles",aid))).data()||{}),it=(F.inv||[]).find(x=>x&&x.lec&&x.src==="carnet de notes");
+    if(!it){ui.carLec[aid]="";return;}const sn=await getDoc(doc(db,"lectures",it.lec));ui.carLec[aid]=sn.exists()?String(sn.data().texte||""):"";render();})().catch(()=>{ui.carLec[aid]="";});return null;}
+function carLegacy(aid){const T=carLecGet(aid);if(!T)return [];const out=[];T.replace(/\[\[manuscrit\]\]\s*/g,"").split(/\n={3,}\n/).slice(1).forEach(pg=>{const t=carnetTitre(pg);if(!t)return;const full=(String(pg).match(/^# (.+)$/m)||["",""])[1],sub=full.indexOf(" · ")>0?full.split(" · ").slice(1).join(" · ").trim():"",sb=sub&&sub!=="suite"?sub:"";const body=pg.replace(/^# .*$/m,"").trim();
+  body.split(/\n\n(?=\*\*[^*\n]{3,25}\*\* · )/).forEach(e=>{e=e.trim();if(!e)return;const m=e.match(/^\*\*([^*]+)\*\* · ([\s\S]*)$/);out.push({subj:t,dt:m?m[1]:sb,txt:m?m[2]:e});});});return out;}
+function carEnqSubj(x,leg){if(x.sec&&x.sec.q){const q=questById(x.sec.q);if(q&&q.titre)return q.titre;}if(x.cs)return x.cs;const r=String(x.reponse||"").slice(0,50);if(r&&r!=="(vu)"){const L=leg.find(e=>e.txt.indexOf(r)>=0);if(L)return L.subj;}
+  // sinon : un sujet déjà dans le carnet (ou une quête) dont le nom propre apparaît dans la question (ex. « Grinsk »)
+  const C=[...new Set(leg.map(e=>e.subj))].concat(quetes.filter(q=>q.statut!=="archivee").map(q=>String(q.titre||"").replace(/^[^:]{1,20}:\s*/,""))),qs=String(x.sujet||"");
+  for(const c of C){const w=(String(c).match(/[A-ZÀ-Ý][a-zà-ÿ'-]{4,}/g)||[])[0];if(w&&qs.indexOf(w)>=0)return c;}
+  return "Enquêtes";}
+function carEntries(a){const mine=tlAll.filter(x=>x.aid===a.id),leg=carLegacy(a.id),E=[],dt=ms=>new Date(ms||0).toLocaleDateString("fr-CA",{day:"numeric",month:"long"}),rep=x=>x.reponse&&x.reponse!=="(vu)"?'<div class="tlrep">'+esc(x.reponse).replace(/\n/g,"<br>")+'</div>':x.reponse?'':'<p class="desc">⏳ En attente du Maître de la Guilde.</p>';
+  const used=[];
+  mine.forEach(x=>{const rn=(bureaux.find(b=>b.id===x.bid)||{}).nom||"";let subj="",o=0,h="";
+    if(x.type==="enquete"){subj=carEnqSubj(x,leg);h='<p class="carmeta">🔍 Enquête '+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?', '+esc(rn):'')+(x.detail?' · '+esc(x.detail):'')+' : « '+esc(x.res||"")+' »'+(x.sec?' · <strong>🗝️ secret de quête</strong>':'')+'</p><p class="carq">'+esc(x.sujet||"")+'</p>'+rep(x);if(x.reponse)used.push(String(x.reponse).slice(0,50));}
+    else if(x.type==="finaltOffre"){subj=x.sujet;h='<p class="carmeta">🗝️ Tu as découvert tous les secrets de cette quête : une fin alternative est possible (dans ton Temps libre).</p>'+(x.sav&&x.sav.length?'<ul>'+x.sav.map(t=>'<li>'+esc(t)+'</li>').join("")+'</ul>':'');}
+    else if(x.type==="finalt"){subj=x.sujet;h='<p class="carmeta">🗝️ Fin alternative : '+(+x.ns||0)+' / 3</p>'+(x.prop?'<p class="carq">Ta proposition : '+esc(x.prop)+'</p>':'')+rep(x);if(x.reponse)used.push(String(x.reponse).slice(0,50));}
+    else if(x.type==="contact"){subj="🤝 Contacts";o=2;h='<p>'+esc(x.detail||"")+'</p>';}
+    else if(x.type==="complication"){subj="⚠️ Complications";o=3;h='<p>'+esc(x.detail||"")+'</p>'+(x.reponse&&x.reponse!=="(vu)"?'<div class="tlrep">'+esc(x.reponse)+'</div>':'');}
+    else if(x.type==="arene"){subj="🏟️ Arène";o=5;h='<p>'+esc(x.detail||"")+'</p>';}
+    else if(x.type==="activite"){subj="📌 Activités";o=4;h='<p>'+esc(x.detail||"")+'</p>'+(x.reponse&&x.reponse!=="(vu)"?'<div class="tlrep">'+esc(x.reponse).replace(/\n/g,"<br>")+'</div>':'');}
+    else return;E.push({subj,o,ms:x.ms||0,d:dt(x.ms),h});});
+  const SV=(user&&a.proprietaire===user.uid&&typeof donsMine==="object"&&donsMine[a.id])?(donsMine[a.id].secrets||[]):(ui.dm&&isAdmin?qpSecretsVus(a.id):[]);
+  SV.forEach(x=>E.push({subj:"🔎 Quête personnelle"+(x.chap?" · "+x.chap:""),o:1,ms:0,d:"",h:'<p>'+esc(x.txt)+'</p>'+(x.quete?'<p class="desc">Découvert pendant « '+esc(x.quete)+' »</p>':'')}));
+  leg.forEach(e=>{if(used.some(u=>u&&e.txt.indexOf(u)>=0))return;E.push({subj:e.subj,o:0,ms:-1,d:e.dt,h:'<div class="wikibody">'+md(e.txt)+'</div>'});});
+  return E;}
+function carSubjects(a){const E=carEntries(a),M=new Map();E.forEach(e=>{const k=spNorm(e.subj)||"divers";if(!M.has(k))M.set(k,{t:e.subj,o:e.o,ms:e.ms,L:[]});const g=M.get(k);g.L.push(e);g.ms=Math.max(g.ms,e.ms);g.o=Math.min(g.o,e.o);});
+  return [...M.values()].sort((x,y)=>x.o-y.o||y.ms-x.ms).map(g=>(g.L.sort((x,y)=>(x.ms<0?0:x.ms)-(y.ms<0?0:y.ms)),g));}
+function carnetH(a){const G=carSubjects(a);if(!G.length)return '<p class="desc">Ton carnet est vide pour l\'instant. Les réponses de tes enquêtes, les secrets que tu découvres et tes contacts arriveront ici, rangés par sujet.</p>';
+  const op=ui.carOpen||{};
+  return '<div class="carnet"><p class="desc">Tout ce que tu as appris, rangé par sujet. Touche un sujet pour l\'ouvrir.</p><nav class="carnav">'+G.map((g,i)=>'<button type="button" class="mini" data-a="car-go" data-v="'+i+'">'+esc(g.t)+' ('+g.L.length+')</button>').join("")+'</nav>'+
+    G.map((g,i)=>'<details class="carsub" id="car-'+i+'"'+(op[spNorm(g.t)]?' open':'')+'><summary data-a="car-tog" data-v="'+esc(spNorm(g.t))+'">'+esc(g.t)+' <span class="desc">('+g.L.length+')</span></summary>'+g.L.map(e=>'<div class="carent">'+(e.d?'<span class="cardt">'+esc(e.d)+'</span>':'')+e.h+'</div>').join("")+'</details>').join("")+'</div>';}
+function carModal(){const a=ui.carModal&&aventuriers.find(x=>x.id===ui.carModal);if(!a)return "";return '<div class="modal-bg" data-a="car-x"><div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="car-t"><h2 id="car-t">📓 Carnet de notes de '+esc(a.nom)+'</h2>'+carnetH(a)+'<div class="actions"><button class="btn" data-a="car-x">Fermer</button></div></div></div>';}
 function tlLine(x,joueur){const d=new Date(x.ms||0).toLocaleDateString("fr-CA",{day:"numeric",month:"short"}),rn=(bureaux.find(b=>b.id===x.bid)||{}).nom||"";
   if(x.type==="enquete")return d+' · 🔍 <strong>'+esc(x.sujet)+'</strong> ('+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?(x.portee==="globale"?', vers ':', ')+esc(rn):'')+(x.detail?' · '+esc(x.detail):'')+') : « '+esc(x.res)+' »'+(x.reponse?'<div class="tlrep">'+esc(x.reponse).replace(/\n/g,"<br>")+'</div>':'<span class="desc"> · en attente du Maître de la Guilde</span>');
   if(x.type==="contact"){const T=relTeachOf(x);return d+' · 🤝 '+esc(x.detail)+(T&&joueur?' <button class="linkbtn" type="button" data-a="dt-fo-ask" data-id="'+esc(x.aid)+'" data-c="'+esc(T.c)+'" data-k="'+T.k+'" data-n="'+esc(T.n)+'">Lui demander de m\'enseigner</button>':'');}
@@ -8224,9 +8268,9 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
     await run("Portrait",async()=>{const url=await imgReduce(file,512);const ref=doc(db,"feuilles",x.aid),sn=await getDoc(ref),F=sn.exists()?sn.data():{},lk=x.act==="portrait-larbin",Ce=Object.assign({},(lk?F.crime:F.celeb)||{}),B=(Ce.band||[]).slice(),i=B.findIndex(m=>m.nom===x.sujet);if(i<0)throw new Error(lk?"Ce larbin n'est plus dans la bande.":"Ce membre n'est plus dans la troupe.");
       B[i]=Object.assign({},B[i],{img:url});Ce.band=B;await setDoc(ref,lk?{crime:Ce}:{celeb:Ce},{merge:true});await updateDoc(doc(db,"tempslibre",id),{reponse:"🎨 Le portrait de "+x.sujet+" est dans ta "+(lk?"bande":"troupe")+".",vu:true});});return true;}
   if(a==="dt-tl-rep"){if(!isAdmin)return true;const id=b.getAttribute("data-id"),t=String((document.getElementById("tlr-"+id)||{}).value||"").trim().slice(0,2000);
-    {const x=tlAll.find(y=>y.id===id),cs=document.getElementById("tlc-"+id),A=x&&aventuriers.find(y=>y.id===x.aid);if(x&&A&&cs&&t){const rn=(bureaux.find(y=>y.id===x.bid)||{}).nom||"";await run("Carnet",()=>carnetAdd(A,cs.value||x.sujet,"*Enquête "+((TL_ENQ[x.portee]||{}).l||"")+(rn?", "+rn:"")+(x.detail?" · "+x.detail:"")+" : « "+(x.res||"")+" ».*\n\n"+t));}}
-    const se=document.getElementById("tls-"+id),sv=se&&se.value,x0=tlAll.find(y=>y.id===id);let fp={};
-    if(sv&&x0){const i=sv.indexOf("|"),sec={q:sv.slice(0,i),k:sv.slice(i+1),ex:x0.res==="Excellent"||x0.res==="Exceptionnel"};fp={sec};x0.sec=sec;}
+    const csEl=document.getElementById("tlc-"+id),csV=csEl?String(csEl.value||"").replace(/[#\n]/g," ").trim().slice(0,60):"";
+    const se=document.getElementById("tls-"+id),sv=se&&se.value,x0=tlAll.find(y=>y.id===id);let fp=csV?{cs:csV}:{};
+    if(sv&&x0){const i=sv.indexOf("|"),q0=sv.slice(0,i),sec={q:q0,k:sv.slice(i+1),ex:x0.res==="Excellent"||x0.res==="Exceptionnel",n:((faOf(q0)||{}).secrets||[]).length};fp.sec=sec;x0.sec=sec;}
     await run("Temps libre",()=>updateDoc(doc(db,"tempslibre",id),Object.assign({reponse:t||"(vu)",vu:true},fp)));
     if(fp.sec){const A2=aventuriers.find(y=>y.id===x0.aid);await run("Fin alternative",()=>faCheck(A2,fp.sec.q));}
     return true;}
@@ -8239,7 +8283,6 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
           if(ct)await tlRec(A2,{type:"contact",act:"finalt",bid:q.bureau||"",detail:ct,vu:true});
           Object.assign(qp,{statut:"terminee",rapport:{date:new Date().toISOString().slice(0,10),resultat:"reussite",resume:("Réglée hors partie par "+A2.nom+" (fin alternative). "+t).slice(0,1500)}});}
         if(Object.keys(qp).length){qp.majLe=serverTimestamp();await setDoc(doc(db,"quetes",q.id),qp,{merge:true});}}
-      if(A2&&t)await carnetAdd(A2,String(x.sujet||"Fin alternative").slice(0,60),"*Fin alternative : "+(+x.ns||0)+" / 3.*\n\n"+t);
       await updateDoc(doc(db,"tempslibre",id),{reponse:t||"(vu)",vu:true});});
     return true;}
   if(!A)return false;
@@ -8286,7 +8329,7 @@ async function tlAction(a,b,A){const dm=ui.dm&&isAdmin;
 // À traiter (DM) : enquêtes et complications à traiter
 function tlTodo(it){if(!isAdmin)return;tlListen();tlAll.filter(x=>!x.vu&&x.type!=="contact"&&x.type!=="arene"&&x.type!=="finaltOffre"&&x.act!=="decu"&&x.act!=="guilde"&&x.act!=="guilde-fin"&&x.act!=="recolte").forEach(x=>{const rn=(bureaux.find(b=>b.id===x.bid)||{}).nom||"";
   if(x.type==="enquete"){const g=[...TL_BAREME,["","Exceptionnel",TL_EXC[1]]].find(z=>z[1]===x.res)||["","",""];
-    it.push({k:"temps",t:'<strong>'+esc(x.nom)+'</strong> a enquêté sur <strong>« '+esc(x.sujet)+' »</strong> ('+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?(x.portee==="globale"?', vers ':', ')+esc(rn):'')+(x.detail?' · '+esc(x.detail):'')+') et a reçu un résultat <strong>« '+esc(x.res)+' »</strong> ('+x.jet+') : donne-lui '+esc(g[2])+'.<br><label class="tlcar">📓 Sujet dans son carnet <input id="tlc-'+esc(x.id)+'" maxlength="60" value="'+esc(String(x.sujet||"").slice(0,60))+'"></label><textarea id="tlr-'+esc(x.id)+'" rows="2" maxlength="2000" aria-label="Réponse à '+esc(x.nom)+'" placeholder="Ce qu\'il apprend…"></textarea>'+faSecSel(x),act:'<button class="mini gold" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Répondre</button><a class="mini" href="#perso-'+esc(x.aid)+'">Fiche</a>'});}
+    it.push({k:"temps",t:'<strong>'+esc(x.nom)+'</strong> a enquêté sur <strong>« '+esc(x.sujet)+' »</strong> ('+esc((TL_ENQ[x.portee]||{}).l||"")+(rn?(x.portee==="globale"?', vers ':', ')+esc(rn):'')+(x.detail?' · '+esc(x.detail):'')+') et a reçu un résultat <strong>« '+esc(x.res)+' »</strong> ('+x.jet+') : donne-lui '+esc(g[2])+'.<br><label class="tlcar">📓 Sujet dans son carnet (sinon : la quête du secret) <input id="tlc-'+esc(x.id)+'" maxlength="60" value="'+esc(String(x.sujet||"").slice(0,60))+'"></label><textarea id="tlr-'+esc(x.id)+'" rows="2" maxlength="2000" aria-label="Réponse à '+esc(x.nom)+'" placeholder="Ce qu\'il apprend…"></textarea>'+faSecSel(x),act:'<button class="mini gold" data-a="dt-tl-rep" data-id="'+esc(x.id)+'">Répondre</button><a class="mini" href="#perso-'+esc(x.aid)+'">Fiche</a>'});}
   else if(x.type==="finalt"){const q=questById(x.q)||{},fa=faOf(x.q)||{},ns=+x.ns||0,po=Math.round((+q.poGroupe||0)*(q.supercharged?1.5:1));
     it.push({k:"temps",t:'🗝️ <strong>'+esc(x.nom)+'</strong> a tenté la fin alternative de <strong>« '+esc(x.sujet)+' »</strong> : <strong>'+ns+' / 3</strong> ('+(x.jets||[]).map(j=>(j.ok?'✅ ':'❌ ')+esc(j.c)+' '+j.tot+'/'+j.dd+(j.nat===20?' 💫':j.nat===1?' 💥':'')).join(" · ")+').<br><em>Sa proposition :</em> « '+esc(x.prop||"")+' »<br><span class="desc">Repère : '+esc(FA_SUITE[Math.max(0,Math.min(3,ns))])+'</span>'+
       '<textarea id="tlr-'+esc(x.id)+'" rows="3" maxlength="2000" aria-label="Réaction pour '+esc(x.nom)+'" placeholder="Comment il a réagi (visible par le joueur)"></textarea>'+
@@ -19797,6 +19840,10 @@ document.addEventListener("click",async e=>{
   else if(a==="dcal-slotdel"){if(!isAdmin)return;calSlotDel(b.getAttribute("data-v"),b.getAttribute("data-h")||"").catch(err=>{save={state:"error",msg:errText(err)};render();});return;}
   else if(a==="dcal-recdel"){if(!isAdmin)return;calRecDel(b.getAttribute("data-v")).catch(err=>{save={state:"error",msg:errText(err)};render();});return;}
   else if(a==="feu-lire"){feuLire(b.getAttribute("data-v"));return;}
+  else if(a==="car-open"){ui.carModal=b.getAttribute("data-id");}
+  else if(a==="car-x"){if(e.target!==b)return;ui.carModal=null;}
+  else if(a==="car-tog"){const k=b.getAttribute("data-v"),O=Object.assign({},ui.carOpen||{}),d=b.parentNode;e.preventDefault();O[k]=!d.open;ui.carOpen=O;d.open=!d.open;return;}
+  else if(a==="car-go"){const box=b.closest(".carnet"),d=box&&box.querySelectorAll(".carsub")[+b.getAttribute("data-v")];if(d){d.open=true;const k=d.querySelector("summary").getAttribute("data-v"),O=Object.assign({},ui.carOpen||{});O[k]=true;ui.carOpen=O;d.scrollIntoView({behavior:"smooth",block:"start"});}return;}
   else if(a==="feu-lec-pg"){ui.feuLecP=Math.max(0,+b.getAttribute("data-v")||0);render();return;}
   else if(a==="feu-lire-x"){if(e&&e.target!==b&&b.classList.contains("modal-bg"))return;ui.feuLec=null;render();return;}
   else if(a==="feu-uneq"){if(!ui.feu)return;ui.feuEqMsg="";feuRead();const it=ui.feu.inv[+b.getAttribute("data-v")];if(it)it.eq="";ui.feuEqAsk=null;feuSaveSoon();render();return;}
