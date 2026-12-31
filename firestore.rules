@@ -658,8 +658,8 @@ service cloud.firestore {
         && request.resource.data.t is string && request.resource.data.t.size() <= 120
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
     }
-    // La Fosse (PitFight) : un titre par ville (rang 1, c = « _ville », vide pour la ville du bureau), par région (rang 2) et pour toute la Côte (« cote_3 »). Qui gagne le combat pour le titre l'écrit ;
-    // celui qui tient le titre peut seulement le rendre au champion des caïds (aid vide) s'il perd une défense.
+    // La Fosse (PitFight) : un titre par ville (rang 1, c = « _ville », vide pour la ville du bureau), par région (rang 2) et pour toute la Côte (« cote_3 »). Qui gagne le combat pour le titre l'écrit,
+    // avec son miroir de combat (snap) : les autres joueurs affrontent ce miroir pour le lui prendre.
     match /fosse/{id} {
       allow read: if signedIn();
       allow create, update: if isAdmin() || (realAccount()
@@ -671,11 +671,7 @@ service cloud.firestore {
         && request.resource.data.bid is string && request.resource.data.bid.size() <= 40
         && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
         && request.resource.data.snap is map && request.resource.data.snap.size() <= 6
-        && request.resource.data.aid is string
-        && ((request.resource.data.aid != ''
-             && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid)
-          || (request.resource.data.aid == '' && resource != null && resource.data.aid != ''
-             && get(/databases/$(database)/documents/aventuriers/$(resource.data.aid)).data.proprietaire == request.auth.uid)));
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
       allow delete: if isAdmin();
     }
     // Chefs joueurs des crimes : un document par région et par rang ; qui bat le chef prend le siège (lisible par tous les joueurs connectés)

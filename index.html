@@ -5704,7 +5704,7 @@ function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},
   const L=pitAvail(a,H);
   L.forEach(o=>{const D=pitHoldId(o.id),me=D&&D.aid===a.id,S0=D&&D.snap||{},st=+((Pi.s||{})[o.id])||0;
     h+='<li>'+(me?'👑 ':'')+'<strong>'+esc(pitTitreNom(o.id))+'</strong> : '+(D?(me?'<strong>c\'est toi !</strong>':esc(D.nom)+', un autre aventurier ('+S0.pv+' PV, CA '+S0.ca+', +'+S0.at+', '+esc(S0.dg)+')'):'tenu par '+esc(pitChamp(o.id)))+'.';
-    if(me)h+=' <button class="btn sm ghost" type="button" data-a="dt-pit" data-v="def:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||off?' disabled':'')+'>🛡️ Défendre (1 j)</button>';
+    if(me)h+=' <em>Les autres aventuriers affrontent ton miroir de combat (tes PV, ta CA, tes poings, pris quand tu as gagné le titre) : tu n\'as rien à faire pour le défendre.</em>';
     else if(o.need)h+=' <em>'+esc(o.need)+'</em>';
     else h+='<br>Gagne <strong>2 combats de suite</strong> ici pour obtenir ton combat pour le titre ('+st+' / 2). Cachet : environ '+Math.round(PIT_T[o.t].base*mult)+' po (×3 pour le titre). <button class="btn sm" type="button" data-a="dt-pit" data-v="bout:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE-1e-9||off?' disabled':'')+'>🥊 Combat (½ j)</button>'+(st>=2?' <button class="btn gold sm" type="button" data-a="dt-pit" data-v="titre:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||off?' disabled':'')+'>👑 Combat pour le titre (1 j)</button>':'');
     h+='</li>';});
@@ -5716,7 +5716,7 @@ function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},
 async function pitStart(A,mode){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;if(ui.arF){ui.dtMsg="Un combat est déjà en cours.";return;}
   const H0=pitHere(A),sp=String(mode).split(":"),kind=sp[0],t=+sp[1]||1,o=pitAvail(A,H0).find(x=>x.t===t);if(!o){ui.dtMsg="Pas de Fosse pour ce titre ici.";return;}
   const T=PIT_T[t],id=o.id,st=+(((crOf(F).pit||{}).s||{})[id])||0,H=pitHoldId(id),def=kind==="def";
-  if(def&&!(H&&H.aid===A.id)){ui.dtMsg="Tu ne tiens plus ce titre.";return;}if(!def&&o.need){ui.dtMsg=o.need;return;}if(!def&&H&&H.aid===A.id)return;if(kind==="titre"&&st<2)return;
+  if(def)return;if(o.need){ui.dtMsg=o.need;return;}if(!def&&H&&H.aid===A.id)return;if(kind==="titre"&&st<2)return;
   const dur=kind==="bout"?AR_DUREE:1;if(dtBal(A,F)<dur-1e-9){ui.dtMsg="Pas assez de temps libre.";return;}
   const AA=AR_ARENES[T.ar]||AR_ARENES.locale,tn=pitTitreNom(id);let E,nm,ghost=false;
   if(kind==="bout"){nm=dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(PIT_QUI);E=arFoe(T.ar,Math.min(AA.n-1,Math.round((AA.n-1)*(0.35+0.25*st))),nm);}
@@ -5736,10 +5736,9 @@ async function pitEnd(A,S,win){const P=S.pit,T=PIT_T[P.t],nm=arEN(S),mult=pitMul
     Pi.s=Sx;Cr.pit=Pi;const o={crime:Cr};if(gi){const I=Object.assign({},F.intr||{});I.inf=(+I.inf||0)+gi;o.intr=I;}if(po)o.bourse=bourseCredit(F.bourse,po*100);if(ko)hfBump(F,o,"ko");return o;}));
   const F2=ui.feu&&feuId===A.id?ui.feu:{},bk=P.t===3?"cote":P.bid,c=P.t===1?P.c:"";
   if(user&&win&&P.mode==="titre")await setDoc(doc(db,"fosse",P.id),{aid:A.id,uid:A.proprietaire||user.uid,nom:String(A.nom||"").slice(0,60),bid:bk,k:P.t,c,snap:pitSnap(A,F2,S),prev:String(P.H?P.H.nom:nm).slice(0,60),ms:Date.now()}).catch(e=>console.warn("fosse",e));
-  if(user&&!win&&P.mode==="def")await setDoc(doc(db,"fosse",P.id),{aid:"",uid:A.proprietaire||user.uid,nom:String(S.adv||nm).slice(0,60),bid:bk,k:P.t,c,snap:{},prev:String(A.nom||"").slice(0,60),ms:Date.now()}).catch(e=>console.warn("fosse",e));
   tlRec(A,{type:"arene",act:"fosse",bid:dtRegOf(A),jet:P.t,res:win?"victoire":"défaite",detail:("La Fosse ("+(P.mode==="bout"?"combat":P.mode==="titre"?"titre « "+P.tn+" »":"défense « "+P.tn+" »")+") contre "+String(S.adv||nm).split(",")[0]+" : "+(win?"victoire, +"+po+" po":"défaite")+(win&&P.mode==="titre"&&P.H?" (titre raflé à "+P.H.nom+")":"")+".").slice(0,300)}).catch(()=>{});
   if(xp&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp,t:("La Fosse contre "+nm+" : "+(win?"victoire":"défaite")).slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP de la Fosse",e));
-  S.fin=win?(P.mode==="titre"?"👑 <strong>Tu es "+esc(P.tn)+" !</strong> "+(P.H?"Tu as raflé le titre de "+esc(P.H.nom)+". ":"")+"Ton cachet passe à ×"+String(mult+(P.t===3?2:P.t===2?1:0.5)).replace(".",",")+". Garde-le bien : n'importe quel aventurier peut venir te le prendre. +"+po+" po.":P.mode==="def"?"🛡️ Le champion du caïd reste au tapis : tu gardes ton titre. +"+po+" po.":"🥊 "+esc(nm)+" ne se relève pas. +"+po+" po (cachet ×"+String(mult).replace(".",",")+").")+" 🕯️ +"+gi+" infamie (combat illégal, pas de célébrité). ✨ +"+xp+" XP.":
+  S.fin=win?(P.mode==="titre"?"👑 <strong>Tu es "+esc(P.tn)+" !</strong> "+(P.H?"Tu as raflé le titre de "+esc(P.H.nom)+". ":"")+"Ton cachet passe à ×"+String(mult+(P.t===3?2:P.t===2?1:0.5)).replace(".",",")+". Ton miroir de combat le défendra pour toi, mais n'importe quel aventurier peut venir te le prendre. +"+po+" po.":P.mode==="def"?"🛡️ Le champion du caïd reste au tapis : tu gardes ton titre. +"+po+" po.":"🥊 "+esc(nm)+" ne se relève pas. +"+po+" po (cachet ×"+String(mult).replace(".",",")+").")+" 🕯️ +"+gi+" infamie (combat illégal, pas de célébrité). ✨ +"+xp+" XP.":
     (P.mode==="def"?"💔 Le champion du caïd t'a repris « "+esc(P.tn)+" ». Ton multiplicateur redescend.":"🤕 "+esc(nm)+" t'a mis au tapis. Ton compteur repart à zéro.")+" ✨ +"+xp+" XP.";
   render();}
 // ----- Chasseur de primes : retrouver la cible (Investigation), la filer (Discrétion), puis la capturer vivante en combat d'arène -----
