@@ -3117,7 +3117,7 @@ async function feuSaveNow(){clearTimeout(feuT);const f=document.getElementById("
     // garde la fiche publique à jour (le Mode Partie lit PV max, CA et Perception passive)
     const R=feuCalcs(a,ui.feu),st=Object.assign({},a.stats||{}),nw={};if(o.pv.max!=="")nw.pv=o.pv.max;if(o.ca!=="")nw.ca=o.ca;nw.pp=Math.max(0,Math.min(40,R.pp));
     if(Object.keys(nw).some(k=>st[k]!==nw[k])){Object.assign(st,nw);await updateDoc(doc(db,"aventuriers",id),{stats:st,majLe:serverTimestamp()});}
-    {const FL=((o.formes||{}).liste||[]).filter(x=>x.id&&x.n),old=avFormes(a);if(FL.length){const pub=FL.slice().sort((x,y)=>(y.prep?1:0)-(x.prep?1:0)).slice(0,12).map(x=>{const t=old.find(y=>y.id===x.id),r={id:String(x.id).slice(0,20),n:String(x.n).slice(0,30),prep:!!x.prep};if(+x.nmin>0)r.nmin=+x.nmin;if(t&&t.token)r.token=t.token;return r;}).concat(old.filter(y=>y.tr||TR_FX[y.id]).map(y=>{const r={id:y.id,n:y.n,prep:false,tr:1};if(y.token)r.token=y.token;return r;}));
+    {const FL=((o.formes||{}).liste||[]).filter(x=>x.id&&x.n),old=avFormes(a);if(FL.length){const pub=FL.slice().sort((x,y)=>(y.prep?1:0)-(x.prep?1:0)).slice(0,12).map(x=>{const t=old.find(y=>y.id===x.id),r={id:String(x.id).slice(0,20),n:String(x.n).slice(0,30),prep:!!x.prep};if(+x.nmin>0)r.nmin=+x.nmin;if(TR_FX[x.id]){r.prep=false;r.tr=1;}if(t&&t.token)r.token=t.token;return r;}).concat(old.filter(y=>(y.tr||TR_FX[y.id])&&!FL.some(x=>x.id===y.id)).map(y=>{const r={id:y.id,n:y.n,prep:false,tr:1};if(y.token)r.token=y.token;return r;}));
       if(JSON.stringify(pub)!==JSON.stringify(old.map(y=>{const r={id:y.id,n:y.n,prep:!!y.prep};if(+y.nmin>0)r.nmin=+y.nmin;if(y.tr)r.tr=1;if(y.token)r.token=y.token;return r;}))){const [pl,pm]=jetSplit(pub);await jetSave(id,"f",pm);await updateDoc(doc(db,"aventuriers",id),{formes:pl,majLe:serverTimestamp()});}}}
     const el=document.getElementById("feusave");if(el)el.textContent="✓ Enregistré";}
   catch(e){ui.feuErr=errText(e);const el=document.getElementById("feusave");if(el)el.textContent="⚠ "+ui.feuErr;}}
@@ -15276,13 +15276,15 @@ function jetSplit(L){const M={},out=(L||[]).map(x=>{const o=Object.assign({},x);
 function jetSave(aid,k,M){if(!aid)return Promise.resolve();return setDoc(doc(db,"jetons",aid),{aid,[k]:M,majLe:serverTimestamp()},{mergeFields:["aid",k,"majLe"]});}
 function avFormes(av){return ((av&&av.formes)||[]).filter(c=>c&&c.id);}
 // Transformations d'un Don du Weave (ex. Avatar of Duality de Dawn) : un jeton de forme + des bonus tant que l'effet dure
-const TR_FX={avguerre:{n:"Avatar de la Guerre",ca:1,att:1,deg:1,vit:2,xa:1,nosort:1,conc:1},avvie:{n:"Avatar de la Vie",soin:1,noconc:1,nodmg:1}};
+const TR_FX={avguerre:{n:"Avatar de la Guerre",ca:1,att:1,deg:1,vit:2,xa:1,nosort:1,conc:1},avvie:{n:"Avatar de la Vie",soin:1,noconc:1,nodmg:1},fusion:{n:"Fusion des Rêves",tmp:1}};
+function trTmp(av){return 20+10*Math.max(1,charLevel(av)||1);}
 function trPb(av){const L=charLevel(av)||1;return 2+Math.floor((Math.max(1,L)-1)/4);}
 function trFx(av){return (av&&av.forme&&TR_FX[av.forme])||null;}
 function trCaB(av){const T=trFx(av);return T&&T.ca?trPb(av):0;}
 function trDg(dg,b){const D=tbDmgF(dg);if(!D)return dg;if(!D.f&&D.flat!=null)return String(D.flat+b);const m=D.f.match(/^(.*?)([+-]\d+)$/),v=m?+m[2]+b:b;return (m?m[1]:D.f)+(v>=0?"+":"-")+Math.abs(v);}
 function trAtk(a,L){const T=trFx(a);if(!T||!T.att)return L;const b=trPb(a);return L.map(x=>{const hb=tbHitBon(x.a),o=Object.assign({},x);if(hb!=null)o.a=(hb+b>=0?"+":"")+(hb+b);if(x.dg)o.dg=trDg(x.dg,b);o.n="⚔️ "+x.n;o.f=[o.a,o.dg].filter(Boolean).join(" · ")+" (Avatar +"+b+")";return o;});}
-function trBanner(a){const T=trFx(a);if(!T)return "";const b=trPb(a),x='<div class="tbtourb"><button class="btn sm" data-a="tb-tr-x">🌀 Mettre fin à l\'avatar</button></div>';
+function trBanner(a){const T=trFx(a);if(!T)return "";const b=trPb(a),x='<div class="tbtourb"><button class="btn sm" data-a="tb-tr-x">🌀 Mettre fin '+(T.tmp?'à la fusion':'à l\'avatar')+'</button></div>';
+  if(T.tmp)return '<p class="tbtourw">🌌 <strong>'+esc(T.n)+'</strong> : tes attaques sont celles de la forme (Multiattaque : 3 attaques), tu peux lancer tes sorts. Aura du Rêve éveillé, Résistance légendaire et actions légendaires : onglet Capacité ou ta fiche. À 0 PV temporaires, la fusion se défait sans dégâts en trop.</p>'+x;
   if(T.att)return '<p class="tbtourw">⚔️ <strong>'+esc(T.n)+'</strong> : +'+b+' à la CA, aux attaques et aux dégâts (déjà comptés), vitesse doublée, <strong>'+(1+Math.ceil(b/2))+' attaques</strong> par action Attaque. Aucun sort. Concentration : un jet raté après des dégâts dissipe l\'avatar.</p>'+x;
   return '<p class="tbtourw">☀️ <strong>'+esc(T.n)+'</strong> : soins +'+b+' PV (déjà comptés), sorts de soutien +30 pi de portée (même au contact), plus besoin de concentration. <strong>Aucun dégât</strong> : en infliger dissipe l\'avatar.</p>'+x;}
 function avFormeTok(av){if(!av||!av.forme)return "";const c=avFormes(av).find(x=>x.id===av.forme);return c&&c.token?c.token:"";}
@@ -16965,7 +16967,7 @@ function tbTourBox(){const st=tbDoc,T=st&&st.tour;if(!T||!user)return "";const m
     return h+'</div>';}
   const plT=a&&plOn(a)&&!plActive(plCur(a.id,T.r),T.r);
   h+=trBanner(a);
-  h+='<div class="tbtourb">'+[["atk","🗡 Attaque"],["sort","✨ Sort"]].concat(F.don?[["don","🃏 Don"]]:[],plT?[["pl","💿 Mixtape"]]:[],[["obj","🎒 Objet"],["cap","📜 Capacité"]],a&&(a.compagnons||[]).some(c=>c&&c.st&&!compIniOwn(c))?[["comp","🐾 Compagnons"]]:[]).map(x=>'<button class="btn sm'+(V===x[0]?' on':'')+'" data-a="tb-tourv" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm gold" data-a="tb-act" data-k="fin">✅ J\'ai fini mon tour</button></div>';
+  h+='<div class="tbtourb">'+[["atk","🗡 Attaque"],["sort","✨ Sort"]].concat(F.don?[["don","🃏 Don"]]:[],plT?[["pl","💿 Mixtape"]]:[],[["obj","🎒 Objet"],["cap","📜 Capacité"]],a&&!(trFx(a)||{}).tmp&&(a.compagnons||[]).some(c=>c&&c.st&&!compIniOwn(c))?[["comp","🐾 Compagnons"]]:[]).map(x=>'<button class="btn sm'+(V===x[0]?' on':'')+'" data-a="tb-tourv" data-v="'+x[0]+'">'+x[1]+'</button>').join("")+'<button class="btn sm gold" data-a="tb-act" data-k="fin">✅ J\'ai fini mon tour</button></div>';
   if(V==="comp"&&a){const CL=(a.compagnons||[]).filter(c=>c&&c.st&&!compIniOwn(c));if(!CL.some(c=>String(c.id)===String(ui.tbCp)))ui.tbCp=CL.length?CL[0].id:"";const cp=CL.find(c=>String(c.id)===String(ui.tbCp));
     h+=(CL.length>1?'<div class="tbtourb">'+CL.map(c=>'<button class="btn sm'+(String(c.id)===String(ui.tbCp)?' on':'')+'" data-a="tb-cp" data-v="'+esc(c.id)+'">🐾 '+esc(c.n||"Compagnon")+'</button>').join("")+'</div>':'')+'<p class="tbtourw"><em>'+esc((cp&&cp.n)||"Ton compagnon")+' agit à ton tour.</em></p>';
     if(cp){const AT=tbCompAtk(cp),CI=tbCompCaps(cp).map((x,i)=>Object.assign({i},x)).filter(x=>!/^trait/i.test(x.sec));
@@ -17088,7 +17090,7 @@ function F_DEX(d){return (d.car||{}).dex==null?10:d.car.dex;}
 function ptPjSave(t,car){const F=ptFeuOf(t),a=t&&aventuriers.find(x=>x.id===t.ref);if(!F||!a)return null;return feuCalcs(a,F).sauv[car];}
 // Combat -> fiche : seulement quand le DM a changé quelque chose (un dépôt, pas un aller-retour)
 function ptPvPush(){const P=ui.pt,q=ptQuest();if(!isAdmin||ui.ptInfoOnly||!P||!q||P.id!==q.id)return;P.liste.forEach(c=>{if(c.kind!=="pj")return;const d=c.ref&&ptFeus[c.ref];if(!d||!d.car)return;
-  const e=ptFeuEff(d),now={ca:ptNum(c.ca),max:ptNum(c.pvMax),pv:ptNum(c.pv),temp:+c.tmp||0};{const b=trCaB(aventuriers.find(x=>x.id===c.ref));if(b&&now.ca!=="")now.ca-=b;}if(c.pvMs&&((d.recus&&d.recus.pv&&d.recus.pv.ms)||0)<c.pvMs)return;
+  const e=ptFeuEff(d),now={ca:ptNum(c.ca),max:ptNum(c.pvMax),pv:ptNum(c.pv),temp:+c.tmp||0};{const av=aventuriers.find(x=>x.id===c.ref),b=trCaB(av);if(b&&now.ca!=="")now.ca-=b;if(av&&av.forme&&((d.formes||{}).liste||[]).some(x=>x&&x.id===av.forme))now.ca=e.ca;}if(c.pvMs&&((d.recus&&d.recus.pv&&d.recus.pv.ms)||0)<c.pvMs)return;
   if(now.ca===e.ca&&now.max===e.max&&now.pv===e.pv&&now.temp===(+e.temp||0))return;
   const out={ms:Date.now()};["ca","max","pv"].forEach(k=>{if(now[k]!=="")out[k]=now[k];});out.temp=now.temp||"";c.pvMs=out.ms;
   const a=aventuriers.find(x=>x.id===c.ref)||{};setDoc(doc(db,"feuilles",c.ref),{proprietaire:a.proprietaire||"",recus:{pv:out}},{merge:true}).catch(e=>console.error(e));});}
@@ -18125,8 +18127,9 @@ function ptFoesUp(){return (ui.pt.liste||[]).some(c=>ptCamp(c)==="ennemi"&&c.pv>
 function ptDurTxt(e){if(e.type==="debut")return "jusqu'au début de son tour";if(e.type==="fin")return "jusqu'à la fin de son tour";if(e.type==="indef")return "";const r=+e.r||0;return r>=10?Math.floor(r/10)+" min"+(r%10?" "+r%10+" r":""):r+" r";}
 function ptLoseConc(c,why){if(!c.conc&&!(c.effets||[]).some(e=>e.conc))return;c.conc=false;const gone=(c.effets||[]).filter(e=>e.conc);c.effets=(c.effets||[]).filter(e=>!e.conc);gone.forEach(e=>ptTrOff(c,e));
   const t=c.nom+" perd sa concentration"+(why?" ("+why+")":"")+(gone.length?" : "+gone.map(e=>e.nom).join(", ")+" prend fin":"")+".";ptLog(t);ui.ptAlert=t;}
-function ptTrSet(c,id){const av=c&&c.kind==="pj"&&aventuriers.find(x=>x.id===c.ref);if(!av||!TR_FX[id])return;av.forme=id;ptLog("🌀 "+c.nom+" devient l'"+TR_FX[id].n+" !");updateDoc(doc(db,"aventuriers",av.id),{forme:id,majLe:serverTimestamp()}).catch(e=>console.error(e));try{ptFeuFill();}catch(e){}}
-function ptTrOff(c,e){if(!c||!e||!e.tr)return;const av=c.kind==="pj"&&aventuriers.find(x=>x.id===c.ref);if(!av||av.forme!==e.tr)return;av.forme="";ptLog("🌀 "+c.nom+" redevient elle-même.");updateDoc(doc(db,"aventuriers",av.id),{forme:"",majLe:serverTimestamp()}).catch(e2=>console.error(e2));try{ptFeuFill();}catch(e2){}}
+function ptTrSet(c,id){const av=c&&c.kind==="pj"&&aventuriers.find(x=>x.id===c.ref);if(!av||!TR_FX[id])return;av.forme=id;const T=TR_FX[id];ptLog("🌀 "+c.nom+(T.tmp?" fusionne avec sa créature : "+T.n+" !":" devient l'"+T.n+" !"));updateDoc(doc(db,"aventuriers",av.id),{forme:id,majLe:serverTimestamp()}).catch(e=>console.error(e));try{ptFeuFill();}catch(e){}
+  if(T.tmp){const tp=trTmp(av);if((+c.tmp||0)<tp){c.tmp=tp;ptLog("🌌 "+c.nom+" : "+tp+" PV temporaires.");try{ptPvPush();}catch(e){}}}}
+function ptTrOff(c,e){if(!c||!e||!e.tr)return;const av=c.kind==="pj"&&aventuriers.find(x=>x.id===c.ref);if(!av||av.forme!==e.tr)return;av.forme="";ptLog("🌀 "+c.nom+((TR_FX[e.tr]||{}).tmp?" : la fusion éclate en pluie d'étoiles.":" redevient elle-même."));if((TR_FX[e.tr]||{}).tmp&&(+c.tmp||0)>0){c.tmp=0;try{ptPvPush();}catch(e2){}}updateDoc(doc(db,"aventuriers",av.id),{forme:"",majLe:serverTimestamp()}).catch(e2=>console.error(e2));try{ptFeuFill();}catch(e2){}}
 function ptEffExpire(c,e){ptTrOff(c,e);ptLog("⏳ "+e.nom+" ("+c.nom+") prend fin.");ui.ptAlert="⏳ "+e.nom+" de "+c.nom+" prend fin.";if(e.conc&&!(c.effets||[]).some(x=>x!==e&&x.conc))c.conc=false;}
 function ptEffChip(c,e){return '<span class="pteff'+(e.conc?' conc':'')+'" title="'+esc(e.nom+(e.conc?" (concentration)":""))+'"><span class="ptcx">✨ '+esc(e.nom)+(ptDurTxt(e)?' · '+esc(ptDurTxt(e)):'')+(e.conc?' · C':'')+'</span><button class="ptcx del" data-a="pt-edel" data-id="'+c.cid+'" data-v="'+esc(e.id)+'" aria-label="Retirer '+esc(e.nom)+'">✕</button></span>';}
 function ptEffForm(c){
