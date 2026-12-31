@@ -5685,7 +5685,11 @@ function pitCities(bid){const b=bureaux.find(x=>x.id===bid);return [{l:"",n:b?b.
 function pitHere(a){const bid=dtRegOf(a),l=dtLieuIci(a),C=pitCities(bid),c=C.find(x=>x.l===l)||null;return {bid,l,city:c,cap:!l,gt:!l&&bid==="waterdeep"};}
 function pitId(t,bid,c){return t===3?"cote_3":t===2?bid+"_2":bid+"_1"+(c||"");}
 function pitHoldId(id){const d=PIT_D[id];return d&&d.aid?d:null;}
-function pitMult(aid){return 1+Object.keys(PIT_D).filter(id=>PIT_D[id]&&PIT_D[id].aid===aid).reduce((m,id)=>m+(/_3$/.test(id)?2:/_2$/.test(id)?1:0.5),0);}
+// Multiplicateur du cachet : +5 % par ville, +8 % par région, +10 % pour la Côte. Tout tenir (18 villes, 8 régions, la Côte) donne ×2,64 :
+// à peu près le double de ce que rapporte l'arène. Fait pour collectionner les titres… et se les voler.
+function pitW(id){return /_3$/.test(id)?0.1:/_2$/.test(id)?0.08:0.05;}
+function pitMult(aid){return Math.round((1+Object.keys(PIT_D).filter(id=>PIT_D[id]&&PIT_D[id].aid===aid).reduce((m,id)=>m+pitW(id),0))*100)/100;}
+function pitMx(m){return "×"+String(m).replace(".",",");}
 function pitMine(aid){return Object.keys(PIT_D).filter(id=>PIT_D[id]&&PIT_D[id].aid===aid);}
 function pitTitreNom(id){const d=PIT_D[id]||{},k=+id.split("_")[1]||+d.k||1,bid=id.split("_")[0],rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid;if(k===3)return PIT_T[3].n;if(k===2)return PIT_T[2].n+" de "+rn;
   const c=pitCities(bid).find(x=>pitId(1,bid,x.c)===id);return PIT_T[1].n+" de "+(c?c.n:rn);}
@@ -5705,13 +5709,13 @@ function pitSnap(A,F,S){const x=(S.pitActs||[]).filter(x=>!x.pk).map(x=>({x,h:gl
   return {pv:Math.max(8,S.p.max||10),ca:Math.max(10,+F.ca||10),at:x?x.h.b:3,dg:String(x?x.x.dmg||"1d4":"1d4").slice(0,24),arme:"poings",L:Math.max(1,charLevel(A)||1)};}
 function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},mult=pitMult(a.id),off=ui.dtBusy||ui.arF,M=pitMine(a.id);
   let h='<div class="crpit"><h4>🥊 La Fosse</h4><p class="desc">Combats clandestins dans les caves (illégaux : ils rapportent de l\'<strong>infamie</strong>, pas de célébrité), <strong>à mains nues uniquement</strong> : ni arme, ni sort, ni transformation (tes capacités de classe et tes potions, oui). Coups spéciaux, une fois chacun par combat : 🦵 jambette (à terre), 🥊 crochet au menton (étourdi), 🤼 clé de bras (entravé), 🦶 coup bas (empoisonné). Le moteur de l\'arène, sans arbitre… et les adversaires ont leurs bottes secrètes. Chaque victoire peut t\'attirer un gros bras pour ta bande ou un nouveau contact (recruteur, entraîneur, bookmaker…). Il y a une Fosse dans chaque ville et chaque cité (pas dans les villages) : pour prendre un autre titre, il faut y aller.</p>'+
-    '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+'. Ton cachet : <strong>×'+String(mult).replace(".",",")+'</strong> (+0,5 par ville, +1 par région, +2 pour la Côte, où que soient tes titres).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
+    '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+'. Ton cachet : <strong>'+pitMx(mult)+'</strong> (+5 % par ville, +8 % par région, +10 % pour la Côte, où que soient tes titres).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
   if(!H.city)return h+'<p class="desc">Pas de Fosse à '+esc(H.l)+' : il faut être dans une ville ou une cité (Voyager).</p></div>';
   h+='<p class="desc">📍 Tu es à <strong>'+esc(H.city.n)+'</strong>.</p><ul class="desc">';
   const L=pitAvail(a,H);
   L.forEach(o=>{const D=pitHoldId(o.id),me=D&&D.aid===a.id,S0=D&&D.snap||{},st=+((Pi.s||{})[o.id])||0;
     h+='<li>'+(me?'👑 ':'')+'<strong>'+esc(pitTitreNom(o.id))+'</strong> : '+(D?(me?'<strong>c\'est toi !</strong>':esc(D.nom)+', un autre aventurier ('+S0.pv+' PV, CA '+S0.ca+', +'+S0.at+', '+esc(S0.dg)+')'):'tenu par '+esc(pitChamp(o.id)))+'.';
-    if(me)h+=' <em>Les autres aventuriers affrontent ton miroir de combat (tes PV, ta CA, tes poings, pris quand tu as gagné le titre) : tu n\'as rien à faire pour le défendre.</em>';
+    if(me)h+=' <em>Les autres aventuriers affrontent ton miroir de combat (tes PV, ta CA, tes poings, pris quand tu as gagné le titre) : tu n\'as rien à faire pour le défendre.</em><br>Combat d\'exhibition du champion : cachet d\'environ '+Math.round(PIT_T[o.t].base*mult)+' po. <button class="btn sm" type="button" data-a="dt-pit" data-v="bout:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE-1e-9||off?' disabled':'')+'>🥊 Exhibition (½ j)</button>';
     else if(o.need)h+=' <em>'+esc(o.need)+'</em>';
     else h+='<br>Gagne <strong>2 combats de suite</strong> ici pour obtenir ton combat pour le titre ('+st+' / 2). Cachet : environ '+Math.round(PIT_T[o.t].base*mult)+' po (×3 pour le titre), comme à l\'arène. <button class="btn sm" type="button" data-a="dt-pit" data-v="bout:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE-1e-9||off?' disabled':'')+'>🥊 Combat (½ j)</button>'+(st>=2?' <button class="btn gold sm" type="button" data-a="dt-pit" data-v="titre:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||off?' disabled':'')+'>👑 Combat pour le titre (1 j)</button>':'');
     h+='</li>';});
@@ -5723,7 +5727,7 @@ function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},
 async function pitStart(A,mode){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;if(ui.arF){ui.dtMsg="Un combat est déjà en cours.";return;}
   const H0=pitHere(A),sp=String(mode).split(":"),kind=sp[0],t=+sp[1]||1,o=pitAvail(A,H0).find(x=>x.t===t);if(!o){ui.dtMsg="Pas de Fosse pour ce titre ici.";return;}
   const T=PIT_T[t],id=o.id,st=+(((crOf(F).pit||{}).s||{})[id])||0,H=pitHoldId(id),def=kind==="def";
-  if(def)return;if(o.need){ui.dtMsg=o.need;return;}if(!def&&H&&H.aid===A.id)return;if(kind==="titre"&&st<2)return;
+  if(def)return;const mine=H&&H.aid===A.id;if(o.need&&!mine){ui.dtMsg=o.need;return;}if(mine&&kind!=="bout")return;if(kind==="titre"&&st<2)return;
   const dur=kind==="bout"?AR_DUREE:1;if(dtBal(A,F)<dur-1e-9){ui.dtMsg="Pas assez de temps libre.";return;}
   const AA=AR_ARENES[T.ar]||AR_ARENES.locale,tn=pitTitreNom(id);let E,nm,ghost=false;
   if(kind==="bout"){nm=dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(PIT_QUI);E=arFoe(T.ar,Math.min(AA.n-1,Math.round((AA.n-1)*(0.35+0.25*st))),nm);}
@@ -5747,7 +5751,7 @@ async function pitEnd(A,S,win){const P=S.pit,T=PIT_T[P.t],nm=arEN(S),mult=pitMul
   if(user&&win&&P.mode==="titre")await setDoc(doc(db,"fosse",P.id),{aid:A.id,uid:A.proprietaire||user.uid,nom:String(A.nom||"").slice(0,60),bid:bk,k:P.t,c,snap:pitSnap(A,F2,S),prev:String(P.H?P.H.nom:nm).slice(0,60),ms:Date.now()}).catch(e=>console.warn("fosse",e));
   tlRec(A,{type:"arene",act:"fosse",bid:dtRegOf(A),jet:P.t,res:win?"victoire":"défaite",detail:("La Fosse ("+(P.mode==="bout"?"combat":P.mode==="titre"?"titre « "+P.tn+" »":"défense « "+P.tn+" »")+") contre "+String(S.adv||nm).split(",")[0]+" : "+(win?"victoire, +"+po+" po":"défaite")+(win&&P.mode==="titre"&&P.H?" (titre raflé à "+P.H.nom+")":"")+".").slice(0,300)}).catch(()=>{});
   if(xp&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp,t:("La Fosse contre "+nm+" : "+(win?"victoire":"défaite")).slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP de la Fosse",e));
-  S.fin=win?(P.mode==="titre"?"👑 <strong>Tu es "+esc(P.tn)+" !</strong> "+(P.H?"Tu as raflé le titre de "+esc(P.H.nom)+". ":"")+"Ton cachet passe à ×"+String(mult+(P.t===3?2:P.t===2?1:0.5)).replace(".",",")+". Ton miroir de combat le défendra pour toi, mais n'importe quel aventurier peut venir te le prendre. +"+po+" po.":P.mode==="def"?"🛡️ Le champion du caïd reste au tapis : tu gardes ton titre. +"+po+" po.":"🥊 "+esc(nm)+" ne se relève pas. +"+po+" po (cachet ×"+String(mult).replace(".",",")+").")+" 🕯️ +"+gi+" infamie et +"+rp+" de réputation dans le milieu (combat illégal, pas de célébrité). ✨ +"+xp+" XP."+(nw?" 🦹 Un gros bras de la Fosse veut te suivre : <strong>"+esc(nw.nom)+"</strong> ("+esc(nw.spec)+") rejoint ta bande.":"")+(ct?" 🤝 Nouveau contact : <strong>"+esc(ct)+"</strong> (voir ton carnet des relations).":""):
+  S.fin=win?(P.mode==="titre"?"👑 <strong>Tu es "+esc(P.tn)+" !</strong> "+(P.H?"Tu as raflé le titre de "+esc(P.H.nom)+". ":"")+"Ton cachet passe à "+pitMx(Math.round((mult+pitW(P.id))*100)/100)+". Ton miroir de combat le défendra pour toi, mais n'importe quel aventurier peut venir te le prendre. +"+po+" po.":P.mode==="def"?"🛡️ Le champion du caïd reste au tapis : tu gardes ton titre. +"+po+" po.":"🥊 "+esc(nm)+" ne se relève pas. +"+po+" po (cachet "+pitMx(mult)+").")+" 🕯️ +"+gi+" infamie et +"+rp+" de réputation dans le milieu (combat illégal, pas de célébrité). ✨ +"+xp+" XP."+(nw?" 🦹 Un gros bras de la Fosse veut te suivre : <strong>"+esc(nw.nom)+"</strong> ("+esc(nw.spec)+") rejoint ta bande.":"")+(ct?" 🤝 Nouveau contact : <strong>"+esc(ct)+"</strong> (voir ton carnet des relations).":""):
     (P.mode==="def"?"💔 Le champion du caïd t'a repris « "+esc(P.tn)+" ». Ton multiplicateur redescend.":"🤕 "+esc(nm)+" t'a mis au tapis. Ton compteur repart à zéro.");
   render();}
 // ----- Chasseur de primes : retrouver la cible (Investigation), la filer (Discrétion), puis la capturer vivante en combat d'arène -----
