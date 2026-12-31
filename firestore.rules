@@ -22,7 +22,9 @@ service cloud.firestore {
     function validFeuille(d) {
       return d.keys().hasOnly(['proprietaire', 'sousclasse', 'historique', 'car', 'sauv', 'comp', 'pv', 'dv', 'mort', 'ca', 'vitesse',
                                'taille', 'inspi', 'armes', 'traits', 'maitr', 'sorts', 'equip', 'bourse', 'notes', 'majLe',
-                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don', 'crMus', 'dt', 'celeb', 'glad', 'pos', 'pl', 'plt', 'crime', 'intr'])
+                               'inv', 'absorbes', 'recus', 'caMods', 'formes', 'don', 'crMus', 'dt', 'celeb', 'glad', 'pos', 'pl', 'plt', 'crime', 'intr', 'carnet'])
+        // Carnet de notes : les sections écrites par le joueur (40 au plus)
+        && (!('carnet' in d) || (d.carnet is list && d.carnet.size() <= 40))
         && (!('pos' in d) || (d.pos is map && d.pos.size() <= 3))
         // Playlist (Don du Weave d'Axel) : le morceau ou le mashup en cours pendant un combat
         && (!('pl' in d) || (d.pl is map && d.pl.size() <= 9 && (!('rr' in d.pl) || (d.pl.rr is map && d.pl.rr.size() <= 12))))
