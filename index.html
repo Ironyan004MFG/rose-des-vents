@@ -1346,6 +1346,15 @@ footer .who a{color:var(--gold)}
 .feubadges dt{font-family:var(--display);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}.feubadges dd{margin:0;font-size:22px;font-weight:700}
 .feusave{font-size:13px;color:var(--ink-soft);min-width:90px}
 .feupriv{margin:0}
+.feunav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border:1px solid #c9b98f;border-radius:8px;background:#efe5c9}
+.feunavall{margin-left:auto;display:flex;gap:6px}
+.feubox.feudrw{scroll-margin-top:12px}
+.feubox.feushut>:not(h3){display:none!important}
+.feubox.feushut{padding-bottom:10px}
+.feudrwb{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit}
+.feudrwb:focus-visible{outline:2px solid var(--gold,#b8892e);outline-offset:3px;border-radius:4px}
+.feudrwi{display:inline-block;transition:transform .15s;font-size:12px}
+.feudrwb[aria-expanded="true"] .feudrwi{transform:rotate(90deg)}
 .feubox{border:1px solid #c9b98f;border-radius:8px;padding:10px 14px 14px;background:#f6efdb;display:flex;flex-direction:column;gap:10px}
 .feubox h3{font-family:var(--display);font-size:14px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin:0}
 .feustats{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
@@ -3019,6 +3028,17 @@ function feuHitDie(){const fm=document.getElementById("feuform"),aid=fm&&fm.getA
   if(!m){alert("Inscris d'abord tes dés de vie (ex. 3d8).");return;}const tot=+m[1],fa=+m[2],used=+F.dv.util||0;if(used>=tot){alert("Plus de dés de vie : ils reviennent au repos long.");return;}
   const C=feuCalcs(a,F),con=Math.round(+((C.mod||{}).con)||0),R=diceRoll("1d"+fa+(con?(con>0?"+":"")+con:""),a.nom,"#d8b45e");if(!R)return;R.ms=Date.now();R.f="Dé de vie · "+R.f;const gain=Math.max(1,R.tot);F.pv=F.pv||{};const mx=+F.pv.max||0,av=+F.pv.act||0,nv=mx?Math.min(mx,av+gain):av+gain;F.pv.act=nv;F.dv.util=used+1;
   feuSaveSoon();render();feuShare(R,aid,"+"+(nv-av)+" PV ("+nv+(mx?"/"+mx:"")+") · "+(tot-used-1)+" dé"+(tot-used-1>1?"s":"")+" de vie restant"+(tot-used-1>1?"s":""));}
+// Fiche en tiroirs : chaque section se ferme et s'ouvre (fermées par défaut, mémorisé sur l'appareil), avec des liens rapides en tête de fiche
+function feuDrwSt(){if(!ui.feuDrw){let o={};try{o=JSON.parse(localStorage.getItem("rdvFeuDrw")||"{}")||{};}catch(e){}ui.feuDrw=o;}return ui.feuDrw;}
+function feuDrwSave(){try{localStorage.setItem("rdvFeuDrw",JSON.stringify(ui.feuDrw||{}));}catch(e){}}
+function feuDrwWrap(h){const st=feuDrwSt(),L=[];
+  h=h.replace(/<section class="feubox([^"]*)"([^>]*)><h3>(.*?)<\/h3>/g,(m,c,at,t)=>{const txt=t.replace(/<[^>]*>/g,"").replace(/\s*\(.*?\)\s*/g," ").trim(),k=txt.replace(/[^A-Za-zÀ-ÿ0-9]+/g,"-").replace(/^-|-$/g,"").toLowerCase()||"s"+L.length,o=!!st[k];
+    L.push([k,txt.split(/,| :| et | \(/)[0].trim()]);
+    return '<section class="feubox feudrw'+c+(o?'':' feushut')+'"'+at+' data-drw="'+k+'"><h3><button type="button" class="feudrwb" data-a="feu-drw" data-v="'+k+'" aria-expanded="'+o+'"><span class="feudrwi" aria-hidden="true">▸</span>'+t+'</button></h3>';});
+  const nav=L.length?'<nav class="feunav" aria-label="Sections de la fiche">'+L.map(x=>'<button type="button" class="mini" data-a="feu-drwgo" data-v="'+x[0]+'">'+esc(x[1])+'</button>').join("")+'<span class="feunavall"><button type="button" class="mini gold" data-a="feu-drwall" data-v="1">Ouvrir toutes les sections</button><button type="button" class="mini" data-a="feu-drwall" data-v="0">Tout fermer</button></span></nav>':'';
+  return h.replace("<!--feunav-->",nav);}
+function feuDrwSet(k,o){const st=feuDrwSt();if(o)st[k]=1;else delete st[k];feuDrwSave();
+  document.querySelectorAll('#feuform section[data-drw="'+k+'"]').forEach(sec=>{sec.classList.toggle("feushut",!o);const b=sec.querySelector(".feudrwb");if(b)b.setAttribute("aria-expanded",o);});}
 function feuView(id){feuRollCss();
   const a=aventuriers.find(x=>x.id===id);termsCtx=a||null;
   if(!loaded.a)return '<p class="hint">Chargement…</p>';
@@ -3034,7 +3054,7 @@ function feuView(id){feuRollCss();
     '<div class="feurow"><label>Sous-classe'+feuIn("sousclasse",F.sousclasse,' maxlength="60"')+'</label><label>Origine'+feuIn("historique",F.historique,' maxlength="60"')+'</label></div></div>'+
     '<dl class="feubadges"><div><dt>Niveau</dt><dd>'+lvl+'</dd></div><div><dt>XP</dt><dd>'+esc(charXp(a))+'</dd></div><div><dt>Maîtrise</dt><dd data-calc="pb">'+feuSg(R.pb)+'</dd></div></dl>'+
     '<span class="feusave" id="feusave" aria-live="polite">'+(ui.feuErr?'⚠ '+esc(ui.feuErr):'')+'</span></div>';
-  h+='<p class="desc feupriv">🔒 Privée : visible seulement par toi'+(dm&&!mine?' (DM) et par le joueur':' et le DM')+'. Les modificateurs se calculent tout seuls ; tout s\'enregistre automatiquement.</p>';
+  h+='<p class="desc feupriv">🔒 Privée : visible seulement par toi'+(dm&&!mine?' (DM) et par le joueur':' et le DM')+'. Les modificateurs se calculent tout seuls ; tout s\'enregistre automatiquement.</p><!--feunav-->';
   // combat
   h+='<section class="feubox feucombat"><h3>Combat</h3><div class="feustats">'+
     feuCaBox(F)+
@@ -3083,6 +3103,7 @@ function feuView(id){feuRollCss();
   h+=donView(F,dm)+plView(a);h+='<section class="feubox"><h3>⏳ Temps libre</h3><p><strong>'+dtFmtJ(dtBal(a,F))+'</strong> de temps libre. <a class="btn sm" href="#tempslibre" data-a="tlp-sel" data-id="'+esc(a.id)+'">Ouvrir le Temps libre →</a></p></section>'+relBox(a,F,dm)+hfBox(a,F);
   h+='<section class="feubox"><h3>Notes</h3>'+feuTa("notes",F.notes,6,"Ce que ton personnage veut retenir : noms, indices, dettes, promesses…")+'</section>';
   h+='<div class="actions"><a class="btn ghost" href="#perso-'+esc(a.id)+'">← Fiche publique</a></div>';
+  h=feuDrwWrap(h);
   return h+'</form>'+feuLecModal();
 }
 function feuSet(o,path,val){const p=path.split(".");let c=o;for(let i=0;i<p.length-1;i++){const k=p[i],nk=p[i+1];if(c[k]==null||typeof c[k]!=="object")c[k]=/^\d+$/.test(nk)&&k!=="empl"?[]:{};c=c[k];}c[p[p.length-1]]=val;}
@@ -19741,6 +19762,9 @@ document.addEventListener("click",async e=>{
   else if(a==="feu-virt"){try{localStorage.setItem("rdv-desvirt",tbDesV()?"0":"1");}catch(e2){}render();return;}
   else if(a==="tb-bon"){const k=b.getAttribute("data-v")||"";ui.tbBon=ui.tbBon||{};ui.tbBon[k]=!ui.tbBon[k];tbBonSync();return;}
   else if(a==="feu-crm"){const i=+b.getAttribute("data-v")||0,h=document.querySelector('#feuform [data-f="crMus.a"]');if(h)h.value=String(i);document.querySelectorAll('#feuform [data-a="feu-crm"]').forEach(x=>{x.checked=(+x.getAttribute("data-v")||0)===i;});feuRead();feuSaveSoon();return;}
+  else if(a==="feu-drw"){const k=b.getAttribute("data-v");feuDrwSet(k,!feuDrwSt()[k]);return;}
+  else if(a==="feu-drwgo"){const k=b.getAttribute("data-v");feuDrwSet(k,true);const sec=document.querySelector('#feuform section[data-drw="'+k+'"]');if(sec)sec.scrollIntoView({behavior:"smooth",block:"start"});return;}
+  else if(a==="feu-drwall"){const o=b.getAttribute("data-v")==="1";document.querySelectorAll('#feuform section[data-drw]').forEach(sec=>feuDrwSet(sec.getAttribute("data-drw"),o));return;}
   else if(a==="feu-adv"){ui.feuAdv=b.getAttribute("data-v")||"";document.querySelectorAll('#feuform [data-a="feu-adv"]').forEach(x=>{const on=(x.getAttribute("data-v")||"")===ui.feuAdv;x.classList.toggle("on",on);x.setAttribute("aria-pressed",on);});return;}
   else if(a==="feu-add"||a==="feu-del"){if(!ui.feu)return;feuRead();const k=b.getAttribute("data-k");if(k==="formes.liste"){ui.feu.formes=ui.feu.formes||{max:0,u:[],liste:[]};ui.feu.formes.liste=ui.feu.formes.liste||[];}const L=k==="armes"?(ui.feu.armes=ui.feu.armes||[]):k==="inv"?(ui.feu.inv=ui.feu.inv||[]):k==="formes.liste"?ui.feu.formes.liste:(ui.feu.sorts.liste=ui.feu.sorts.liste||[]);
     if(a==="feu-add")L.push(k==="formes.liste"?{id:ptUid(),n:"",fp:"",ca:"",pv:"",vit:"",notes:""}:k==="armes"?{n:"",att:"",deg:"",notes:""}:k==="inv"?{n:"",qte:1,valeur:"",notes:""}:{niv:1,n:"",prep:false,notes:""});else L.splice(+b.getAttribute("data-v"),1);feuSaveSoon();render();const ins=document.querySelectorAll('#feuform [data-f^="'+k+'."]');if(a==="feu-add"&&ins.length){const r=ins[ins.length-1].closest("tr");const f=r&&r.querySelector('input:not([type=number]):not([type=checkbox])');if(f)f.focus();}return;}
