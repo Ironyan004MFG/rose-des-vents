@@ -5667,60 +5667,80 @@ async function crBossEnd(A,S,win){const B=S.boss,k=B.k,rn=(bureaux.find(b=>b.id=
     "🤕 "+esc(nm)+" garde sa place."+(ko?" Tu repars blessé (désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long).":"")+" Ta tête est un peu plus recherchée à "+esc(rn)+". ✨ +"+xp+" XP.";
   if(win)S.fin+=await lgTry(A,"crime");
   render();}
-// ----- La Fosse (PitFight) : combats clandestins à mains nues, avec le moteur de l'arène. Trois titres à prendre et à tenir.
-// Les titres sont partagés entre les joueurs (collection « fosse ») : chaque titre tenu multiplie le cachet ; un autre aventurier peut te les rafler.
+// ----- La Fosse (PitFight) : combats clandestins à mains nues, avec le moteur de l'arène.
+// Un titre par ville (la ville du bureau et chaque ville ou cité de la région ; pas de Fosse dans les villages et hameaux), un par région
+// (dans la ville du bureau) et un pour toute la Côte (au Grand Trou de Waterdeep). Il faut se déplacer pour combattre dans les autres Fosses.
+// Les titres sont partagés entre joueurs (collection « fosse ») : chaque titre tenu ajoute +1 au multiplicateur du cachet ; un autre aventurier peut te les rafler.
 const PIT_T=[null,{n:"Roi de la Fosse",ar:"locale",base:20,boss:1},{n:"Champion du Grand Trou",ar:"regionale",base:60,boss:3},{n:"Légende des Fosses de la Côte",ar:"majeure",base:200,boss:4}];
 const PIT_QUI=["lutteur des docks aux poings nus","ancienne boxeuse de taverne","demi-orc qui frappe comme un bélier","moine défroqué aux mains de pierre","naine qui cogne avec le front","colosse qui ne sent plus la douleur","bagarreur de ruelle, rapide comme un chat","ex-gladiateur aux phalanges cassées"];
 let PIT_D={},PIT_UN=null;
 function pitListen(){if(PIT_UN||!user||user.isAnonymous)return;PIT_UN=onSnap(collection(db,"fosse"),snap=>{const m={};snap.docs.forEach(d=>{m[d.id]=d.data();});PIT_D=m;if(location.hash==="#tempslibre")render();},e=>console.warn("fosse",e));}
-function pitId(t,bid){return (t===3?"cote":bid)+"_"+t;}
-function pitHold(t,bid){const d=PIT_D[pitId(t,bid)];return d&&d.aid?d:null;}
-function pitMult(aid){return 1+Object.values(PIT_D).filter(d=>d&&d.aid===aid).length;}
-function pitTarget(aid,bid){return [1,2,3].find(t=>{const d=pitHold(t,bid);return !(d&&d.aid===aid);})||0;}
-function pitChamp(t,bid){const d=PIT_D[pitId(t,bid)];if(d&&!d.aid&&d.nom)return String(d.nom);const h=arHash(bid+":fosse:"+t);return AR_ADV.nom[h%AR_ADV.nom.length]+" "+AR_ADV.surn[(h>>>4)%AR_ADV.surn.length]+", champion "+(b=>(/^[aeiouyéèêh]/i.test(b)?"d'":"de ")+b)(crBossName(PIT_T[t].boss,bid).split(",")[0]);}
-// Les poings du personnage : ses attaques à mains nues de la fiche de gladiateur, sinon la frappe à mains nues des règles (bonus de maîtrise + FOR, 1 + FOR)
+function pitCities(bid){const b=bureaux.find(x=>x.id===bid);return [{l:"",n:b?b.nom:bid,c:""}].concat((TL_LIEUX[bid]||[]).filter(x=>x[2]==="ville"||x[2]==="cité").map(x=>({l:x[0],n:x[0],c:"_"+spNorm(x[0]).slice(0,30)})));}
+// Où se trouve le personnage : la ville (ou cité) où il est, s'il y a une Fosse
+function pitHere(a){const bid=dtRegOf(a),l=dtLieuIci(a),C=pitCities(bid),c=C.find(x=>x.l===l)||null;return {bid,l,city:c,cap:!l,gt:!l&&bid==="waterdeep"};}
+function pitId(t,bid,c){return t===3?"cote_3":t===2?bid+"_2":bid+"_1"+(c||"");}
+function pitHoldId(id){const d=PIT_D[id];return d&&d.aid?d:null;}
+function pitMult(aid){return 1+Object.keys(PIT_D).filter(id=>PIT_D[id]&&PIT_D[id].aid===aid).reduce((m,id)=>m+(/_3$/.test(id)?2:/_2$/.test(id)?1:0.5),0);}
+function pitMine(aid){return Object.keys(PIT_D).filter(id=>PIT_D[id]&&PIT_D[id].aid===aid);}
+function pitTitreNom(id){const d=PIT_D[id]||{},k=+id.split("_")[1]||+d.k||1,bid=id.split("_")[0],rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid;if(k===3)return PIT_T[3].n;if(k===2)return PIT_T[2].n+" de "+rn;
+  const c=pitCities(bid).find(x=>pitId(1,bid,x.c)===id);return PIT_T[1].n+" de "+(c?c.n:rn);}
+function pitDe(n){return /^xanathar/i.test(n)?"du "+n:(/^[aeiouyéèêh]/i.test(n)?"d'":"de ")+n;}
+function pitChamp(id){const d=PIT_D[id];if(d&&!d.aid&&d.nom)return String(d.nom);const k=+id.split("_")[1]||1,bid=id.split("_")[0],h=arHash(id+":fosse"),cap=k>1||id===bid+"_1";
+  const boss=k===3?crBossName(4,bid).split(",")[0]:cap?crBossName(PIT_T[k].boss,bid).split(",")[0]:CR_BOSS_PRE[(h>>>7)%CR_BOSS_PRE.length]+" "+CR_NICK[(h>>>11)%CR_NICK.length];
+  return AR_ADV.nom[h%AR_ADV.nom.length]+" "+AR_ADV.surn[(h>>>4)%AR_ADV.surn.length]+", champion "+pitDe(boss);}
+// Titres qu'on peut viser ici : la ville (toujours) ; la région (dans la ville du bureau, si tu tiens une ville de la région) ; la Côte (à Waterdeep, si tu tiens une région)
+function pitAvail(a,H){const out=[],M=pitMine(a.id);if(!H.city)return out;out.push({t:1,id:pitId(1,H.bid,H.city.c)});
+  if(H.cap)out.push({t:2,id:pitId(2,H.bid),need:M.some(id=>id.indexOf(H.bid+"_1")===0)?"":"Il faut d'abord tenir une ville de la région."});
+  if(H.gt)out.push({t:3,id:"cote_3",need:M.some(id=>/_2$/.test(id))?"":"Il faut d'abord tenir le titre d'une région."});return out;}
 function pitFists(A,F){const L=glActs(F).filter(x=>(x.t||"atk")==="atk"&&/mains nues|unarmed|poing|pied|martial|fist|coup de t[eê]te/i.test(x.n||"")&&!glCheck(x));if(L.length)return L.slice(0,4);
   const pb=2+Math.floor(((charLevel(A)||1)-1)/4),fo=+tlBonus(A,F,"mod.for")||0,b=pb+fo;return [{n:"Frappe à mains nues",t:"atk",hit:(b>=0?"+":"")+b,dmg:String(Math.max(1,1+fo)),eff:"",niv:0}];}
 function pitSnap(A,F,S){const x=(S.pitActs||[]).map(x=>({x,h:glHit(x)})).filter(o=>o.h&&o.h.b!=null).sort((a,b)=>b.h.b-a.h.b)[0];
   return {pv:Math.max(8,S.p.max||10),ca:Math.max(10,+F.ca||10),at:x?x.h.b:3,dg:String(x?x.x.dmg||"1d4":"1d4").slice(0,24),arme:"poings",L:Math.max(1,charLevel(A)||1)};}
-function pitView(a,F,bid,bal){pitListen();const rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid,Pi=crOf(F).pit||{},mult=pitMult(a.id),t=pitTarget(a.id,bid),off=ui.dtBusy||ui.arF;
-  let h='<div class="crpit"><h4>🥊 La Fosse</h4><p class="desc">Combats clandestins dans une cave enfumée, <strong>à mains nues uniquement</strong> : ni arme, ni sort, ni transformation (tes capacités de classe et tes potions, oui). Le moteur de l\'arène, sans arbitre… et les adversaires ont leurs bottes secrètes. Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+'. Ton cachet : <strong>×'+mult+'</strong> (+1 par titre que tu tiens, où qu\'il soit).</p><ul class="desc">';
-  [1,2,3].forEach(k=>{const T=PIT_T[k],H=pitHold(k,bid),me=H&&H.aid===a.id,S0=H&&H.snap||{};h+='<li>'+(me?'👑 ':'')+'<strong>'+esc(T.n)+'</strong> '+(k<3?'('+esc(rn)+')':'(toute la Côte)')+' : '+(H?(me?'<strong>c\'est toi !</strong>':esc(H.nom)+', un autre aventurier ('+S0.pv+' PV, CA '+S0.ca+', +'+S0.at+', '+esc(S0.dg)+')'):'tenu par '+esc(pitChamp(k,bid))+'.')+'</li>';});
+function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},mult=pitMult(a.id),off=ui.dtBusy||ui.arF,M=pitMine(a.id);
+  let h='<div class="crpit"><h4>🥊 La Fosse</h4><p class="desc">Combats clandestins dans les caves, <strong>à mains nues uniquement</strong> : ni arme, ni sort, ni transformation (tes capacités de classe et tes potions, oui). Le moteur de l\'arène, sans arbitre… et les adversaires ont leurs bottes secrètes. Il y a une Fosse dans chaque ville et chaque cité (pas dans les villages) : pour prendre un autre titre, il faut y aller.</p>'+
+    '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+'. Ton cachet : <strong>×'+String(mult).replace(".",",")+'</strong> (+0,5 par ville, +1 par région, +2 pour la Côte, où que soient tes titres).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
+  if(!H.city)return h+'<p class="desc">Pas de Fosse à '+esc(H.l)+' : il faut être dans une ville ou une cité (Voyager).</p></div>';
+  h+='<p class="desc">📍 Tu es à <strong>'+esc(H.city.n)+'</strong>.</p><ul class="desc">';
+  const L=pitAvail(a,H);
+  L.forEach(o=>{const D=pitHoldId(o.id),me=D&&D.aid===a.id,S0=D&&D.snap||{},st=+((Pi.s||{})[o.id])||0;
+    h+='<li>'+(me?'👑 ':'')+'<strong>'+esc(pitTitreNom(o.id))+'</strong> : '+(D?(me?'<strong>c\'est toi !</strong>':esc(D.nom)+', un autre aventurier ('+S0.pv+' PV, CA '+S0.ca+', +'+S0.at+', '+esc(S0.dg)+')'):'tenu par '+esc(pitChamp(o.id)))+'.';
+    if(me)h+=' <button class="btn sm ghost" type="button" data-a="dt-pit" data-v="def:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||off?' disabled':'')+'>🛡️ Défendre (1 j)</button>';
+    else if(o.need)h+=' <em>'+esc(o.need)+'</em>';
+    else h+='<br>Gagne <strong>2 combats de suite</strong> ici pour obtenir ton combat pour le titre ('+st+' / 2). Cachet : environ '+Math.round(PIT_T[o.t].base*mult)+' po (×3 pour le titre). <button class="btn sm" type="button" data-a="dt-pit" data-v="bout:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE-1e-9||off?' disabled':'')+'>🥊 Combat (½ j)</button>'+(st>=2?' <button class="btn gold sm" type="button" data-a="dt-pit" data-v="titre:'+o.t+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||off?' disabled':'')+'>👑 Combat pour le titre (1 j)</button>':'');
+    h+='</li>';});
   h+='</ul>';
-  if(t){const id=pitId(t,bid),st=+((Pi.s||{})[id])||0;
-    h+='<p class="desc">Titre visé : <strong>'+esc(PIT_T[t].n)+'</strong>. Gagne <strong>2 combats de suite</strong> à ce niveau pour décrocher ton combat pour le titre ('+st+' / 2) ; une défaite remet le compteur à zéro. Cachet d\'un combat : environ '+Math.round(PIT_T[t].base*mult)+' po (×3 pour le titre).</p>'+
-      '<button class="btn sm" type="button" data-a="dt-pit" data-v="bout" data-id="'+esc(a.id)+'"'+(bal<AR_DUREE-1e-9||off?' disabled':'')+'>🥊 Combat de la Fosse (½ j)</button>'+(st>=2?' <button class="btn gold sm" type="button" data-a="dt-pit" data-v="titre" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||off?' disabled':'')+'>👑 Combat pour le titre (1 j)</button>':'');}
-  else h+='<p class="desc">Tu tiens les trois titres. Toute la pègre de la Côte connaît ton nom.</p>';
-  const mine=[1,2,3].filter(k=>{const H=pitHold(k,bid);return H&&H.aid===a.id;});
-  if(mine.length)h+='<p class="desc">🛡️ <strong>Défendre un titre</strong> : les caïds envoient leur champion. Gagne : cachet ×2 (avec ton multiplicateur). Perds : le titre retourne à leur champion.</p>'+mine.map(k=>'<button class="btn sm ghost" type="button" data-a="dt-pit" data-v="def:'+k+'" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||off?' disabled':'')+'>🛡️ Défendre « '+esc(PIT_T[k].n)+' » (1 j)</button>').join(" ");
+  const others=pitCities(H.bid).filter(c=>c.c!==H.city.c).map(c=>{const id=pitId(1,H.bid,c.c),D=pitHoldId(id);return esc(c.n)+' : '+(D?(D.aid===a.id?'👑 toi':esc(D.nom)):'champion des caïds');});
+  if(others.length)h+='<p class="desc">Les autres Fosses de la région : '+others.join(" · ")+'.</p>';
+  if(!H.cap)h+='<p class="desc">Le titre de la région se dispute dans la ville du bureau ; celui de toute la Côte, au Grand Trou de Waterdeep.</p>';
   return h+'</div>';}
 async function pitStart(A,mode){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;if(ui.arF){ui.dtMsg="Un combat est déjà en cours.";return;}
-  const bid=dtRegOf(A),def=String(mode).indexOf("def:")===0,t=def?+String(mode).slice(4):pitTarget(A.id,bid);if(!t||!PIT_T[t])return;const T=PIT_T[t],id=pitId(t,bid),st=+(((crOf(F).pit||{}).s||{})[id])||0,H=pitHold(t,bid);
-  if(def&&!(H&&H.aid===A.id)){ui.dtMsg="Tu ne tiens plus ce titre.";return;}if(mode==="titre"&&st<2)return;
-  const dur=mode==="bout"?AR_DUREE:1;if(dtBal(A,F)<dur-1e-9){ui.dtMsg="Pas assez de temps libre.";return;}
-  const AA=AR_ARENES[T.ar]||AR_ARENES.locale;let E,nm,ghost=false;
-  if(mode==="bout"){nm=dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(PIT_QUI);E=arFoe(T.ar,Math.min(AA.n-1,Math.round((AA.n-1)*(0.35+0.25*st))),nm);}
-  else if(mode==="titre"&&H&&H.snap){ghost=true;const P=H.snap;nm=H.nom+", "+T.n;E=arEnemy(AA.d0+(AA.n-1)*AA.dd,P.L||AA.l1,nm);E.L=+P.L||E.L;E.xa=E.L>=11?1:0;E.dm=1;E.cls="";E.ca=+P.ca||E.ca;E.at=+P.at||E.at;E.dg=P.dg||E.dg;E.max=E.pv=Math.max(8,+P.pv||E.max);E.joueur=1;}
-  else{nm=pitChamp(t,bid);E=arFoe(T.ar,AA.n-1,nm);E.cls="pugiliste";}
+  const H0=pitHere(A),sp=String(mode).split(":"),kind=sp[0],t=+sp[1]||1,o=pitAvail(A,H0).find(x=>x.t===t);if(!o){ui.dtMsg="Pas de Fosse pour ce titre ici.";return;}
+  const T=PIT_T[t],id=o.id,st=+(((crOf(F).pit||{}).s||{})[id])||0,H=pitHoldId(id),def=kind==="def";
+  if(def&&!(H&&H.aid===A.id)){ui.dtMsg="Tu ne tiens plus ce titre.";return;}if(!def&&o.need){ui.dtMsg=o.need;return;}if(!def&&H&&H.aid===A.id)return;if(kind==="titre"&&st<2)return;
+  const dur=kind==="bout"?AR_DUREE:1;if(dtBal(A,F)<dur-1e-9){ui.dtMsg="Pas assez de temps libre.";return;}
+  const AA=AR_ARENES[T.ar]||AR_ARENES.locale,tn=pitTitreNom(id);let E,nm,ghost=false;
+  if(kind==="bout"){nm=dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(PIT_QUI);E=arFoe(T.ar,Math.min(AA.n-1,Math.round((AA.n-1)*(0.35+0.25*st))),nm);}
+  else if(kind==="titre"&&H&&H.snap){ghost=true;const P=H.snap;nm=H.nom+", "+tn;E=arEnemy(AA.d0+(AA.n-1)*AA.dd,P.L||AA.l1,nm);E.L=+P.L||E.L;E.xa=E.L>=11?1:0;E.dm=1;E.cls="";E.ca=+P.ca||E.ca;E.at=+P.at||E.at;E.dg=P.dg||E.dg;E.max=E.pv=Math.max(8,+P.pv||E.max);E.joueur=1;}
+  else{nm=pitChamp(id);E=arFoe(T.ar,AA.n-1,nm);E.cls="pugiliste";}
   E.bete=false;E.arme={n:"ses poings",ty:"contondant"};E.pvS=E.pv;
-  const ok=await run("Fosse",()=>dtDo(A,dur,"La Fosse"+(mode==="bout"?"":def?" (défense du titre « "+T.n+" »)":" (combat pour le titre « "+T.n+" »)")+" contre "+nm.split(",")[0],()=>({})));if(!ok)return;
+  const ok=await run("Fosse",()=>dtDo(A,dur,"La Fosse de "+H0.city.n+(kind==="bout"?"":def?" (défense du titre « "+tn+" »)":" (combat pour le titre « "+tn+" »)")+" contre "+nm.split(",")[0],()=>({})));if(!ok)return;
   const lvl=charLevel(A)||1,acts=pitFists(A,F);
   ui.arF={aid:A.id,ar:T.ar,rg:0,adv:nm,s0:nm.split(",")[0],p:{pv:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,max:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,ca:+F.ca||+((A.stats||{}).ca)||10},e:E,slots:{},max:{},mod:{cha:tlBonus(A,F,"mod.cha"),sag:tlBonus(A,F,"mod.sag")},log:[],menu:"",L:lvl,cls:arCls(A),u:{},sav:{for:tlBonus(A,F,"sauv.for"),con:tlBonus(A,F,"sauv.con"),ath:Math.max(tlBonus(A,F,"Athlétisme"),tlBonus(A,F,"Acrobaties"))},pn:A.nom,ini:0,side:"p",
-    pit:{mode:def?"def":mode,t,bid,id,ghost,H:H?{aid:H.aid,nom:H.nom}:null},pitActs:acts};
-  ui.arF.log.push("🥊 Une cave enfumée, des paris qui volent, pas d'arbitre. "+(mode==="bout"?"Face à toi : <strong>"+esc(nm)+"</strong>.":ghost?"<strong>"+esc(H.nom)+"</strong> défend son titre « "+esc(T.n)+" ». Prends-le-lui !":def?"Le caïd envoie son champion pour te reprendre ton titre : <strong>"+esc(nm)+"</strong>.":"Pour le titre « "+esc(T.n)+" » : <strong>"+esc(nm)+"</strong>.")+" À mains nues seulement.");ui.dtOpen="crime";}
-function pitBan(S){const P=S.pit;if(!P)return "";return '<p class="desc crgang">🥊 <strong>La Fosse</strong> · à mains nues : ni arme, ni sort, ni transformation'+(P.mode==="titre"?' · 👑 combat pour le titre « '+esc(PIT_T[P.t].n)+' »':P.mode==="def"?' · 🛡️ défense du titre « '+esc(PIT_T[P.t].n)+' »':'')+'</p>';}
+    pit:{mode:def?"def":kind,t,id,bid:id.split("_")[0],c:t===1?(H0.city.c||""):"",tn,ghost,H:H?{aid:H.aid,nom:H.nom}:null},pitActs:acts};
+  ui.arF.log.push("🥊 La Fosse de "+esc(H0.city.n)+" : une cave enfumée, des paris qui volent, pas d'arbitre. "+(kind==="bout"?"Face à toi : <strong>"+esc(nm)+"</strong>.":ghost?"<strong>"+esc(H.nom)+"</strong> défend son titre « "+esc(tn)+" ». Prends-le-lui !":def?"Le caïd envoie son champion pour te reprendre « "+esc(tn)+" » : <strong>"+esc(nm)+"</strong>.":"Pour le titre « "+esc(tn)+" » : <strong>"+esc(nm)+"</strong>.")+" À mains nues seulement.");ui.dtOpen="crime";}
+function pitBan(S){const P=S.pit;if(!P)return "";return '<p class="desc crgang">🥊 <strong>La Fosse</strong> · à mains nues : ni arme, ni sort, ni transformation'+(P.mode==="titre"?' · 👑 combat pour le titre « '+esc(P.tn)+' »':P.mode==="def"?' · 🛡️ défense du titre « '+esc(P.tn)+' »':'')+'</p>';}
 async function pitEnd(A,S,win){const P=S.pit,T=PIT_T[P.t],nm=arEN(S),mult=pitMult(A.id),LOW=AR_XP_LOW[Math.max(1,Math.min(20,S.L||1))-1],ko=!win&&S.p&&S.p.pv<=0;
   const po=win?Math.round(T.base*(0.8+Math.random()*0.4)*(P.mode==="bout"?1:P.mode==="titre"?3:2)*mult):0,xp=Math.round(LOW*(win?(P.mode==="bout"?0.25:0.6):0.1));
   await run("Fosse",()=>dtDo(A,0,"La Fosse contre "+nm+" : "+(win?"victoire (+"+po+" po)":"défaite"),F=>{const Cr=Object.assign({},F.crime||{}),Pi=Object.assign({},Cr.pit||{}),Sx=Object.assign({},Pi.s||{});
-    if(win){Pi.w=(+Pi.w||0)+1;if(P.mode==="bout")Sx[P.id]=Math.min(2,(+Sx[P.id]||0)+1);else Sx[P.id]=0;}else{Pi.l=(+Pi.l||0)+1;Sx[P.id]=0;}
+    if(win){Pi.w=(+Pi.w||0)+1;if(P.mode==="bout")Sx[P.id]=Math.min(2,(+Sx[P.id]||0)+1);else delete Sx[P.id];}else{Pi.l=(+Pi.l||0)+1;delete Sx[P.id];}
     Pi.s=Sx;Cr.pit=Pi;const o={crime:Cr};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(ko)hfBump(F,o,"ko");return o;}));
-  const F2=ui.feu&&feuId===A.id?ui.feu:{},bk=P.t===3?"cote":P.bid;
-  if(user&&win&&P.mode==="titre")await setDoc(doc(db,"fosse",P.id),{aid:A.id,uid:A.proprietaire||user.uid,nom:String(A.nom||"").slice(0,60),bid:bk,k:P.t,snap:pitSnap(A,F2,S),prev:String(P.H?P.H.nom:nm).slice(0,60),ms:Date.now()}).catch(e=>console.warn("fosse",e));
-  if(user&&!win&&P.mode==="def")await setDoc(doc(db,"fosse",P.id),{aid:"",uid:A.proprietaire||user.uid,nom:String(S.adv||nm).slice(0,60),bid:bk,k:P.t,snap:{},prev:String(A.nom||"").slice(0,60),ms:Date.now()}).catch(e=>console.warn("fosse",e));
-  tlRec(A,{type:"arene",act:"fosse",bid:dtRegOf(A),jet:P.t,res:win?"victoire":"défaite",detail:("La Fosse ("+(P.mode==="bout"?"combat":P.mode==="titre"?"titre « "+T.n+" »":"défense « "+T.n+" »")+") contre "+String(S.adv||nm).split(",")[0]+" : "+(win?"victoire, +"+po+" po":"défaite")+(win&&P.mode==="titre"&&P.H?" (titre raflé à "+P.H.nom+")":"")+".").slice(0,300)}).catch(()=>{});
+  const F2=ui.feu&&feuId===A.id?ui.feu:{},bk=P.t===3?"cote":P.bid,c=P.t===1?P.c:"";
+  if(user&&win&&P.mode==="titre")await setDoc(doc(db,"fosse",P.id),{aid:A.id,uid:A.proprietaire||user.uid,nom:String(A.nom||"").slice(0,60),bid:bk,k:P.t,c,snap:pitSnap(A,F2,S),prev:String(P.H?P.H.nom:nm).slice(0,60),ms:Date.now()}).catch(e=>console.warn("fosse",e));
+  if(user&&!win&&P.mode==="def")await setDoc(doc(db,"fosse",P.id),{aid:"",uid:A.proprietaire||user.uid,nom:String(S.adv||nm).slice(0,60),bid:bk,k:P.t,c,snap:{},prev:String(A.nom||"").slice(0,60),ms:Date.now()}).catch(e=>console.warn("fosse",e));
+  tlRec(A,{type:"arene",act:"fosse",bid:dtRegOf(A),jet:P.t,res:win?"victoire":"défaite",detail:("La Fosse ("+(P.mode==="bout"?"combat":P.mode==="titre"?"titre « "+P.tn+" »":"défense « "+P.tn+" »")+") contre "+String(S.adv||nm).split(",")[0]+" : "+(win?"victoire, +"+po+" po":"défaite")+(win&&P.mode==="titre"&&P.H?" (titre raflé à "+P.H.nom+")":"")+".").slice(0,300)}).catch(()=>{});
   if(xp&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp,t:("La Fosse contre "+nm+" : "+(win?"victoire":"défaite")).slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP de la Fosse",e));
-  S.fin=win?(P.mode==="titre"?"👑 <strong>Tu es "+esc(T.n)+" !</strong> "+(P.H?"Tu as raflé le titre de "+esc(P.H.nom)+". ":"")+"Ton cachet passe à ×"+(mult+1)+". Garde-le bien : n'importe quel aventurier peut venir te le prendre. +"+po+" po.":P.mode==="def"?"🛡️ Le champion du caïd reste au tapis : tu gardes ton titre. +"+po+" po.":"🥊 "+esc(nm)+" ne se relève pas. +"+po+" po (cachet ×"+mult+").")+" ✨ +"+xp+" XP.":
-    (P.mode==="def"?"💔 Le champion du caïd t'a repris « "+esc(T.n)+" ». Ton multiplicateur redescend.":"🤕 "+esc(nm)+" t'a mis au tapis. Ton compteur repart à zéro.")+" ✨ +"+xp+" XP.";
+  S.fin=win?(P.mode==="titre"?"👑 <strong>Tu es "+esc(P.tn)+" !</strong> "+(P.H?"Tu as raflé le titre de "+esc(P.H.nom)+". ":"")+"Ton cachet passe à ×"+String(mult+(P.t===3?2:P.t===2?1:0.5)).replace(".",",")+". Garde-le bien : n'importe quel aventurier peut venir te le prendre. +"+po+" po.":P.mode==="def"?"🛡️ Le champion du caïd reste au tapis : tu gardes ton titre. +"+po+" po.":"🥊 "+esc(nm)+" ne se relève pas. +"+po+" po (cachet ×"+String(mult).replace(".",",")+").")+" ✨ +"+xp+" XP.":
+    (P.mode==="def"?"💔 Le champion du caïd t'a repris « "+esc(P.tn)+" ». Ton multiplicateur redescend.":"🤕 "+esc(nm)+" t'a mis au tapis. Ton compteur repart à zéro.")+" ✨ +"+xp+" XP.";
   render();}
 // ----- Chasseur de primes : retrouver la cible (Investigation), la filer (Discrétion), puis la capturer vivante en combat d'arène -----
 // Le tableau des primes de la Guilde : 3 contrats générés par région et par jour (les mêmes pour tout le monde), plus les vrais criminels de la région (2 étoiles et plus)
