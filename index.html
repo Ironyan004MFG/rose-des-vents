@@ -1358,6 +1358,7 @@ footer .who a{color:var(--gold)}
 .cartoc .linkbtn{text-align:left;color:#4a2d1e}
 .carsec{font-variant:small-caps;letter-spacing:.08em;color:#7a5a3a;margin:0 0 .2em!important;font-size:.9rem}
 .carrep{border-left:3px solid #b8892e;padding-left:10px}
+.carsecn{background:rgba(184,137,46,.15);border-radius:6px;padding:6px 10px}
 .carmodal .lecbook .wikibody{font-size:inherit}
 .carsub{border:1px solid #c9b98f;border-radius:8px;background:#fbf6e6;margin:0 0 6px;scroll-margin-top:12px}
 .carsub>summary{cursor:pointer;padding:7px 10px;font-weight:600}
@@ -8243,11 +8244,14 @@ function carBook(a){const I=carIdx(a),mine=tlAll.filter(x=>x.aid===a.id),leg=car
     else if(x.type==="complication")add("tl","⚠️ Complications",x.ms,['<p class="carmeta"><b>'+esc(d)+'</b></p><p>'+esc(x.detail||"")+'</p>'].concat(x.reponse&&x.reponse!=="(vu)"?R:[]));
     else if(x.type==="activite")add("tl","📌 Activités",x.ms,['<p class="carmeta"><b>'+esc(d)+'</b></p><p>'+esc(x.detail||"")+'</p>'].concat(x.reponse&&x.reponse!=="(vu)"?R:[]));
     else if(x.type==="arene")add("tl","🏟️ Arène",x.ms,['<p class="carmeta"><b>'+esc(d)+'</b> · '+esc(x.detail||"")+'</p>']);});
+  // en tête de chaque chapitre de quête : les secrets découverts (x / total)
+  {const SQ={};mine.forEach(x=>{if(x.type==="enquete"&&x.sec&&x.sec.q){const o=SQ[x.sec.q]=SQ[x.sec.q]||{k:new Set(),n:0};o.k.add(x.sec.k);o.n=Math.max(o.n,+x.sec.n||0);}});
+   Object.keys(SQ).forEach(q=>{const Q=questById(q),o=SQ[q],t=(Q&&Q.titre)||"";if(!t)return;add("guilde",t,-2,['<p class="carsecn">🗝️ Secrets découverts : <strong>'+o.k.size+(o.n?' / '+o.n:'')+'</strong>'+(o.n&&o.k.size>=o.n?' : une fin alternative est possible !':o.n?' : trouve les autres en enquêtant pour tenter une fin alternative.':'')+'</p>']);});}
   const SV=(user&&a.proprietaire===user.uid&&typeof donsMine==="object"&&donsMine[a.id])?(donsMine[a.id].secrets||[]):(ui.dm&&isAdmin?qpSecretsVus(a.id):[]);
   SV.forEach(x=>add("perso",x.chap||"Secrets",x.ms||0,['<p>'+esc(x.txt)+'</p>'+(x.quete?'<p class="desc">Découvert pendant « '+esc(x.quete)+' »</p>':'')]));
   leg.forEach(e=>{if(used.some(u=>u&&e.txt.indexOf(u)>=0))return;const c=carCls(I,e.subj,e.subj);add(c[0],c[1],-1,[e.dt?'<p class="carmeta"><b>'+esc(e.dt)+'</b></p>':''].concat(carParas(e.txt,true)));});
   const F=(ui.feu&&feuId===a.id)?ui.feu:null,U=(F&&F.carnet)||(ui.carU&&ui.carU[a.id])||[];
-  const secs=CAR_SEC.filter(z=>B[z[0]]&&B[z[0]].size).map(z=>({k:z[0],t:z[1],ch:[...B[z[0]].entries()].map(([t,L])=>({t,L:L.sort((x,y)=>(x.ms<0?0:x.ms)-(y.ms<0?0:y.ms))})).sort((x,y)=>String(x.t).localeCompare(String(y.t),"fr"))}));
+  const secs=CAR_SEC.filter(z=>B[z[0]]&&B[z[0]].size).map(z=>({k:z[0],t:z[1],ch:[...B[z[0]].entries()].map(([t,L])=>({t,L:L.sort((x,y)=>(x.ms<0?x.ms:x.ms+10)-(y.ms<0?y.ms:y.ms+10))})).sort((x,y)=>String(x.t).localeCompare(String(y.t),"fr"))}));
   U.forEach(u=>secs.push({k:"u-"+u.id,t:"✒️ "+(u.t||"Mes notes"),u,ch:[{t:u.t||"Mes notes",L:[{ms:u.ms,blocks:carParas(u.txt)}]}]}));
   // mise en pages : chaque chapitre commence une page ; le texte se répartit tout seul sur les pages suivantes
   const pages=[{cover:1}],toc=[],CAP=850,len=h=>String(h).replace(/<[^>]*>/g,"").length+40;
