@@ -7450,7 +7450,7 @@ const VOY_MODE={pied:{l:"🥾 À pied",d:"gratuit"},carriole:{l:"🛒 Navette de
 const VOY_J={regionale:{pied:1,cheval:0.5},globale:{pied:3,carriole:1.5,cheval:1.5,bateau:1}},VOY_CP={regionale:{cheval:100},globale:{cheval:300,bateau:1500}};
 function voyFmt(cp){cp=Math.round(cp);const po=Math.floor(cp/100),pa=Math.floor(cp%100/10),pc=cp%10;return [po?po+" po":"",pa?pa+" pa":"",pc?pc+" pc":""].filter(Boolean).join(" ")||"0 po";}
 // Le personnage a son propre cheval (inventaire ou compagnon) : le voyage à cheval est gratuit
-const VOY_CHEV=/\b(cheval|chevaux|poney|ponette|destrier|mule|jument|étalon|horse|pony|warhorse|steed)\b/i;
+const VOY_CHEV=/(?<!\p{L})(cheval|chevaux|poney|ponette|destrier|mule|jument|étalon|horse|pony|warhorse|steed)(?!\p{L})/iu;
 function voyHorse(a){const F=(a&&feuId===a.id&&ui.feu)||null,I=((F&&F.inv)||[]).find(x=>x&&x.n&&VOY_CHEV.test(String(x.n))&&!/selle|saddle|fer à|horseshoe|statuette|figurine/i.test(String(x.n)));if(I)return String(I.n);
   const C=((a&&a.compagnons)||[]).find(c=>c&&(c.t==="monture"||VOY_CHEV.test(String(c.n||""))||VOY_CHEV.test(String(c.st||"").split("\n")[0]||"")));return C?String(C.n||"ta monture"):"";}
 function voyPlan(a,dest,mode){const here=dtRegOf(a),ici=dtLieuIci(a);let P,r,l;
