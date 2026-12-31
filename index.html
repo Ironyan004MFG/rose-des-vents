@@ -6457,10 +6457,12 @@ function gmPts(o){return o.nat===1?0:o.nat===20||o.tot>=25?10:o.tot>=20?7:o.tot>
 const GM_CHEV=["Tonnerre de Neverwinter","Petite Brise","Vieux Grognard","Étoile du Nord","Sabot d'Argent","Mange-Poussière","Duchesse","Fléau des Marais","Pied-Léger","Brindille","Cendre","Sire Galopin","Belle de Daggerford","Coup-de-Vent"];
 const GM_CHEVC=["#8b5a2b","#e8e0d0","#3b2a1a","#b08850","#5a5a5a","#c46a2a"];
 const GM_TRACK=50;
-function gmRaceStep(H){const ev=[];H.forEach((h,i)=>{let a=gmD(h.d)+h.b;const r=Math.random();if(r<0.04){a=0;ev.push([i,"trébuche !"]);}else if(r<0.08){a+=gmD(h.d);ev.push([i,"sprinte !"]);}h.last=a;h.pos+=a;});return ev;}
+// La forme (b = 0, 1 ou 2) ne donne pas un bonus fixe : elle donne une chance (0, 25 ou 50 %) d'avancer d'une case de plus à chaque foulée
+function gmForme(h){return Math.random()<(+h.b||0)*0.25?1:0;}
+function gmRaceStep(H){const ev=[];H.forEach((h,i)=>{let a=gmD(h.d)+gmForme(h);const r=Math.random();if(r<0.04){a=0;ev.push([i,"trébuche !"]);}else if(r<0.08){a+=gmD(h.d);ev.push([i,"sprinte !"]);}h.last=a;h.pos+=a;});return ev;}
 function gmRaceRank(H){return H.map((h,i)=>i).sort((x,y)=>H[y].pos-H[x].pos||H[y].last-H[x].last||Math.random()-0.5);}
-function gmRaceSim(P){const H=P.map(h=>({d:h.d,b:h.b,pos:0}));while(!H.some(h=>h.pos>=GM_TRACK)){H.forEach(h=>{let a=gmD(h.d)+h.b;const r=Math.random();if(r<0.04)a=0;else if(r<0.08)a+=gmD(h.d);h.last=a;h.pos+=a;});}return gmRaceRank(H);}
-function gmRaceNew(){let H,W,P2;const N=2000;for(let t=0;t<12;t++){const names=GM_CHEV.slice().sort(()=>Math.random()-0.5).slice(0,6),prof=[[12,0],[10,1],[8,2],[10,0],[8,1],[6,2],[12,1],[6,1]].sort(()=>Math.random()-0.5).slice(0,6);
+function gmRaceSim(P){const H=P.map(h=>({d:h.d,b:h.b,pos:0}));while(!H.some(h=>h.pos>=GM_TRACK)){H.forEach(h=>{let a=gmD(h.d)+gmForme(h);const r=Math.random();if(r<0.04)a=0;else if(r<0.08)a+=gmD(h.d);h.last=a;h.pos+=a;});}return gmRaceRank(H);}
+function gmRaceNew(){let H,W,P2;const N=2000;for(let t=0;t<12;t++){const names=GM_CHEV.slice().sort(()=>Math.random()-0.5).slice(0,6),prof=[[8,0],[8,0],[8,1],[8,1],[8,1],[8,2],[8,2],[8,0]].sort(()=>Math.random()-0.5).slice(0,6);
     H=names.map((n,i)=>({n,d:prof[i][0],b:prof[i][1],c:GM_CHEVC[i],pos:0,last:0}));W=H.map(()=>0);P2=H.map(()=>0);
     for(let k=0;k<N;k++){const r=gmRaceSim(H);W[r[0]]++;P2[r[0]]++;P2[r[1]]++;}if(Math.min(...W)/N>=0.012)break;}
   // chaque cheval garde une vraie chance (au moins ~1 %) : un outsider peut rapporter gros, mais jamais un cheval perdu d'avance
@@ -6470,14 +6472,14 @@ function gmRaceNew(){let H,W,P2;const N=2000;for(let t=0;t<12;t++){const names=G
 const GM_VELO=["Jacquot la Fusée","Mireille Mollet-d'Acier","Le Baron Pédalier","Fanchon Roue-Libre","Gaspard Deux-Jarrets","Tilda la Toupie","Bertrand Guidon","Lili Crève-Pavé","Otto Rayon-de-Bois","Rosalie Dérailleuse","Le Grand Firmin","Pépin Pédale-Douce","Sœur Agathe la Rapide","Nestor Tête-dans-le-Vent"];
 const GM_VELOC=["#c0392b","#2e86c1","#d4ac0d","#7d3c98","#239b56","#ca6f1e"];
 // Caméos : des visages connus de la Guilde s'alignent parfois au départ (seulement des PNJ déjà rencontrés, sans secret)
-const GM_VELO_CAM=[["Madame Ophélie Grisemer","l'autrice du livre en personne, chapeau à plumes et lorgnon",8,1],["Tibbs Rouille-Cuivre","sur une machine bricolée avec des pièces de la Bête",12,0],["Pax, Maître de la Guilde","« J'ai dit que je voulais essayer. Une fois. »",10,2],["Arjun Mehta","l'Outerworlder comptable, qui « sait comment ça marche, en théorie »",8,2],["Pipette","la follette, sur un vélocipède miniature qu'elle fait voler un peu (ça ne compte pas)",12,1],["Mère Dorla","l'aubergiste de la Louche d'Or, qui pédale comme elle pétrit",6,2],["Pim Tremblot","le cocher, qui crie « hue ! » à sa machine par habitude",10,1],["Gorm","le chef égoutier de Dock Ward, qui connaît tous les raccourcis",10,0]];
+const GM_VELO_CAM=[["Madame Ophélie Grisemer","l'autrice du livre en personne, chapeau à plumes et lorgnon",6,1],["Tibbs Rouille-Cuivre","sur une machine bricolée avec des pièces de la Bête",6,0],["Pax, Maître de la Guilde","« J'ai dit que je voulais essayer. Une fois. »",6,2],["Arjun Mehta","l'Outerworlder comptable, qui « sait comment ça marche, en théorie »",6,2],["Pipette","la follette, sur un vélocipède miniature qu'elle fait voler un peu (ça ne compte pas)",6,1],["Mère Dorla","l'aubergiste de la Louche d'Or, qui pédale comme elle pétrit",6,2],["Pim Tremblot","le cocher, qui crie « hue ! » à sa machine par habitude",6,1],["Gorm","le chef égoutier de Dock Ward, qui connaît tous les raccourcis",6,0]];
 const GM_VELO_CHUTE=["chute dans le virage !","perd une roue en bois !","se prend une poule !","déraille… on ne sait pas comment, il n'y a pas de chaîne !","s'emmêle la cape dans les rayons !"];
 const GM_VTRACK=60;
-function gmVeloStep(H,quiet){const ev=[],lead=Math.max(...H.map(h=>h.pos));H.forEach((h,i)=>{let a=gmD(h.d)+h.b;const r=Math.random(),asp=!h.lead0&&h.pos<lead&&lead-h.pos<=3;
+function gmVeloStep(H,quiet){const ev=[],lead=Math.max(...H.map(h=>h.pos));H.forEach((h,i)=>{let a=gmD(h.d)+gmForme(h);const r=Math.random(),asp=!h.lead0&&h.pos<lead&&lead-h.pos<=3;
     if(r<0.06){a=0;if(!quiet)ev.push([i,gmPick(GM_VELO_CHUTE)]);}else if(r<0.10){a+=gmD(h.d);if(!quiet)ev.push([i,"se dresse sur les pédales et sprinte !"]);}else if(asp){a+=1;if(!quiet&&Math.random()<0.25)ev.push([i,"profite de l'aspiration."]);}
     h.last=a;h.pos+=a;});return ev;}
 function gmVeloSim(P){const H=P.map(h=>({d:h.d,b:h.b,pos:0}));while(!H.some(h=>h.pos>=GM_VTRACK))gmVeloStep(H,true);return gmRaceRank(H);}
-function gmVeloNew(){let H,W,P2;const N=2000;for(let t=0;t<12;t++){const names=GM_VELO.slice().sort(()=>Math.random()-0.5).slice(0,6),prof=[[12,0],[10,1],[8,2],[10,0],[8,1],[6,2],[12,1],[6,3]].sort(()=>Math.random()-0.5).slice(0,6);
+function gmVeloNew(){let H,W,P2;const N=2000;for(let t=0;t<12;t++){const names=GM_VELO.slice().sort(()=>Math.random()-0.5).slice(0,6),prof=[[6,0],[6,0],[6,1],[6,1],[6,1],[6,2],[6,2],[6,0]].sort(()=>Math.random()-0.5).slice(0,6);
     H=names.map((n,i)=>({n,d:prof[i][0],b:prof[i][1],c:GM_VELOC[i],pos:0,last:0}));
     if(Math.random()<0.35){const C=gmPick(GM_VELO_CAM),k=Math.floor(Math.random()*6);H[k]=Object.assign(H[k],{n:C[0],cam:C[1],d:C[2],b:C[3]});}
     W=H.map(()=>0);P2=H.map(()=>0);for(let k=0;k<N;k++){const r=gmVeloSim(H);W[r[0]]++;P2[r[0]]++;P2[r[1]]++;}if(Math.min(...W)/N>=0.012)break;}
