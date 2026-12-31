@@ -5222,7 +5222,7 @@ function shStage(A){stStage(SHK,A);}
 // Feuille : crime = {n (coups), rep (réputation dans le milieu), k (rang débloqué en battant son chef), band (larbins), w ({région : {p, ms}} : points de Wanted), pris, perdus}
 // Rangs : la réputation ouvre un défi contre le chef du rang suivant ; on ne monte qu'en le battant (jusqu'à Xanathar).
 const CR_REP=[{s:0,t:"Petite frappe",i:"🐀",m:1,g:"Tu fais les poches et les arrière-cours."},
-  {s:15,t:"Voyou du coin",i:"🔪",m:1.1,g:"Le quartier sait qui tu es, et baisse les yeux.",boss:"le chef de gang du quartier",bi:"🔪"},
+  {s:15,t:"Voyou du coin",i:"🔪",m:1.1,g:"Le quartier sait qui tu es, et baisse les yeux.",boss:"un lieutenant du caïd",bi:"🔪"},
   {s:60,t:"Caïd régional",i:"🎩",m:1.2,g:"Les bandes de la région te versent leur part.",boss:"le caïd de la région",bi:"🎩"},
   {s:200,t:"Parrain de la Côte",i:"🐍",m:1.25,g:"On murmure ton nom de Luskan à Baldur's Gate.",boss:"un lieutenant des Voleurs de l'Ombre",bi:"🐍"},
   {s:750,t:"Légende de la pègre",i:"👁️",m:1.3,g:"Même le Guet de Waterdeep évite de prononcer ton nom.",boss:"Xanathar, le tyrannœil de la Cité des Splendeurs",bi:"👁️"}];
@@ -5283,9 +5283,9 @@ function crApH(a,F,bid,k,bal){const X=crSab(F,k,bid);if(!(X.su>0))return "";cons
 // Suspicion : +20 au premier sabotage, +5 de plus à chaque suivant ; moitié si le sabotage échoue, +20 si on se fait prendre
 // Suspicion par territoire : le chef du rang au-dessus du tien, dans chaque région (ancien format : un seul objet {k,…})
 function crSabM(F){const M=crOf(F).sab;return M&&typeof M==="object"?(typeof M.k==="number"?{_old:M}:M):{};}
-function crSab(F,k,bid){const M=crSabM(F),X=M[bid]||M._old;return X&&X.k===k?X:{k,n:0,su:0,lar:0,at:0,ca:0,pv:0};}
-function crSabPut(Cr,bid,X){const M=Object.assign({},crSabM({crime:Cr}));delete M._old;if(X)M[bid]=X;else delete M[bid];Cr.sab=M;}
-function crNext(F){const k=crRank(F)+1;return k<CR_REP.length?k:0;}
+function crSab(F,k,bid){if(k>=4)bid="cote";const M=crSabM(F),X=M[bid]||M._old;return X&&X.k===k?X:{k,n:0,su:0,lar:0,at:0,ca:0,pv:0};}
+function crSabPut(Cr,bid,X){if(X&&X.k>=4)bid="cote";const M=Object.assign({},crSabM({crime:Cr}));delete M._old;if(X)M[bid]=X;else delete M[bid];Cr.sab=M;}
+function crNext(F){return 2;}
 function crSusH(F,bid,k){const bn=crBossName(k,bid),X=crSab(F,k,bid),nm=bn.split(",")[0];return '<div class="crsus"><span>🕵️ Suspicion de '+esc(nm)+'</span><b><i style="width:'+Math.min(100,X.su)+'%"></i></b><em>'+Math.round(X.su)+' %</em></div><p class="desc">👂 '+esc(nm)+', '+esc(bn.split(",").slice(1).join(",").trim())+', règne sur la pègre d\'ici. Plus ton gang commet de crimes sur son territoire, plus il entend parler de vous : +5 % par coup, +10 % pour un gros coup, et +1 % par larbin de ta bande. Il peut envoyer ses hommes réclamer sa cote, et à 100 %, il vient te chercher lui-même, avec deux fois plus d\'hommes. Bats-le, et tu prends sa place.</p>';}
 function crCoteH(a,F,Q){const nm=crBossName(Q.k,Q.bid||dtRegOf(a)).split(",")[0];return '<div class="crcote"><p>👁️ <strong>Les hommes de '+esc(nm)+' t\'attendent à la sortie.</strong> Il veut sa cote : <strong>'+Q.po+' po</strong>, la moitié de ton butin.</p><div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-cr-cote" data-v="pay" data-id="'+esc(a.id)+'">💰 Payer '+Q.po+' po (suspicion −10 %)</button><button class="btn sm" type="button" data-a="dt-cr-cote" data-v="ref" data-id="'+esc(a.id)+'">🖕 Refuser (suspicion +25 %)</button></div></div>';}
 function crSabTxt(X,k){const B=CR_BOSS[k]||{},o=[];if(X.lar)o.push("−"+Math.min(X.lar,B.n||0)+" homme"+(X.lar>1?"s":""));if(X.at)o.push("armes −"+X.at);if(X.ca)o.push("armures −"+X.ca+" CA");if(X.pv)o.push("PV −"+X.pv+" %");return o.join(" · ");}
@@ -5556,7 +5556,7 @@ ap_riv:[
 function crOf(F){return (F&&F.crime)||{};}
 function crRank(F){const C=crOf(F),p=+C.rep||0,ul=Math.max(0,+C.k||0);let k=0;CR_REP.forEach((r,i)=>{if(p>=r.s)k=i;});return Math.min(k,ul);}
 // Défi disponible : la réputation dépasse le seuil du rang suivant, pas encore débloqué
-function crDefiDue(F){const C=crOf(F),p=+C.rep||0,k=crRank(F),nx=CR_REP[k+1];return nx&&p>=nx.s?k+1:0;}
+
 function crMult(F){return Math.round(CR_REP[crRank(F)].m*(1+CR_BAND_BONUS*((crOf(F).band||[]).length))*100)/100;}
 // Wanted (étoiles par région) : points qui fondent de 1 tous les 2 jours ; étoiles = partie entière, jusqu'à 5
 function crWp(F,bid,now){const w=((crOf(F).w||{})[bid])||{};const p=+w.p||0,ms=+w.ms||0;return Math.max(0,p-((now||Date.now())-ms)/(2*864e5));}
@@ -5592,7 +5592,7 @@ const CRK={id:"crime",ls:"rdv-cr-",act:"dt-cr",theme:"crn",gl:S=>(CR_TYPES[S.t]|
 function crTiTxt(R,S){const x=R>=10&&S&&S.n20?" 💫 Un 20 naturel : butin doublé, et le milieu parle de toi !":"";return (R>=70?"💰 Gros butin : 4d6 × 9 po (× ta part).":R>=45?"💰 Joli butin : 4d6 × 9 po (× ta part).":R>=25?"🪙 Petit butin : 3d6 × 9 po (× ta part).":R>=10?"🪙 Des miettes : 3d6 × 9 po (× ta part).":"😶 Rien à se mettre sous la dent.")+x;}
 const CR_LOOT=[[4,4],[4,3],[3,2],[3,1]],CR_LOOTX=9; // d6 de butin (× 9 po × rang × bande), réputation gagnée
 function crNew(A,F,t){const jt=t==="ap_job"?dtPick(CR_AP_JOB):undefined;return {v:1,aid:A.id,t,jt,k:0,sc:Math.floor(Math.random()*((CR_SC[jt||t]||[1]).length)),cible:CR_TYPES[t]&&CR_TYPES[t].g?crCible():null,bid:dtRegOf(A),st:0,used:[],lost:[],G:0,E:0,n1:0,log:[],ms:Date.now()};}
-function crView(a,F,bal,dm){crCaidsListen();crWantedListen();const C=crOf(F),k=crRank(F),R=CR_REP[k],nx=CR_REP[k+1],bid=dtRegOf(a),rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid,S=stLoad(CRK,a.id),due=crDefiDue(F),band=C.band||[];
+function crView(a,F,bal,dm){crCaidsListen();crWantedListen();const C=crOf(F),k=crRank(F),R=CR_REP[k],nx=CR_REP[k+1],bid=dtRegOf(a),rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid,S=stLoad(CRK,a.id),due=crDefiDue(F,bid,a.id),band=C.band||[];
   let h='<details class="dtact"'+(ui.dtOpen==="crime"?' open':'')+'><summary data-a="dt-open" data-v="crime">🗝️ Crimes</summary>';
   h+='<p class="dtcel"><strong>'+R.i+' '+esc(R.t)+'</strong> · réputation '+(+C.rep||0)+(nx?' / '+nx.s+' pour « '+esc(nx.t)+' »':'')+' · ta part ×'+crMult(F)+'</p><p class="desc">'+esc(R.g)+'</p>';
   const ws=Object.keys(C.w||{}).map(b=>[b,crStars(F,b)]).filter(x=>x[1]>0);
@@ -5607,30 +5607,43 @@ function crView(a,F,bal,dm){crCaidsListen();crWantedListen();const C=crOf(F),k=c
   if(C.cote&&!(ui.arF&&ui.arF.boss))h+=crCoteH(a,F,C.cote);
   if(ui.arF&&ui.arF.boss&&ui.arF.aid===a.id)h+=arView(a,F);
   else if(S)h+=stView(CRK,a,F,S);
-  else{const apOk=x=>!CR_TYPES[x].ap||(crNext(F)&&crSab(F,crNext(F),bid).su>0),T=CR_TYPES[ui.crT]&&(!CR_TYPES[ui.crT].sab||due)&&(!CR_TYPES[ui.crT].g||crGuild(F,a))&&apOk(ui.crT)?ui.crT:"cambriolage";
+  else{const apOk=x=>!CR_TYPES[x].ap||(crNextB(F,bid,a.id)&&crSab(F,crNextB(F,bid,a.id),bid).su>0),T=CR_TYPES[ui.crT]&&(!CR_TYPES[ui.crT].sab||due)&&(!CR_TYPES[ui.crT].g||crGuild(F,a))&&apOk(ui.crT)?ui.crT:"cambriolage";
     h+='<div class="mpform">'+dtRegField(a,"")+'<label for="dt-crt">Quel coup ?<select id="dt-crt" data-dt="crt">'+Object.keys(CR_TYPES).filter(x=>!CR_TYPES[x].hid&&(!CR_TYPES[x].sab||due)&&(!CR_TYPES[x].g||crGuild(F,a))&&apOk(x)).map(x=>'<option value="'+x+'"'+(x===T?' selected':'')+'>'+CR_TYPES[x].l+'</option>').join("")+'</select></label><p class="desc">'+esc(CR_TYPES[T].d)+' Étapes : '+CR_TYPES[T].st.map(x=>x[0]+' '+x[1]).join(", ")+'.</p>'+
       '<button class="btn gold sm" type="button" data-a="dt-crime" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy||C.cote?' disabled':'')+'>🌙 Passer à l\'action (1 j)</button>'+
-      (!due&&crNext(F)?crSusH(F,bid,crNext(F)):'')+(due?(()=>{const bn=crBossName(due,bid),BB=CR_BOSS[due],X=crSab(F,due,bid);const J=crCaid(bid,due);return (J?'<p class="desc crdefi">👑 Ce rang est tenu ici par <strong>'+esc(J.nom)+'</strong>, un autre aventurier'+(J.prev?' (qui a détrôné '+esc(J.prev)+')':'')+'. Son portrait de combat : '+J.snap.pv+' PV, CA '+J.snap.ca+', +'+J.snap.at+' pour toucher, '+esc(J.snap.dg)+'. Détrône-le !</p>':'')+'<div class="crsus"><span>🕵️ Suspicion de '+esc(bn.split(",")[0])+'</span><b><i style="width:'+Math.min(100,X.su)+'%"></i></b><em>'+Math.round(X.su)+' %</em></div>'+(crSabTxt(X,due)?'<p class="desc">Sabotages réussis : '+esc(crSabTxt(X,due))+'.</p>':'<p class="desc">Tu peux d\'abord le <strong>saboter</strong> (voir « Quel coup ? ») : ses hommes, ses armes, ses armures, ses vivres. Chaque sabotage fait monter sa suspicion, de plus en plus, et chaque crime aussi (+5 %, +10 % pour un gros coup, et +1 % par larbin de ta bande : une grosse bande lui fait de la concurrence) : il peut venir réclamer sa cote. À 100 %, il vient te chercher lui-même, avec deux fois plus d\'hommes…</p>')+'<p class="desc crdefi">'+CR_REP[due].bi+' Ta réputation te permet de défier <strong>'+esc(bn.split(",")[0])+'</strong>, '+esc(bn.split(",").slice(1).join(",").trim())+', '+(BB.n-Math.min(BB.n,X.lar)?'entouré de '+(BB.n-Math.min(BB.n,X.lar))+' homme'+(BB.n-Math.min(BB.n,X.lar)>1?'s':''):'seul : tu as neutralisé tous ses hommes')+'. C\'est un combat d\'arène (avec ta fiche de gladiateur 🛡️) : chacun de ses hommes neutralise un de tes larbins, et les larbins libres frappent à chaque tour (1d4). Gagne, et tu prends sa place : « '+esc(CR_REP[due].t)+' ».</p><button class="btn sm" type="button" data-a="dt-cr-defi" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy||ui.arF?' disabled':'')+'>⚔️ Défier '+esc(bn.split(",")[0])+' (1 j)</button>';})():'')+(crNext(F)?crApH(a,F,bid,crNext(F),bal):'')+'</div>';}
-  h+=pitView(a,F,bid,bal);
+      (!due&&crNextB(F,bid,a.id)?crSusH(F,bid,crNextB(F,bid,a.id)):'')+(due?(()=>{const bn=crBossName(due,bid),BB=CR_BOSS[due],X=crSab(F,due,bid);const J=crCaid(bid,due);return (J?'<p class="desc crdefi">👑 Ce territoire est tenu par <strong>'+esc(J.nom)+'</strong>'+(J.aid?', un autre aventurier':', un chef de bande'+(J.gang?' ('+esc(J.gang)+', '+(+J.hn||0)+' hommes)':''))+''+(J.prev?' (qui a détrôné '+esc(J.prev)+')':'')+'. Son portrait de combat : '+J.snap.pv+' PV, CA '+J.snap.ca+', +'+J.snap.at+' pour toucher, '+esc(J.snap.dg)+'. Détrône-le !</p>':'')+'<div class="crsus"><span>🕵️ Suspicion de '+esc(bn.split(",")[0])+'</span><b><i style="width:'+Math.min(100,X.su)+'%"></i></b><em>'+Math.round(X.su)+' %</em></div>'+(crSabTxt(X,due)?'<p class="desc">Sabotages réussis : '+esc(crSabTxt(X,due))+'.</p>':'<p class="desc">Tu peux d\'abord le <strong>saboter</strong> (voir « Quel coup ? ») : ses hommes, ses armes, ses armures, ses vivres. Chaque sabotage fait monter sa suspicion, de plus en plus, et chaque crime aussi (+5 %, +10 % pour un gros coup, et +1 % par larbin de ta bande : une grosse bande lui fait de la concurrence) : il peut venir réclamer sa cote. À 100 %, il vient te chercher lui-même, avec deux fois plus d\'hommes…</p>')+'<p class="desc crdefi">'+CR_REP[due].bi+' Ta réputation te permet de défier <strong>'+esc(bn.split(",")[0])+'</strong>, '+esc(bn.split(",").slice(1).join(",").trim())+', '+(BB.n-Math.min(BB.n,X.lar)?'entouré de '+(BB.n-Math.min(BB.n,X.lar))+' homme'+(BB.n-Math.min(BB.n,X.lar)>1?'s':''):'seul : tu as neutralisé tous ses hommes')+'. C\'est un combat d\'arène (avec ta fiche de gladiateur 🛡️) : chacun de ses hommes neutralise un de tes larbins, et les larbins libres frappent à chaque tour (1d4). Gagne, et tu prends sa place : « '+esc(CR_REP[due].t)+' ».</p><button class="btn sm" type="button" data-a="dt-cr-defi" data-id="'+esc(a.id)+'"'+(bal<1-1e-9||ui.dtBusy||ui.arF?' disabled':'')+'>⚔️ Défier '+esc(bn.split(",")[0])+' (1 j)</button>';})():'')+(crNextB(F,bid,a.id)?crApH(a,F,bid,crNextB(F,bid,a.id),bal):'')+'</div>';}
+  h+=crTerrView(a,F,bid)+pitView(a,F,bid,bal);
   return h+'</details>';}
 // ----- Les chefs joueurs : qui bat un chef prend son siège (région et rang), avec un instantané de sa fiche de gladiateur -----
 let CR_CAIDS={},CR_CAIDS_UN=null;
-function crCaidsListen(){if(CR_CAIDS_UN||!user||user.isAnonymous)return;CR_CAIDS_UN=onSnap(collection(db,"caids"),snap=>{const m={};snap.docs.forEach(d=>{m[d.id]=d.data();});CR_CAIDS=m;if(location.hash==="#tempslibre")render();},e=>console.warn("caids",e));}
+function crCaidsListen(){if(CR_CAIDS_UN||!user||user.isAnonymous)return;CR_CAIDS_UN=onSnap(collection(db,"caids"),snap=>{const m={};snap.docs.forEach(d=>{m[d.id]=d.data();});CR_CAIDS=m;crDaily().catch(e=>console.warn("défis des chefs",e));if(location.hash==="#tempslibre")render();},e=>console.warn("caids",e));}
 // Cote passive du chef : par jour réel, selon le rang, accumulée jusqu'à 7 jours
 const CR_COTE_J=[0,25,100,300,1000];
 function crCoteDue(c){const t0=Math.max(+c.col||0,+c.ms||0),j=Math.min(7,Math.floor((Date.now()-t0)/864e5));return {j,po:j*(CR_COTE_J[c.k]||0)};}
-function crCaid(bid,k){const c=CR_CAIDS[bid+"_"+k];return c&&c.aid&&c.nom?c:null;}
+function crSeatId(bid,k){return k>=4?"cote_4":bid+"_"+k;}
+// Siège tenu : par un joueur (aid) ou par un chef de bande PNJ qui l'a pris (aid vide, avec son miroir)
+function crCaid(bid,k){const c=CR_CAIDS[crSeatId(bid,k)];return c&&c.nom&&(c.aid||(c.snap&&c.snap.pv))?c:null;}
+// Le Xanathar sait qui tu es : ton infamie amplifie sa suspicion (jusqu'à ×2 à 100 d'infamie), sabotages compris
+function crSuMul(F,k){return k>=4?1+Math.min(1,(+((F&&F.intr||{}).inf)||0)/100):1;}
+function crTerrN(aid){return pitRegs().filter(b=>{const c=CR_CAIDS[b+"_2"];return c&&c.aid===aid;}).length;}
+function crIsXan(aid){const c=CR_CAIDS.cote_4;return !!(c&&c.aid===aid);}
+// Défi possible dans la région : lieutenants (2), puis le caïd ; avec 51 % des territoires, le Xanathar
+function crDefiDue(F,bid,aid){const C=crOf(F);if((+C.rep||0)<CR_REP[1].s||!bid)return 0;if(aid&&crIsXan(aid))return 0;const J=CR_CAIDS[bid+"_2"];
+  if(aid&&J&&J.aid===aid)return crTerrN(aid)>=pitNeed()?4:0;return ((C.lt||{})[bid]||0)<2?1:2;}
+// Le chef qui te surveille (suspicion, cote, embuscade) : le caïd de la région ; dans tes propres territoires, c'est le Xanathar
+// (sa suspicion est unique pour toute la Côte, et chaque territoire que tu prends la fait monter)
+function crNextB(F,bid,aid){if(aid&&crIsXan(aid))return 0;const J=CR_CAIDS[bid+"_2"];if(aid&&J&&J.aid===aid)return 4;return 2;}
 // Instantané de combat : PV, CA, meilleure attaque de la fiche de gladiateur, niveau
 function crSnap(A,F){const L=glActs(F).filter(x=>(x.t||"atk")==="atk").map(x=>({x,h:glHit(x)})).filter(o=>o.h&&o.h.b!=null).sort((a,b)=>b.h.b-a.h.b),best=L[0];
   return {pv:Math.max(8,+((F.pv||{}).max)||+((A.stats||{}).pv)||10),ca:Math.max(10,+F.ca||+((A.stats||{}).ca)||10),at:best?best.h.b:3,dg:String(best?best.x.dmg||"1d8":"1d8").slice(0,24),arme:String(best?best.x.n:"").slice(0,40),L:Math.max(1,charLevel(A)||1)};}
 // ----- Défi de rang : un combat d'arène contre le chef, gang contre gang -----
 // Chaque larbin du chef occupe un des tiens ; les larbins libres attaquent à la fin du tour de leur chef (d20 contre la CA, 1d4 dégâts, 2d4 sur un 20).
 // Ordre d'un tour : toi → tes larbins → le chef → ses larbins (selon l'initiative, le chef peut commencer).
-const CR_BOSS=[null,{dif:1.5,L:4,cls:"brute",n:4},{dif:2.5,L:7,cls:"bretteur",n:12},{dif:3.5,L:11,cls:"assassin",n:36},{dif:5,L:17,cls:"champion",n:100,leg:1}];
+// Territoires : un chef (caïd) par région, protégé par 2 lieutenants (rang 1, à battre d'abord) ; le Xanathar (rang 4) est unique pour toute la Côte
+const CR_BOSS=[null,{dif:1.5,L:4,cls:"brute",n:4},{dif:3,L:9,cls:"bretteur",n:16},{dif:3.5,L:11,cls:"assassin",n:36},{dif:5,L:17,cls:"champion",n:100,leg:1}];
 const CR_BOSS_PRE=["Morg","Vex","Grell","Saska","Dorn","Ilsa","Brakka","Corvin","Zed","Mira","Torva","Kesh","Rask","Odile","Fenn","Garra"];
 const CR_GANG=["Les Rats du Port","La Main Grise","Les Lames de Minuit","Les Chats de Gouttière","La Confrérie du Lampion","Les Corbeaux Sans Plume","Les Doigts d'Or","La Bande à Trois-Doigts","Les Fils de la Lanterne Morte","Les Anguilles"];
 // Le chef d'une région et d'un rang : toujours le même tant qu'il n'est pas battu
-function crBossName(k,bid){const J=crCaid(bid,k);if(J)return J.nom+", "+(k>=4?"maître de la pègre de la Côte des Épées":CR_REP[k].boss.replace(/^(le |la |un )/,"")+" de "+((bureaux.find(b=>b.id===bid)||{}).nom||bid));if(k>=4)return "Xanathar, le tyrannœil de la Cité des Splendeurs";const h=arHash(bid+":"+k),rn=(bureaux.find(b=>b.id===bid)||{}).nom||"";
+function crBossName(k,bid,i){const J=k>1?crCaid(bid,k):null;if(J&&!J.aid)return J.nom;if(J)return J.nom+", "+(k>=4?"maître de la pègre de la Côte des Épées":CR_REP[k].boss.replace(/^(le |la |un )/,"")+" de "+((bureaux.find(b=>b.id===bid)||{}).nom||bid));if(k>=4)return "Xanathar, le tyrannœil de la Cité des Splendeurs";const h=arHash(bid+":"+k+(k===1?":"+(i||0):"")),rn=(bureaux.find(b=>b.id===bid)||{}).nom||"";
   return CR_BOSS_PRE[h%CR_BOSS_PRE.length]+" "+CR_NICK[(h>>>5)%CR_NICK.length]+", "+CR_REP[k].boss.replace(/^(le |la |un )/,"")+(rn?" de "+rn:"");}
 function crBossFoe(k,name,bid){const J=bid?crCaid(bid,k):null;if(J&&J.snap){const P=J.snap,E=arEnemy(CR_BOSS[k].dif,P.L||CR_BOSS[k].L,name);E.L=P.L||E.L;E.xa=E.L>=11?1:0;E.dm=1;E.cls="";E.ca=+P.ca||E.ca;E.at=+P.at||E.at;E.dg=P.dg||E.dg;if(P.arme)E.arme={n:"son arme ("+P.arme+")",ty:null};E.max=E.pv=Math.max(8,+P.pv||E.max);E.joueur=1;return E;}
   const B=CR_BOSS[k],E=arEnemy(B.dif,B.L,name),D=B.leg?AR_DIFF.legendaire:AR_DIFF.veteran,sh=Math.max(0,Math.min(1,(B.L-2)/12));
@@ -5642,31 +5655,70 @@ function crLarbAtk(S,me){const B=S.boss,n=me?B.mine:B.foe;if(!n)return;const T=m
   const who=me?"🦹 Tes larbins ("+n+")":"🗡️ Les larbins de "+arEN(S)+" ("+n+")";
   arSay(S,who+" attaquent : "+(h?h+" touche"+(h>1?"nt":"")+", "+d+" dégât"+(d>1?"s":"")+" !":"personne ne touche."),me?"info":"info");S.log.push(who+" : "+(h?h+" coup"+(h>1?"s":"")+" au but, −"+d+" PV pour "+(me?esc(arEN(S)):"toi")+".":"aucun coup au but."));AR_WHO="p";}
 function crBossBan(S){const B=S.boss;if(!B)return "";return '<p class="desc crgang">'+(B.amb?'🚨 <strong>Embuscade</strong> : il s\'est préparé, ses hommes sont deux fois plus nombreux. ':'')+'🦹 '+(B.tot?'Ta bande : '+B.tot+' larbin'+(B.tot>1?'s':''):'Tu n\'as pas de larbins')+' · ses hommes : '+B.n+(B.busy?' · <strong>'+B.busy+' de chaque côté se neutralisent</strong>':'')+(B.mine?' · <strong>'+B.mine+' des tiens</strong> attaquent à chaque tour (+'+B.pa+', 1d4)':'')+(B.foe?' · <strong>'+B.foe+' des siens</strong> attaquent à chaque tour (+'+B.ea+', 1d4)':'')+'</p>';}
-async function crBossStart(A,o){o=o||{};const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;const bid=dtRegOf(A),k=o.k||crDefiDue(F);if(!k)return;const X=crSab(F,k,bid);
+async function crBossStart(A,o){o=o||{};const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)return;const bid=dtRegOf(A),k=o.k||crDefiDue(F,bid,A.id);if(!k)return;const li=k===1?((crOf(F).lt||{})[bid]||0):0;const X=crSab(F,k,bid);
   if(ui.arF){ui.dtMsg="Un combat est déjà en cours.";return;}
   if(!glActs(F).length){ui.dtMsg="Pour défier un chef, il te faut une fiche de gladiateur (🛡️) avec au moins une attaque : remplis-la dans « Activités risquées », « Combats dans l'arène ».";ui.dtOpen="risk";ui.tlR="arene";ui.glOpen=true;return;}
   if(!o.amb&&dtBal(A,F)<1-1e-9){ui.dtMsg="Pas assez de temps libre (1 jour).";return;}
-  const name=crBossName(k,bid),ok=await run("Défi",()=>dtDo(A,o.amb?0:1,(o.amb?"Embuscade de ":"Défi contre ")+name.split(",")[0]+" ("+CR_REP[k].boss+")",()=>({})));if(!ok)return;
+  const name=crBossName(k,bid,li),ok=await run("Défi",()=>dtDo(A,o.amb?0:1,(o.amb?"Embuscade de ":"Défi contre ")+name.split(",")[0]+" ("+CR_REP[k].boss+")",()=>({})));if(!ok)return;
   const lvl=charLevel(A)||1,sl={},EM=((F.sorts||{}).empl)||{};Object.keys(EM).forEach(x=>{sl[+x]=Math.max(0,+((EM[x]||{}).max)||0);});
   const mine=(crOf(F).band||[]).length,foe=Math.max(0,CR_BOSS[k].n-(+X.lar||0))*(o.amb?2:1),E=crBossFoe(k,name,bid);E.at-=Math.min(5,+X.at||0);E.ca-=Math.min(5,+X.ca||0);E.max=E.pv=Math.max(1,Math.round(E.max*(1-Math.min(50,+X.pv||0)/100)));
   ui.arF={aid:A.id,ar:"locale",rg:0,adv:name,s0:name.split(",")[0],p:{pv:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,max:+((F.pv||{}).max)||+((A.stats||{}).pv)||10,ca:+F.ca||+((A.stats||{}).ca)||10},e:E,slots:sl,max:Object.assign({},sl),mod:{cha:tlBonus(A,F,"mod.cha"),sag:tlBonus(A,F,"mod.sag")},log:[],menu:"",L:lvl,cls:arCls(A),u:{},sav:{for:tlBonus(A,F,"sauv.for"),con:tlBonus(A,F,"sauv.con"),ath:Math.max(tlBonus(A,F,"Athlétisme"),tlBonus(A,F,"Acrobaties"))},pn:A.nom,ini:0,side:"p",
     boss:{k,bid,n:foe,tot:mine,amb:o.amb?1:0,busy:Math.min(mine,foe),mine:Math.max(0,mine-foe),foe:Math.max(0,foe-mine),pa:4+crRank(F),ea:3+k}};
   ui.arF.log.push(o.amb?"🚨 Embuscade ! "+esc(name.split(",")[0])+" a tout compris, et il s'est préparé : il te tombe dessus au détour d'une ruelle, "+(foe?"avec "+foe+" homme"+(foe>1?"s":"")+" (deux fois plus que prévu)":"seul")+".":"🌙 Minuit, au fond d'une ruelle. "+esc(name.split(",")[0])+" t'attend, "+(foe?"entouré de "+foe+" homme"+(foe>1?"s":""):"seul : tu as neutralisé tous ses hommes")+". Gagne, et tu prends sa place.");
   if(crSabTxt(X,k))ui.arF.log.push("🕵️ Tes sabotages ont porté : "+esc(crSabTxt(X,k))+".");ui.dtOpen="crime";}
-async function crBossEnd(A,S,win){const B=S.boss,k=B.k,rn=(bureaux.find(b=>b.id===B.bid)||{}).nom||B.bid,nm=arEN(S),LOW=AR_XP_LOW[Math.max(1,Math.min(20,S.L||1))-1],po=win?Math.round((5+k*10)*10*(1+Math.random())):0,xp=Math.round(LOW*(win?0.75:0.125)),ko=!win&&S.p&&S.p.pv<=0;ui.crNew=null;
-  await run("Défi",()=>dtDo(A,0,"Défi contre "+nm+" : "+(win?"victoire (+"+po+" po)":"défaite"),F=>{const Cr=Object.assign({},F.crime||{}),W=Object.assign({},Cr.w||{}),now=Date.now();crSabPut(Cr,B.bid,null);
-    if(win){Cr.k=Math.max(+Cr.k||0,k);Cr.rep=Math.max((+Cr.rep||0)+5,CR_REP[k].s);const band=(Cr.band||[]).slice();if(band.length<CR_BAND_MAX){ui.crNew=crRecrue();band.push(ui.crNew);}Cr.band=band;}
+async function crBossEnd(A,S,win){const B=S.boss,k=B.k,rn=(bureaux.find(b=>b.id===B.bid)||{}).nom||B.bid,nm=arEN(S),LOW=AR_XP_LOW[Math.max(1,Math.min(20,S.L||1))-1],po=win?Math.round((5+k*10)*10*(k===1?0.6:1)*(1+Math.random())):0,lt0=(((ui.feu&&feuId===A.id?ui.feu:{}).crime||{}).lt||{})[B.bid]||0,xp=Math.round(LOW*(win?0.75:0.125)),ko=!win&&S.p&&S.p.pv<=0;ui.crNew=null;
+  await run("Défi",()=>dtDo(A,0,"Défi contre "+nm+" : "+(win?"victoire (+"+po+" po)":"défaite"),F=>{const Cr=Object.assign({},F.crime||{}),W=Object.assign({},Cr.w||{}),now=Date.now();crSabPut(Cr,k>=4?"cote":B.bid,null);
+    if(win){Cr.k=Math.max(+Cr.k||0,k);if(k===2&&crTerrN(A.id)+1>=pitNeed())Cr.k=Math.max(+Cr.k||0,3);Cr.rep=Math.max((+Cr.rep||0)+5,CR_REP[k].s);if(k===1){const Lt=Object.assign({},Cr.lt||{});Lt[B.bid]=Math.min(2,(+Lt[B.bid]||0)+1);Cr.lt=Lt;}
+      if(k===2){const X4=Object.assign({},crSab(F,4,"cote"));X4.su=Math.min(99,(+X4.su||0)+Math.round(15*crSuMul(F,4)));crSabPut(Cr,"cote",X4);}
+      const band=(Cr.band||[]).slice();if(band.length<CR_BAND_MAX&&(k>1||Math.random()<0.5)){ui.crNew=crRecrue();band.push(ui.crNew);}Cr.band=band;}
     else W[B.bid]={p:Math.min(5.99,crWp(F,B.bid,now)+1),ms:now};Cr.w=W;ui.crW=W;const o={crime:Cr};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(ko)hfBump(F,o,"ko");return o;}));
   if(ui.crW&&!win)crWantedPub(A,ui.crW,k-1);ui.crW=null;
   if(ui.crNew)tlRec(A,{type:"activite",act:"portrait-larbin",sujet:String(ui.crNew.nom).slice(0,200),detail:bandPack(ui.crNew)}).catch(()=>{});
   const J0=crCaid(B.bid,k);
-  if(win&&user){const F2=ui.feu&&feuId===A.id?ui.feu:{};setDoc(doc(db,"caids",B.bid+"_"+k),{aid:A.id,uid:A.proprietaire||user.uid,nom:String(A.nom||"").slice(0,60),bid:B.bid,k,snap:crSnap(A,F2),prev:J0?String(J0.nom).slice(0,60):String(nm).slice(0,60),pa:J0?String(J0.aid).slice(0,60):"",ms:Date.now()}).catch(e=>console.warn("siège",e));}
+  const seatOk=k>1&&!(k>=4&&B.amb&&crTerrN(A.id)<pitNeed());
+  if(win&&user&&seatOk){const F2=ui.feu&&feuId===A.id?ui.feu:{},o={aid:A.id,uid:A.proprietaire||user.uid,nom:String(A.nom||"").slice(0,60),bid:k>=4?"cote":B.bid,k,snap:crSnap(A,F2),prev:J0?String(J0.nom).slice(0,60):String(nm).slice(0,60),pa:J0&&J0.aid?String(J0.aid).slice(0,60):"",ms:Date.now(),dj:pitToday(),dl:"",hn:(crOf(F2).band||[]).length,gang:String(crOf(F2).nom||"").slice(0,60)};
+    await setDoc(doc(db,"caids",crSeatId(B.bid,k)),o).catch(e=>console.warn("siège",e));CR_CAIDS[crSeatId(B.bid,k)]=o;}
   if(xp&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp,t:("Défi contre "+nm+" : "+(win?"victoire":"défaite")).slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP du défi",e));
   if(ko)tlComp(A,"crime","Battu par "+nm+" à "+rn+" : blessé, désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long.").catch(()=>{});
-  S.fin=win?"👑 "+esc(nm)+" mord la poussière. <strong>Tu prends sa place : tu deviens "+esc(CR_REP[k].t)+" !</strong> Désormais, c'est toi que les autres aventuriers devront détrôner à "+esc(rn)+" (avec ta fiche de gladiateur). Son trésor : +"+po+" po. ✨ +"+xp+" XP."+(ui.crNew?" 🦹 Un de ses hommes passe dans ton camp : <strong>"+esc(ui.crNew.nom)+"</strong> ("+esc(ui.crNew.spec)+").":""):
+  S.fin=win&&k===1?"🔪 "+esc(nm)+" mord la poussière. <strong>Lieutenant tombé ("+Math.min(2,lt0+1)+" / 2)</strong>"+(lt0+1>=2?" : le caïd de "+esc(rn)+" n'a plus personne entre vous deux. Tu peux le défier !":" : encore un, et le caïd de "+esc(rn)+" devra t'affronter.")+" Son magot : +"+po+" po.":
+    win&&!seatOk?"👁️ Tu repousses l'embuscade de "+esc(nm)+" ! Mais pour lui voler son trône, il te faut "+pitNeed()+" territoires. Son trésor : +"+po+" po.":
+    win?"👑 "+esc(nm)+" mord la poussière. <strong>"+(k>=4?"Tu détrônes le Xanathar : tu es la Légende de la pègre de la Côte !":"Tu prends son territoire : "+esc(rn)+" est à toi !")+"</strong> Ses chefs de bande vont venir te défier chaque jour (ton miroir et ta bande se battront pour toi), et les autres aventuriers aussi. "+(k===2?"Territoires tenus : "+crTerrN(A.id)+" / "+pitRegs().length+(crTerrN(A.id)>=pitNeed()?" : <strong>tu peux défier le Xanathar !</strong>":" (il en faut "+pitNeed()+" pour défier le Xanathar)")+". ":"")+"Son trésor : +"+po+" po. ✨ +"+xp+" XP."+(ui.crNew?" 🦹 Un de ses hommes passe dans ton camp : <strong>"+esc(ui.crNew.nom)+"</strong> ("+esc(ui.crNew.spec)+").":""):
     "🤕 "+esc(nm)+" garde sa place."+(ko?" Tu repars blessé (désavantage aux jets de Force et de Dextérité jusqu'au prochain repos long).":"")+" Ta tête est un peu plus recherchée à "+esc(rn)+". ✨ +"+xp+" XP.";
   if(win)S.fin+=await lgTry(A,"crime");
   render();}
+// Défis quotidiens des chefs de bande : un challenger par jour réel et par aventurier qui tient un territoire (ou le trône du Xanathar).
+// Ton miroir et ta bande se battent pour toi. S'il perd : le chef de bande PNJ prend le territoire, et un de tes larbins passe chez lui.
+const CR_GANG_A=["Les Rats","Les Corbeaux","Les Lames","Les Chiens","Les Vipères","Les Loups","Les Anguilles","Les Chats","Les Fils","Les Sœurs","Les Crocs","Les Mains"],CR_GANG_B=[" du Port"," de Minuit"," Sans Plume"," Rouges"," de la Lanterne Morte"," des Égouts"," Borgnes"," d'Acier"," du Pendu"," de Cendre"," Gris"," de la Brume"];
+function crGangNew(){return Math.random()<0.25?dtPick(CR_GANG):dtPick(CR_GANG_A)+dtPick(CR_GANG_B);}
+function crSimGang(A,B,ha,hb){const a={...A,pv:+A.pv||10},b={...B,pv:+B.pv||10},la=Math.max(0,ha-hb),lb=Math.max(0,hb-ha),hit=(x,y)=>{const n=1+Math.floor(Math.random()*20);if(n===1||(n!==20&&n+(+x.at||0)<(+y.ca||10)))return 0;return Math.max(1,Math.round(arRoll(x.dg||"1d4")*(+x.dm||1))*(n===20?2:1));},lar=(n,y)=>{let d=0;for(let i=0;i<n;i++)if(Math.random()<0.45)d+=1+Math.floor(Math.random()*4);y.pv-=d;};
+  for(let r=0;r<40;r++){b.pv-=hit(a,b);lar(la,b);if(b.pv<=0)return true;a.pv-=hit(b,a);lar(lb,a);if(a.pv<=0)return false;}return a.pv/(+A.pv||1)>=b.pv/(+B.pv||1);}
+let CR_DAY=0;
+async function crDaily(){if(!user||user.isAnonymous||CR_DAY===pitToday()||!aventuriers.length)return;CR_DAY=pitToday();const mine=aventuriers.filter(x=>x.proprietaire===user.uid),today=pitToday();
+  const seats=aid=>Object.keys(CR_CAIDS).filter(id=>CR_CAIDS[id]&&CR_CAIDS[id].aid===aid&&(/_2$/.test(id)||id==="cote_4"));
+  for(const A of mine){let ids=seats(A.id);if(!ids.length)continue;const last=Math.max(...ids.map(id=>+CR_CAIDS[id].dj||0));if(last>=today)continue;
+    const d0=last?new Date(Math.floor(last/10000),Math.floor(last/100)%100-1,last%100):new Date(Date.now()-864e5),days=Math.min(7,Math.max(1,Math.round((Date.now()-d0.getTime())/864e5)));
+    for(let k=0;k<days&&ids.length;k++){
+      const npcs={};Object.keys(CR_CAIDS).forEach(id=>{const d=CR_CAIDS[id];if(d&&!d.aid&&d.nom&&d.snap&&d.snap.pv&&/_2$/.test(id)){npcs[d.nom]=npcs[d.nom]||{nom:d.nom,snap:d.snap,hn:+d.hn||0,gang:d.gang||"",n:0};npcs[d.nom].n++;}});
+      const L=Object.values(npcs).sort((x,y)=>y.n-x.n);let ch;
+      if(L.length&&Math.random()<0.75)ch=L[Math.random()<0.6?0:Math.floor(Math.random()*L.length)];
+      else{const g=crGangNew();ch={nom:dtPick(CR_BOSS_PRE)+" "+dtPick(CR_NICK)+", chef "+(/^les /i.test(g)?"des "+g.slice(4):"de "+g),snap:null,hn:0,gang:g,n:0};}
+      const regs=ids.filter(id=>/_2$/.test(id)),tgt=ids.indexOf("cote_4")>=0&&ch.n>=pitNeed()?"cote_4":regs.length?dtPick(regs):null;if(!tgt)break;
+      const D=CR_CAIDS[tgt];if(!ch.snap){ch.snap=pitRival(D.snap||{});ch.hn=Math.max(0,Math.round((+D.hn||0)*(0.6+Math.random()*0.6))+Math.floor(Math.random()*5)-2);}
+      const win=crSimGang(D.snap||{},ch.snap,+D.hn||0,+ch.hn||0),rn=tgt==="cote_4"?"le trône du Xanathar":(bureaux.find(b=>b.id===D.bid)||{}).nom||D.bid,nm1=String(ch.nom).split(",")[0];
+      let lost="";if(!win){await dtDo(A,0,"Territoire perdu : "+rn,F=>{const Cr=Object.assign({},F.crime||{}),band=(Cr.band||[]).slice();if(band.length){const i=Math.floor(Math.random()*band.length);lost=String(band[i].nom||"").split(" ")[0];band.splice(i,1);Cr.band=band;Cr.perdus=(+Cr.perdus||0)+1;}return {crime:Cr};}).catch(e=>console.warn("défi",e));}
+      const dl=(win?"🛡️ Ton miroir et ta bande ont repoussé "+nm1+(ch.gang?" ("+ch.gang+", "+ch.hn+" hommes)":"")+" à "+rn+".":"💔 "+nm1+(ch.gang?" et "+ch.gang:"")+" t'ont pris "+rn+(lost?" ; "+lost+" est passé chez eux":"")+".").slice(0,200);
+      const o=win?Object.assign({},D,{dj:today,dl}):{aid:"",uid:user.uid,nom:String(ch.nom).slice(0,60),bid:D.bid,k:D.k,snap:ch.snap,prev:String(A.nom||"").slice(0,60),pa:"",ms:Date.now(),dj:today,dl,hn:Math.max(0,+ch.hn||0)+(lost?1:0),gang:String(ch.gang||"").slice(0,60)};
+      await setDoc(doc(db,"caids",tgt),o).catch(e=>console.warn("défi",e));CR_CAIDS[tgt]=o;
+      tlRec(A,{type:"activite",act:"crime-defi",bid:D.bid,res:win?"victoire":"défaite",detail:("Défi d'un chef de bande : "+dl.replace(/^\S+\s/,"")).slice(0,300)}).catch(()=>{});
+      ids=seats(A.id);}
+    for(const id of seats(A.id))if((+CR_CAIDS[id].dj||0)<today){const o=Object.assign({},CR_CAIDS[id],{dj:today});await setDoc(doc(db,"caids",id),o).catch(()=>{});CR_CAIDS[id]=o;}}}
+// Les territoires : qui tient quoi, et le chemin vers le Xanathar
+function crTerrView(a,F,bid){const R=pitRegs(),n=crTerrN(a.id),lt=(crOf(F).lt||{})[bid]||0,X=CR_CAIDS.cote_4,mine=Object.keys(CR_CAIDS).filter(id=>CR_CAIDS[id]&&CR_CAIDS[id].aid===a.id),logs=mine.map(id=>CR_CAIDS[id].dl).filter(Boolean);
+  let h='<div class="crterr"><h4>🗺️ Territoires</h4><p class="desc">Chaque région a son caïd et sa bande, protégés par <strong>2 lieutenants</strong> à battre d\'abord. Prends le caïd, et la région est à toi. Avec <strong>'+pitNeed()+' territoires</strong> sur '+R.length+', tu peux défier l\'autorité du <strong>Xanathar</strong> et lui voler son trône. Plus tu fais de crimes dans une région, plus son caïd te soupçonne ; dans tes propres territoires, et à chaque territoire pris, c\'est la suspicion du <strong>Xanathar</strong> qui monte. Chaque jour, des chefs de bande (avec leurs hommes) défient tes territoires : ton miroir et ta bande se battent pour toi ; si tu perds, tu perds le territoire et un larbin.</p>';
+  h+='<p class="desc">Ici : lieutenants battus <strong>'+lt+' / 2</strong> · tes territoires : <strong>'+n+' / '+R.length+'</strong>'+(crIsXan(a.id)?' · 👁️ <strong>tu es le Xanathar</strong>':' · 👁️ suspicion du Xanathar : <strong>'+Math.round(+crSab(F,4,"cote").su||0)+' %</strong>'+(crSuMul(F,4)>1?' (ton infamie la fait monter ×'+String(Math.round(crSuMul(F,4)*100)/100).replace(".",",")+' plus vite, sabotages compris)':''))+'.</p>';
+  if(logs.length)h+='<p class="desc">📜 Derniers défis : '+logs.map(esc).join(" ")+'</p>';
+  h+='<p class="desc">'+R.map(b=>{const J=CR_CAIDS[b+"_2"],nm=(bureaux.find(x=>x.id===b)||{}).nom||b;return esc(nm)+' : '+(J&&J.aid?(J.aid===a.id?'👑 toi':esc(J.nom)):esc(crBossName(2,b).split(",")[0])+(J&&!J.aid&&J.gang?' ('+esc(J.gang)+')':''));}).join(" · ")+' · 👁️ Xanathar : '+(X&&X.aid?(X.aid===a.id?'toi':esc(X.nom)):X&&X.nom?esc(X.nom):'le tyrannœil')+'.</p>';
+  return h+'</div>';}
 // ----- La Fosse (PitFight) : combats clandestins à mains nues, avec le moteur de l'arène.
 // - Villes et cités (pas les villages) : on y gagne un JETON (2 victoires de suite, puis le champion de la ville). Les jetons sont personnels.
 // - Titre régional (« Champion du Grand Trou », dans la ville du bureau) : il faut les jetons de TOUTES les villes de la région.
@@ -5742,7 +5794,7 @@ function pitView(a,F,bid,bal){pitListen();const H=pitHere(a),Pi=crOf(F).pit||{},
     '<p class="desc">🎟️ Chaque ville et cité (pas les villages) a sa Fosse : bats son champion pour gagner son <strong>jeton</strong>. Avec les jetons de <strong>toutes</strong> les villes d\'une région, tu peux disputer son titre régional (dans la ville du bureau). Avec <strong>'+pitNeed()+' titres régionaux</strong> sur '+R.length+', tu peux prétendre à la <strong>Légende des Fosses de la Côte</strong> (à Waterdeep). Chaque jour, un challenger défie un de tes titres : ton miroir se bat pour toi.</p>'+
     '<p class="desc">Bilan : '+(+Pi.w||0)+' victoire'+((+Pi.w||0)>1?'s':'')+', '+(+Pi.l||0)+' défaite'+((+Pi.l||0)>1?'s':'')+' · 🎟️ '+Object.keys(T).length+' jeton'+(Object.keys(T).length>1?'s':'')+'. Ton cachet : <strong>'+pitMx(mult)+'</strong> (+10 % par titre régional, au plus +50 % ; la Côte : +75 %, à la place des régions).'+(M.length?' 👑 Tes titres : '+M.map(id=>esc(pitTitreNom(id))).join(", ")+'.':'')+'</p>';
   const logs=M.map(id=>PIT_D[id].dl).filter(Boolean);if(logs.length)h+='<p class="desc">📜 Derniers défis : '+logs.map(esc).join(" ")+'</p>';
-  {const st=crStars(F,H.bid),nk=crNext(F),X=nk?crSab(F,nk,H.bid):null;h+='<p class="desc">⚖️ <strong>C\'est illégal</strong> : chaque combat te rend plus recherché dans la région, et une descente du Guet peut tomber (Discrétion ou Athlétisme pour filer ; sinon cachet confisqué, amende et cachot). Risque de descente ici : <strong>'+Math.round(pitRaidP(F,H.bid,false)*100)+' %</strong> ('+Math.round(pitRaidP(F,H.bid,true)*100)+' % pour un combat de jeton ou de titre ; +3 % par combat déjà livré aujourd\'hui dans la région'+(pitHeat(F,H.bid)?' : '+pitHeat(F,H.bid)+' aujourd\'hui':'')+') · recherché : '+crStarH(st)+(X?' · 👁️ suspicion de '+esc(crBossName(nk,H.bid).split(",")[0])+' : <strong>'+Math.round(+X.su||0)+' %</strong> (il peut réclamer sa cote, et à 100 % il vient te chercher)':'')+'.</p>';}
+  {const st=crStars(F,H.bid),nk=crNextB(F,H.bid,a.id),X=nk?crSab(F,nk,H.bid):null;h+='<p class="desc">⚖️ <strong>C\'est illégal</strong> : chaque combat te rend plus recherché dans la région, et une descente du Guet peut tomber (Discrétion ou Athlétisme pour filer ; sinon cachet confisqué, amende et cachot). Risque de descente ici : <strong>'+Math.round(pitRaidP(F,H.bid,false)*100)+' %</strong> ('+Math.round(pitRaidP(F,H.bid,true)*100)+' % pour un combat de jeton ou de titre ; +3 % par combat déjà livré aujourd\'hui dans la région'+(pitHeat(F,H.bid)?' : '+pitHeat(F,H.bid)+' aujourd\'hui':'')+') · recherché : '+crStarH(st)+(X?' · 👁️ suspicion de '+esc(crBossName(nk,H.bid).split(",")[0])+' : <strong>'+Math.round(+X.su||0)+' %</strong> (il peut réclamer sa cote, et à 100 % il vient te chercher)':'')+'.</p>';}
   if(!H.city)h+='<p class="desc">Pas de Fosse à '+esc(H.l)+' : il faut être dans une ville ou une cité (Voyager).</p>';
   else{h+='<p class="desc">📍 Tu es à <strong>'+esc(H.city.n)+'</strong>.</p><ul class="desc">';
     pitAvail(a,F,H).forEach(o=>{const D=pitHoldId(o.id),me=D&&D.aid===a.id,S0=D&&D.snap||{},st=+((Pi.s||{})[o.id])||0,got=o.t===1?o.tok:me;
@@ -5795,14 +5847,14 @@ function pitPostEv(A,S,win,ko){if(ko&&Math.random()<0.4){const W=dtPick(["une c�
 function pitHeat(F,bid){const D=(crOf(F).pit||{}).dc||{};return D.d===pitToday()?+((D.n||{})[bid])||0:0;}
 function pitRaidP(F,bid,big){return Math.min(0.6,0.06+0.04*crStars(F,bid)+0.03*pitHeat(F,bid)+(big?0.05:0));}
 async function pitEnd(A,S,win){const P=S.pit,T=PIT_T[P.t],nm=arEN(S),mult=pitMult(A.id),ko=!win&&S.p&&S.p.pv<=0,big=P.mode==="titre";
-  const F0=ui.feu&&feuId===A.id?ui.feu:{},bid=dtRegOf(A),stars=crStars(F0,bid),nk=crNext(F0);let raid=Math.random()<pitRaidP(F0,bid,big),caught=false,rTxt="";
+  const F0=ui.feu&&feuId===A.id?ui.feu:{},bid=dtRegOf(A),stars=crStars(F0,bid),nk=crNextB(F0,bid,A.id);let raid=Math.random()<pitRaidP(F0,bid,big),caught=false,rTxt="";
   if(raid){const b=Math.max(+tlBonus(A,F0,"Discrétion")||0,+tlBonus(A,F0,"Athlétisme")||0),r=tlD20(b),dd=12+stars;caught=r.nat===1||(r.nat!==20&&r.tot<dd);rTxt=" ("+r.nat+" + "+b+" = "+r.tot+" contre DD "+dd+")";}
   const prison=caught?1+Math.floor(Math.random()*4):0,amende=caught?Math.round((2+Math.floor(Math.random()*6)+Math.floor(Math.random()*6))*10*CR_REP[crRank(F0)].m):0,jail=caught?Math.min(prison,Math.max(0,Math.floor(dtBal(A,F0)*2)/2)):0;let paid=0,amb=false,su=0;ui.crCote=null;ui.crW=null;
   const po=win&&!caught?Math.round(T.base*(0.8+Math.random()*0.4)*(big?3:1)*mult):0,xp=win?arXp(T.ar,S.L,big):0,pe=(S.pitPo=po,pitPostEv(A,S,win,ko)),cost=Math.round(S.pitCost||0),rp=win?(big?[0,2,4,8][P.t]:1):0,gi=win?(big?[0,3,6,10][P.t]:1):0;
   await run("Fosse",()=>dtDo(A,jail,"La Fosse contre "+nm+" : "+(win?"victoire"+(po?" (+"+po+" po)":""):"défaite")+(caught?", descente du Guet : arrêté ("+amende+" po d'amende, "+prison+" j de cachot)":raid?", descente du Guet : en fuite":""),F=>{const Cr=Object.assign({},F.crime||{}),Pi=Object.assign({},Cr.pit||{}),Sx=Object.assign({},Pi.s||{}),Tk=Object.assign({},Pi.tok||{}),now=Date.now(),W=Object.assign({},Cr.w||{});
     W[bid]={p:Math.min(5.99,crWp(F,bid,now)+(caught?2:big?0.5:0.25)),ms:now};Cr.w=W;ui.crW=W;if(caught)Cr.pris=(+Cr.pris||0)+1;
     {const D0=Pi.dc&&Pi.dc.d===pitToday()?Pi.dc:{d:pitToday(),n:{}},N=Object.assign({},D0.n||{});N[bid]=(+N[bid]||0)+1;Pi.dc={d:pitToday(),n:N};}
-    if(nk){const X=Object.assign({},crSab(F,nk,bid));X.su=Math.max(0,Math.min(100,(+X.su||0)+(big?8:3)+(caught?5:0)));su=X.su;crSabPut(Cr,bid,X);amb=X.su>=100;
+    if(nk){const X=Object.assign({},crSab(F,nk,bid));X.su=Math.max(0,Math.min(100,(+X.su||0)+Math.round(((big?8:3)+(caught?5:0))*crSuMul(F,nk))));su=X.su;crSabPut(Cr,bid,X);amb=X.su>=100;
       if(!amb&&po>0&&Math.random()<Math.min(0.5,X.su/150)){Cr.cote={k:nk,bid,po:Math.max(10*nk,Math.round(po/2))};ui.crCote=Cr.cote;}}
     if(win){Pi.w=(+Pi.w||0)+1;if(P.mode==="bout")Sx[P.id]=Math.min(2,(+Sx[P.id]||0)+1);else delete Sx[P.id];if(big&&P.t===1)Tk[P.id]=1;}else{Pi.l=(+Pi.l||0)+1;delete Sx[P.id];}
     Pi.s=Sx;Pi.tok=Tk;Cr.pit=Pi;if(rp)Cr.rep=(+Cr.rep||0)+rp;ui.crNew=null;if(win&&Math.random()<(big?0.4:0.1)){const band=(Cr.band||[]).slice();if(band.length<CR_BAND_MAX){ui.crNew=crRecrue();band.push(ui.crNew);Cr.band=band;}}const o={crime:Cr};if(gi){const I=Object.assign({},F.intr||{});I.inf=(+I.inf||0)+gi;o.intr=I;}if(po)o.bourse=bourseCredit(F.bourse,po*100);
@@ -8215,7 +8267,7 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-bh-fin"){const F0=(ui.feu&&feuId===A.id)?ui.feu:null,S=stLoad(BHK,A.id);if(!F0||!S||S.st<2)return;if(ui.arF){ui.dtMsg="Un combat est déjà en cours.";return;}const rn=(bureaux.find(b=>b.id===S.bid)||{}).nom||S.bid;
     if(S.lostT){const ok=await run("Prime",()=>dtDo(A,1,"Prime : "+S.c.n+" à "+rn+" : piste perdue",()=>({})));if(ok){bhMarkDone(A.id,S.c.id);stClear(BHK,A.id);ui.dtMsg="🌫️ "+esc(bhFill(BH_INV.n1[1],S))+" Le contrat est perdu.";}return;}
     const ok=await run("Prime",()=>dtDo(A,1,"Chasse à la prime : "+S.c.n+" à "+rn,()=>({})));if(!ok)return;bhMarkDone(A.id,S.c.id);stClear(BHK,A.id);bhFight(A,F0,S);ui.dtMsg="⚔️ Tu tombes sur <strong>"+esc(S.c.n)+"</strong> ! Le combat t'attend dans « 🎯 Chasseur de primes ».";return;}
-  if(a==="dt-cr-don"||a==="dt-cr-bas"){const F0=(ui.feu&&feuId===A.id)?ui.feu:null;if(!F0)return;const k=crNext(F0),bid=dtRegOf(A),rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid;if(!k)return;const nm=crBossName(k,bid).split(",")[0],po=a==="dt-cr-don"?Math.max(0,+v||0):0,red=po?crDonRed(po,k):5;let su=0,W2=null;
+  if(a==="dt-cr-don"||a==="dt-cr-bas"){const F0=(ui.feu&&feuId===A.id)?ui.feu:null;if(!F0)return;const bid=dtRegOf(A),k=crNextB(F0,bid,A.id),rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid;if(!k)return;const nm=crBossName(k,bid).split(",")[0],po=a==="dt-cr-don"?Math.max(0,+v||0):0,red=po?crDonRed(po,k):5;let su=0,W2=null;
     if(po&&crDonL(k).indexOf(po)<0)return;if(!po&&dtBal(A,F0)<1-1e-9){ui.dtMsg="Pas assez de temps libre (1 jour).";return;}
     const ok=await run("Cote",()=>dtDo(A,po?0:1,po?"Cote versée de bon cœur à "+nm+" : "+po+" po":"Profil bas à "+rn,F=>{const Cr=Object.assign({},F.crime||{}),X=Object.assign({},crSab(F,k,bid)),o={};
       if(po){const B=F.bourse||{},have=Object.keys(COIN_V).reduce((t,c)=>t+Math.max(0,Math.floor(+B[c]||0))*COIN_V[c],0);if(have<po*100)throw new Error("Tu n'as pas "+po+" po sur toi.");o.bourse=bourseDebit(F.bourse,po*100);}
@@ -8297,9 +8349,9 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
   if(a==="dt-cr-defi"){ui.dtBusy=true;try{await crBossStart(A);}finally{ui.dtBusy=false;}return;}
   if(a==="dt-pit"){ui.dtBusy=true;try{await pitStart(A,b.getAttribute("data-v")||"bout");}finally{ui.dtBusy=false;}return;}
   if(a==="dt-crime"){const F0=(ui.feu&&feuId===A.id)?ui.feu:null;if(!F0)return;if(stLoad(CRK,A.id))return;if(crOf(F0).cote){ui.dtMsg="Règle d'abord la cote que le chef te réclame.";return;}if(dtBal(A,F0)<1-1e-9){ui.dtMsg="Pas assez de temps libre (1 jour).";return;}
-    const T0=CR_TYPES[ui.crT]&&(!CR_TYPES[ui.crT].sab||crDefiDue(F0))&&(!CR_TYPES[ui.crT].g||crGuild(F0,A))?ui.crT:"cambriolage";stSave(CRK,crNew(A,F0,T0));setTimeout(()=>stStage(CRK,A),0);return;}
+    const T0=CR_TYPES[ui.crT]&&(!CR_TYPES[ui.crT].sab||crDefiDue(F0,dtRegOf(A),A.id))&&(!CR_TYPES[ui.crT].g||crGuild(F0,A))?ui.crT:"cambriolage";stSave(CRK,crNew(A,F0,T0));setTimeout(()=>stStage(CRK,A),0);return;}
   if(a==="dt-cr-fin"){const F0=(ui.feu&&feuId===A.id)?ui.feu:{},S=stLoad(CRK,A.id);if(!S||S.st<3)return;
-    const R=shR(S),bid=S.bid,rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid,caught=!!S.caught,lvl=Math.max(1,Math.min(20,charLevel(A)||1)),LOW=AR_XP_LOW[lvl-1],SB=(CR_TYPES[S.t]||{}).sab,sk=crDefiDue(F0),nk=crNext(F0);
+    const R=shR(S),bid=S.bid,rn=(bureaux.find(b=>b.id===bid)||{}).nom||bid,caught=!!S.caught,lvl=Math.max(1,Math.min(20,charLevel(A)||1)),LOW=AR_XP_LOW[lvl-1],SB=(CR_TYPES[S.t]||{}).sab,sk=crDefiDue(F0,bid,A.id),nk=crNextB(F0,bid,A.id);
     const ti=caught?-1:shTi(R),T=ti>=0&&!SB?CR_LOOT[ti]:null,dbl=!caught&&R>=10&&!!S.n20,sOk=SB&&sk&&!caught&&R>=45;let sDone="",amb=false;
     let po=0;if(T){for(let i=0;i<T[0];i++)po+=1+Math.floor(Math.random()*6);po=Math.round(po*CR_LOOTX*crMult(F0)*((CR_TYPES[S.t]||{}).pm||1)*(dbl?2:1));}
     const prison=caught?1+Math.floor(Math.random()*4):0,amende=caught?Math.round((2+Math.floor(Math.random()*6)+Math.floor(Math.random()*6))*10*CR_REP[crRank(F0)].m*((CR_TYPES[S.t]||{}).fm||1)):0;
@@ -8328,10 +8380,10 @@ async function dtAction(a,b){const id=b.getAttribute("data-id")||"",A=aventurier
       const TT=CR_TYPES[S.t]||{},dw=caught?2+(TT.ws||0):(0.5+(S.n1?0.5:0))*(TT.wm||1);W[bid]={p:Math.min(5.99,p0+dw),ms:now};Cr.w=W;ui.crW=W;
       let band=(Cr.band||[]).slice();if(S.lost.length){ui.crLost=band.filter(m=>S.lost.indexOf(shMid(m))>=0).map(m=>m.nom);band=band.filter(m=>S.lost.indexOf(shMid(m))<0);Cr.perdus=(+Cr.perdus||0)+ui.crLost.length;}
       if(caught)Cr.pris=(+Cr.pris||0)+1;
-      if(SB&&sk){const X=Object.assign({},crSab(F,sk,bid)),inc=20+5*X.n;X.n++;X.su=Math.min(100,X.su+(caught?inc+20:sOk?inc:Math.round(inc/2)));
+      if(SB&&sk){const X=Object.assign({},crSab(F,sk,bid)),inc=Math.round((20+5*X.n)*crSuMul(F,sk));X.n++;X.su=Math.min(100,X.su+(caught?inc+20:sOk?inc:Math.round(inc/2)));
         if(sOk){const v=SB==="lar"?Math.max(1,Math.round(CR_BOSS[sk].n*(dbl?0.25:0.15))):SB==="pv"?(dbl?15:10):(dbl?3:2);X[SB]=SB==="lar"?(+X.lar||0)+v:Math.min(CR_SAB_MAX[SB],(+X[SB]||0)+v);sDone=crSabTxt(X,sk);}
         crSabPut(Cr,bid,X);amb=X.su>=100;}
-      else if(nk){const X=Object.assign({},crSab(F,nk,bid));X.su=Math.min(100,X.su+(ti===0||dbl?10:5)+(Cr.band||[]).length);crSabPut(Cr,bid,X);amb=X.su>=100;
+      else if(nk){const X=Object.assign({},crSab(F,nk,bid));X.su=Math.min(100,X.su+Math.round(((ti===0||dbl?10:5)+(Cr.band||[]).length)*crSuMul(F,nk)));crSabPut(Cr,bid,X);amb=X.su>=100;
         if(!amb&&po>0&&Math.random()<Math.min(0.6,X.su/150)){Cr.cote={k:nk,bid,po:Math.max(10*nk,Math.round(po/2))};ui.crCote=Cr.cote;}}
       const ch=ti===0?0.75:ti===1?0.5:ti===2?0.3:0;if(band.length<CR_BAND_MAX&&Math.random()<ch){ui.crNew=crRecrue();band.push(ui.crNew);}
       Cr.band=band;const o={crime:Cr};
