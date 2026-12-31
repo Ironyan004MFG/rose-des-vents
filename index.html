@@ -8151,19 +8151,19 @@ async function relAction(a,b){const id=b.getAttribute("data-id")||"";
 // ----- Fins alternatives : chaque joueur, avec son propre carnet, trouve en enquête tous les secrets d'une quête ; il peut alors tenter de la régler seul, hors partie (3 jets, une seule tentative, 1 jour) -----
 function faParse(md){md=String(md||"");if(!md.trim())return null;const sec={},cur=[];let k="";md.split(/\n/).forEach(l=>{const m=l.match(/^#{1,3}\s*(.+?)\s*$/);if(m){k=m[1].toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");sec[k]=[];return;}if(k)sec[k].push(l);});
   const g=n=>{const key=Object.keys(sec).find(x=>x.indexOf(n)===0);return key?sec[key]:[];},txt=n=>g(n).join("\n").trim();
-  const S=g("secret").map(l=>l.replace(/^\s*[-*]\s*/,"").split("|").map(x=>x.trim())).filter(x=>x.length>=2&&x[0]).map(x=>({k:x[0],t:x.slice(1).join(" | ")}));
+  const S=g("secret").map(l=>l.replace(/^\s*[-*]\s*/,"").split("|").map(x=>x.trim())).filter(x=>x.length>=2&&x[0]).map(x=>({k:x[0],t:x[1],how:x.slice(2).join(" | ")}));
   const E=g("etape").map(l=>l.replace(/^\s*\d+[.)]\s*/,"").split("|").map(x=>x.trim())).filter(x=>x.length>=4&&+x[1]>0).slice(0,3).map(x=>({comp:x[0],dd:+x[1],k:x[2],q:x.slice(3).join(" | ")}));
   if(!S.length||E.length<3)return null;return {secrets:S,intro:txt("intro"),etapes:E,prop:txt("proposition")||"Que proposes-tu ?",bonus:txt("bonus")};}
 function faOf(qid){const sc=(typeof scenarios==="object"&&scenarios)?scenarios[qid]:null;return sc?faParse(sc.finAlt):null;}
 function faFound(aid,qid,extra){const L=tlAll.filter(x=>x.aid===aid&&x.type==="enquete"&&x.sec&&x.sec.q===qid).map(x=>x.sec);if(extra)L.push(extra);const o={};L.forEach(z=>{o[z.k]=o[z.k]||!!z.ex;});return o;}
 function faSecSel(x){if(!isAdmin)return "";const Q=quetes.filter(q=>q.statut!=="terminee"&&q.statut!=="archivee"&&faOf(q.id));if(!Q.length)return "";
-  const opts=Q.map(q=>{const fa=faOf(q.id),f=faFound(x.aid,q.id);const L=fa.secrets.filter(z=>!(z.k in f));return L.length?'<optgroup label="'+esc(q.titre)+'">'+L.map(z=>'<option value="'+esc(q.id+"|"+z.k)+'">'+esc(z.t.slice(0,90))+'</option>').join("")+'</optgroup>':'';}).join("");
+  const opts=Q.map(q=>{const fa=faOf(q.id),f=faFound(x.aid,q.id);const L=fa.secrets.filter(z=>!(z.k in f));return L.length?'<optgroup label="'+esc(q.titre)+'">'+L.map(z=>'<option value="'+esc(q.id+"|"+z.k)+'"'+(z.how?' title="'+esc("Comment le trouver : "+z.how)+'"':'')+'>'+esc(z.t.slice(0,90))+'</option>').join("")+'</optgroup>':'';}).join("");
   return opts?'<label class="tlcar">🗝️ Secret de quête révélé <select id="tls-'+esc(x.id)+'"><option value="">Aucun</option>'+opts+'</select></label>':'';}
 async function faCheck(A,qid){const fa=faOf(qid),q=questById(qid);if(!fa||!q||!A)return false;const f=faFound(A.id,qid);if(!fa.secrets.every(z=>z.k in f))return false;
   if(tlAll.some(x=>x.aid===A.id&&(x.type==="finaltOffre"||x.type==="finalt")&&x.q===qid))return false;
   const et=fa.etapes.map(e=>{const z=fa.secrets.find(y=>y.k===e.k),ex=!!f[e.k];return {comp:e.comp,dd0:e.dd,dd:e.dd-(ex?2:0),q:e.q,why:ex&&z?"−2 : tu connais bien ce secret (« "+z.t.slice(0,80)+" »)":""};});
   await tlRec(A,{type:"finaltOffre",vu:true,q:qid,sujet:String(q.titre||"").slice(0,600),intro:fa.intro,sav:fa.secrets.map(z=>z.t),etapes:et,prop:fa.prop,statut:"offerte"});return true;}
-function faBox(a,mine,bal){const O=mine.filter(x=>x.type==="finaltOffre"&&!mine.some(y=>y.type==="finalt"&&y.q===x.q));if(!O.length)return "";
+function faBox(a,mine,bal){const O=mine.filter(x=>x.type==="finaltOffre"&&!mine.some(y=>y.type==="finalt"&&y.q===x.q)&&(()=>{const q=questById(x.q);return !q||(q.statut!=="terminee"&&q.statut!=="archivee"&&q.statut!=="encours");})());if(!O.length)return "";
   return O.map(o=>'<div class="faoffer"><p><strong>🗝️ Fin alternative : '+esc(o.sujet)+'</strong></p><p class="desc">Tu as découvert tous les secrets de cette quête. Tu peux tenter de la régler seul, hors partie : trois jets, puis ta proposition. <strong>Une seule tentative</strong> (1 jour de temps libre).</p><button class="btn gold sm" type="button" data-a="dt-fa" data-id="'+esc(a.id)+'" data-v="'+esc(o.id)+'"'+(bal<1||ui.dtBusy?' disabled':'')+'>🗝️ Tenter la fin alternative (1 j)</button></div>').join("");}
 function faLoad(id){try{return JSON.parse(localStorage.getItem("rdv-fa-"+id)||"null");}catch(e){return null;}}
 function faSave(id,S){try{if(S)localStorage.setItem("rdv-fa-"+id,JSON.stringify(S));else localStorage.removeItem("rdv-fa-"+id);}catch(e){}}
