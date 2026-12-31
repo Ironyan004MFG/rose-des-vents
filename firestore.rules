@@ -658,6 +658,25 @@ service cloud.firestore {
         && request.resource.data.t is string && request.resource.data.t.size() <= 120
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
     }
+    // La Fosse (PitFight) : un titre par région et par rang (rang 3 : « cote », toute la Côte). Qui gagne le combat pour le titre l'écrit ;
+    // celui qui tient le titre peut seulement le rendre au champion des caïds (aid vide) s'il perd une défense.
+    match /fosse/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'bid', 'k', 'snap', 'prev', 'ms'])
+        && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.bid + '_' + string(request.resource.data.k)
+        && request.resource.data.k is int && request.resource.data.k >= 1 && request.resource.data.k <= 3
+        && request.resource.data.bid is string && request.resource.data.bid.size() <= 40
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+        && request.resource.data.snap is map && request.resource.data.snap.size() <= 6
+        && request.resource.data.aid is string
+        && ((request.resource.data.aid != ''
+             && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid)
+          || (request.resource.data.aid == '' && resource != null && resource.data.aid != ''
+             && get(/databases/$(database)/documents/aventuriers/$(resource.data.aid)).data.proprietaire == request.auth.uid)));
+      allow delete: if isAdmin();
+    }
     // Chefs joueurs des crimes : un document par région et par rang ; qui bat le chef prend le siège (lisible par tous les joueurs connectés)
     match /caids/{id} {
       allow read: if signedIn();
