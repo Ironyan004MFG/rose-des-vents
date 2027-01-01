@@ -17032,8 +17032,8 @@ function ecDraw(r,t,dt){const tW=t,st=r.st,c=st.carte,cv=r.cv,x0=cv.getContext("
   /* === Couche « scène » : brouillard, lumières, quadrillage, jetons, figurines, dessins, règles.
      La toile du dessous (vie) est rafraîchie 30 fois/s ; celle-ci seulement quand quelque chose change :
      mise à jour de la partie, vue (zoom, déplacement), sélection, vision, ou pendant qu'on manipule la carte. */
-  /* les employés de la Guilde qui déambulent font partie de la vie : dessinés ici, pas sur la scène */
-  EC_VIEPASS=true;try{(st.tokens||[]).forEach(k=>{if(ecRoamTok(k,c))drawTok(k);});}finally{EC_VIEPASS=false;}
+  /* les flammes (qui vacillent) et les employés de la Guilde qui déambulent font partie de la vie : dessinés ici, pas sur la scène */
+  EC_VIEPASS=true;try{(st.tokens||[]).forEach(k=>{if(ecRoamTok(k,c)||k.k==="lum")drawTok(k);});}finally{EC_VIEPASS=false;}
   {const L=BUBTOP;BUBTOP=[];const Mi=x.getTransform().inverse();L.forEach(b=>{if(tv&&st.fog&&st.fog.on&&r.V){const q=Mi.transformPoint(b.p);if(!r.V.tokSeen(q.x/s,q.y/s))return;}b.fn();});}
   x.restore();
   {const now=performance.now(),SC=ecLay(r,"lsc",r.cv,cw,ch,dpr);
@@ -17049,7 +17049,7 @@ function ecDraw(r,t,dt){const tW=t,st=r.st,c=st.carte,cv=r.cv,x0=cv.getContext("
   if(st.grid){x.strokeStyle=tv?"rgba(255,255,255,.14)":"rgba(255,255,255,.18)";x.lineWidth=1;x.beginPath();for(let i=0;i<=c.w;i++){x.moveTo(i*s,0);x.lineTo(i*s,c.h*s);}for(let j=0;j<=c.h;j++){x.moveTo(0,j*s);x.lineTo(c.w*s,j*s);}x.stroke();}
   // Jetons
   const V=r.V;function drawTok(k){const V=r.V,X=k.x*s,Y=k.y*s,i=Math.floor(k.y)*c.w+Math.floor(k.x),seen=(V&&V.tokSeen(k.x,k.y))||!(st.fog&&st.fog.on);
-    if(k.k==="lum"){ecLightSprite(x,k,X,Y,s,t,st,tv);if(!tv){x.strokeStyle=r.sel===k.id?"#fff":"rgba(255,220,140,.55)";x.lineWidth=r.sel===k.id?3:1.5;x.setLineDash(r.sel===k.id?[]:[3,3]);x.beginPath();x.arc(X,Y,s*0.42,0,6.283);x.stroke();x.setLineDash([]);}return;}
+    if(k.k==="lum"){if(EC_VIEPASS){ecLightSprite(x,k,X,Y,s,t,st,tv);return;}if(!tv){x.strokeStyle=r.sel===k.id?"#fff":"rgba(255,220,140,.55)";x.lineWidth=r.sel===k.id?3:1.5;x.setLineDash(r.sel===k.id?[]:[3,3]);x.beginPath();x.arc(X,Y,s*0.42,0,6.283);x.stroke();x.setLineDash([]);}return;}
     {const ro=ecRoamTok(k,c);if(EC_VIEPASS!==ro)return;}
     if(k.k==="inv"){ecInvTok(x,k,X,Y,s,r,tv,pl);return;}
     // Télé : les figurines sont posées sur l'écran, on ne dessine qu'un anneau. Joueur à distance : il faut voir les pions.
