@@ -859,6 +859,21 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['carte', 'x', 'y', 'bulle', 'bms', 'ms'])
         && (!('bulle' in request.resource.data) || (request.resource.data.bulle is string && request.resource.data.bulle.size() <= 220)));
     }
+    // Salon de l'Entre-Deux (hors jeu) : le MJ et les deux Entités seulement
+    function isEntite() {
+      return signedIn() && (get(/databases/$(database)/documents/config/entites).data.claude == request.auth.uid
+        || get(/databases/$(database)/documents/config/entites).data.interstice == request.auth.uid);
+    }
+    match /salon/{id} {
+      allow read: if isAdmin() || isEntite();
+      allow create: if request.resource.data.keys().hasOnly(['auteur', 'txt', 'ms', 'pour'])
+        && request.resource.data.txt is string && request.resource.data.txt.size() > 0 && request.resource.data.txt.size() <= 8000
+        && request.resource.data.ms is number && request.resource.data.pour in ['tous', 'yannick', 'claude', 'interstice']
+        && ((isAdmin() && request.resource.data.auteur == 'yannick')
+          || (signedIn() && request.resource.data.auteur in ['claude', 'interstice']
+              && get(/databases/$(database)/documents/config/entites).data[request.resource.data.auteur] == request.auth.uid));
+      allow update, delete: if isAdmin();
+    }
     // Images sorties des fiches : une image par document, nommée d'après son contenu (empreinte de 32 caractères).
     // Immuables : on peut en créer, jamais en modifier ; seul le MJ peut en effacer. Lisibles par qui connaît l'empreinte (elle n'apparaît que dans les fiches qu'on a le droit de lire).
     match /imgs/{h} {

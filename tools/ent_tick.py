@@ -4,6 +4,8 @@ Se connecte avec le compte joueur de CLAUDE (droits limités par les règles : s
   python3 ent_tick.py repondre ID "texte"  -> répond (et affiche une bulle)
   python3 ent_tick.py bouger X Y ["bulle"] -> se déplace dans le bureau (et parle)
   python3 ent_tick.py absent               -> quitte le bureau
+  python3 ent_tick.py salon [N]            -> les N derniers messages du Salon (hors jeu)
+  python3 ent_tick.py dire "texte" [pour]  -> parle dans le Salon
 Le mot de passe est lu dans le fichier du compte (RDV_CLAUDE_FILE), jamais affiché."""
 import sys,os,json,time,urllib.request,urllib.error
 KEY="AIzaSyBd6DdnvzkmPxGB_aAjAgTc1P9jHAztI30";PROJ="rose-des-vents-d98df";BASE=f"https://firestore.googleapis.com/v1/projects/{PROJ}/databases/(default)/documents"
@@ -54,5 +56,14 @@ if __name__=="__main__":
         kw={"x":float(a[1]),"y":float(a[2])}
         if len(a)>3:kw.update(bulle=a[3][:200],bms=int(time.time()*1000))
         presence(t,**kw);print("ok")
+    elif a[0]=="salon":
+        n=int(a[1]) if len(a)>1 else 15
+        r=req("POST",f"{BASE}:runQuery",{"structuredQuery":{"from":[{"collectionId":"salon"}],"orderBy":[{"field":{"fieldPath":"ms"},"direction":"DESCENDING"}],"limit":n}},t)
+        M=[{k:dv(v) for k,v in x["document"]["fields"].items()} for x in r if x.get("document")][::-1]
+        for m in M: print(time.strftime("%H:%M",time.localtime(m.get("ms",0)/1000)),m.get("auteur"),"→",m.get("pour"),":",m.get("txt",""))
+        presence(t)
+    elif a[0]=="dire":
+        pour=a[2] if len(a)>2 else "tous"
+        req("POST",f"{BASE}/salon",{"fields":{"auteur":sv("claude"),"txt":sv(a[1][:8000]),"ms":sv(int(time.time()*1000)),"pour":sv(pour)}},t);print("dit")
     elif a[0]=="absent":
         req("PATCH",f"{BASE}/entites/claude?updateMask.fieldPaths=ms",{"fields":{"ms":sv(0)}},t);print("absent")
