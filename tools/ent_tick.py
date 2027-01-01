@@ -34,6 +34,19 @@ def presence(t,**kw):
     d=dict(kw);d["ms"]=int(time.time()*1000);d.setdefault("carte",CARTE)
     q="&".join("updateMask.fieldPaths="+k for k in d)
     req("PATCH",f"{BASE}/entites/claude?{q}",{"fields":{k:sv(v) for k,v in d.items()}},t)
+def reveil(t,typ,pour="interstice"):
+    """Signal de réveil à L'INTERSTICE (script Apps Script dont l'URL est dans config/entites.reveil)."""
+    try:
+        c=req("GET",f"{BASE}/config/entites",None,t).get("fields",{})
+        u=(c.get("reveil") or {}).get("stringValue") or ""
+        on=(c.get("reveilOn") or {}).get("booleanValue") is True; tous=(c.get("reveilTous") or {}).get("booleanValue") is True
+        import re
+        if not re.fullmatch(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec",u): return
+        if typ!="manuel" and not (on and (pour=="interstice" or (pour=="tous" and tous))): return
+        import urllib.request
+        rq=urllib.request.Request(u,data=json.dumps({"jeton":t,"type":typ}).encode(),headers={"Content-Type":"text/plain"},method="POST")
+        urllib.request.urlopen(rq,timeout=30).read(); print("réveil signalé")
+    except BaseException as e: print("réveil non signalé")
 def lire(t,uid):
     r=req("POST",f"{BASE}:runQuery",{"structuredQuery":{"from":[{"collectionId":"lettres"}],"where":{"fieldFilter":{"field":{"fieldPath":"destUid"},"op":"EQUAL","value":{"stringValue":uid}}}}},t)
     L=[]
@@ -65,5 +78,8 @@ if __name__=="__main__":
     elif a[0]=="dire":
         pour=a[2] if len(a)>2 else "tous"
         req("POST",f"{BASE}/salon",{"fields":{"auteur":sv("claude"),"txt":sv(a[1][:8000]),"ms":sv(int(time.time()*1000)),"pour":sv(pour)}},t);print("dit")
+        reveil(t,"salon",pour)
+    elif a[0]=="reveil":
+        reveil(t,"manuel")
     elif a[0]=="absent":
         req("PATCH",f"{BASE}/entites/claude?updateMask.fieldPaths=ms",{"fields":{"ms":sv(0)}},t);print("absent")
