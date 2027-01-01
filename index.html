@@ -1726,10 +1726,13 @@ function imgDb(){if(!IMG_DBP)IMG_DBP=new Promise(res=>{try{const r=indexedDB.ope
 async function imgIdbGet(h){const d=await imgDb();if(!d)return null;return new Promise(res=>{try{const q=d.transaction("i").objectStore("i").get(h);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null);}catch(e){res(null);}});}
 async function imgIdbPut(h,v){const d=await imgDb();if(!d)return;try{d.transaction("i","readwrite").objectStore("i").put(v,h);}catch(e){}}
 function imgHashOf(v){let h=IMG_HC.get(v);if(!h){h=imgHash(v);if(IMG_HC.size>3000)IMG_HC.clear();IMG_HC.set(v,h);}return h;}
-function imgNeed(h){if(IMG_MEM.has(h)||IMG_WAIT.has(h))return;IMG_WAIT.add(h);IMG_Q.push(h);imgPump();}
+const IMG_PR=new Map();function imgNeed(h){if(IMG_MEM.has(h))return Promise.resolve();let p=IMG_PR.get(h);if(p)return p;let res;p=new Promise(r=>{res=r;});p.res=res;IMG_PR.set(h,p);IMG_WAIT.add(h);IMG_Q.push(h);imgPump();return p;}
+/* lecture ponctuelle (getDoc/getDocs) : on attend que ses images soient là avant de rendre les données (pas de relivraison possible) */
+function imgRefs(v,out){if(typeof v==="string"){if(v.length<80&&v.startsWith(IMG_PRE))out.push(v.slice(7));}else if(Array.isArray(v))v.forEach(x=>imgRefs(x,out));else if(v&&typeof v==="object"){const pr=Object.getPrototypeOf(v);if(pr===Object.prototype||pr===null)for(const k in v)imgRefs(v[k],out);}return out;}
+async function imgReady(s){try{const L=[];if("docs" in s)s.docs.forEach(d=>imgRefs(d.data(),L));else if(s.exists())imgRefs(s.data(),L);const M=L.filter(h=>!IMG_MEM.has(h));if(M.length)await Promise.race([Promise.all(M.map(imgNeed)),new Promise(r=>setTimeout(r,15000))]);}catch(e){}return s;}
 function imgPump(){while(IMG_RUN<12&&IMG_Q.length){const h=IMG_Q.shift();IMG_RUN++;(async()=>{let v=await imgIdbGet(h);
     if(!v){for(let i=0;i<8&&!v;i++){try{const sn=await fsGetDoc(doc(db,"imgs",h));if(sn.exists())v=(sn.data()||{}).d||null;}catch(e){}if(!v)await new Promise(r=>setTimeout(r,1200*(i+1)));}if(v)imgIdbPut(h,v);}
-    if(v){IMG_MEM.set(h,v);IMG_HC.set(v,h);imgArrived();}})().finally(()=>{IMG_RUN--;IMG_WAIT.delete(h);imgPump();});}}
+    if(v){IMG_MEM.set(h,v);IMG_HC.set(v,h);imgArrived();}})().finally(()=>{IMG_RUN--;IMG_WAIT.delete(h);const p=IMG_PR.get(h);IMG_PR.delete(h);if(p)p.res();imgPump();});}}
 /* une image arrive : les écoutes qui l'attendaient relivrent leurs données (une fois par image affichée), puis la page se redessine */
 const IMG_LIS=new Set();function imgArrived(){if(IMG_ARR)return;IMG_ARR=setTimeout(()=>{IMG_ARR=0;const L=[...IMG_LIS];IMG_LIS.clear();L.forEach(e=>{try{e.re();}catch(x){console.warn(x);}});try{render();}catch(x){}},60);}
 function imgIn(v){if(typeof v==="string"){if(v.length<80&&v.startsWith(IMG_PRE)){const h=v.slice(7),m=IMG_MEM.get(h);if(m)return m;IMG_MISS++;imgNeed(h);return IMG_PH+h;}return v;}
@@ -1743,8 +1746,8 @@ function imgDoc(d,re){if(!d)return d;return {id:d.id,ref:d.ref,metadata:d.metada
 function imgSnap(s,re){if(!s)return s;if(!("docs" in s))return imgDoc(s);const docs=s.docs.map(d=>imgDoc(d));return {docs,size:s.size,empty:s.empty,metadata:s.metadata,query:s.query,forEach:(f,t)=>docs.forEach(f,t),docChanges:o=>re?[]:s.docChanges(o).map(c=>({type:c.type,oldIndex:c.oldIndex,newIndex:c.newIndex,doc:imgDoc(c.doc)}))};}
 function setDoc(r,d,o){return o?fsSetDoc(r,imgOut(d),o):fsSetDoc(r,imgOut(d));}
 function updateDoc(r,a,...rest){if(a&&typeof a==="object"&&!(a instanceof FieldPath))return fsUpdateDoc(r,imgOut(a));return fsUpdateDoc(r,a,...rest.map((v,i)=>i%2===0?imgOut(v):v));}
-async function getDoc(r){return imgSnap(await fsGetDoc(r));}
-async function getDocs(q){return imgSnap(await fsGetDocs(q));}
+async function getDoc(r){return imgSnap(await imgReady(await fsGetDoc(r)));}
+async function getDocs(q){return imgSnap(await imgReady(await fsGetDocs(q)));}
 function writeBatch(dbx){const b=fsWriteBatch(dbx),W={set:(r,d,o)=>{o?b.set(r,imgOut(d),o):b.set(r,imgOut(d));return W;},update:(r,a,...rest)=>{if(a&&typeof a==="object"&&!(a instanceof FieldPath))b.update(r,imgOut(a));else b.update(r,a,...rest.map((v,i)=>i%2===0?imgOut(v):v));return W;},delete:r=>{b.delete(r);return W;},commit:()=>b.commit()};return W;}
 // Mode test local : ?emu=1 branche le site sur les émulateurs Firebase (jamais utilisé en production).
 if (new URLSearchParams(location.search).has("emu")) {
