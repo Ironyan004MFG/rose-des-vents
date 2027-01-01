@@ -16952,14 +16952,15 @@ function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts
   Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){if(r.bg&&r.bg.parentNode)r.bg.remove();delete ecRenderers[id];return;}
     // carte hors de l'écran (le DM a fait défiler la page jusqu'au journal) : on garde la dernière image, sans la redessiner
     {const b=r.cv.getBoundingClientRect();if(b.width<2||b.height<2||b.bottom<0||b.top>innerHeight||b.right<0||b.left>innerWidth)return;}
-    if(r.st&&r.st.carte){if(ecIdle(r))return;r.blank=false;try{ecDraw(r,t,dt);r.__drawT=performance.now();}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}}});
+    if(r.st&&r.st.carte){if(ecIdle(r))return;r.blank=false;try{ecDraw(r,t,dt);r.__drawT=performance.now();}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}if(r.bg){r.bg.style.display="none";r.bgK="";}}});
   if(!Object.keys(ecRenderers).length){cancelAnimationFrame(ecRaf);ecRaf=0;}}
 /* Couches indépendantes : le décor fixe (sol, murs, bâtiments) vit sur sa propre toile, posée SOUS la carte vivante ;
    il n'est redessiné que quand la vue change (déplacement, zoom, nouvelle carte). La toile du dessus ne porte plus que ce qui bouge. */
 let EC_BGID=0;
 function ecBg(r,cw,ch,dpr,ox,oy,s,c){if(window.__ecNoBg)return false;const cv=r.cv,par=cv.parentNode;if(!par)return false;let b=r.bg;
   if(!b||b.parentNode!==par||b.nextSibling!==cv){if(b&&b.parentNode)b.remove();b=r.bg=document.createElement("canvas");b.className="ecbg";b.setAttribute("aria-hidden","true");b.style.cssText="position:absolute;pointer-events:none;margin:0;border:0;padding:0";par.insertBefore(b,cv);r.bgK="";if(getComputedStyle(cv).position==="static")cv.style.position="relative";cv.style.background="transparent";}
-  const L=cv.offsetLeft+"px",T=cv.offsetTop+"px",W=cw+"px",H=ch+"px",bs=b.style;if(bs.left!==L)bs.left=L;if(bs.top!==T)bs.top=T;if(bs.width!==W)bs.width=W;if(bs.height!==H)bs.height=H;
+  const bs=b.style,hid=cv.offsetParent===null||cv.style.visibility==="hidden"||cv.hidden;if(hid){if(bs.display!=="none")bs.display="none";return true;}if(bs.display==="none")bs.display="";
+  const L=cv.offsetLeft+"px",T=cv.offsetTop+"px",W=cw+"px",H=ch+"px";if(bs.left!==L)bs.left=L;if(bs.top!==T)bs.top=T;if(bs.width!==W)bs.width=W;if(bs.height!==H)bs.height=H;
   const src=c.type==="image"?r.img:r.stat,sid=src?(src.__bgid||(src.__bgid=++EC_BGID)):0,k=cw+"|"+ch+"|"+dpr+"|"+ox.toFixed(2)+"|"+oy.toFixed(2)+"|"+s.toFixed(4)+"|"+sid+"|"+c.w+"x"+c.h;
   if(r.bgK!==k){r.bgK=k;r.__vT=performance.now();const W2=Math.round(cw*dpr),H2=Math.round(ch*dpr);if(b.width!==W2)b.width=W2;if(b.height!==H2)b.height=H2;const y=b.getContext("2d");y.setTransform(dpr,0,0,dpr,0,0);y.fillStyle="#000";y.fillRect(0,0,cw,ch);
     if(src){y.save();y.translate(ox,oy);y.beginPath();y.rect(0,0,c.w*s,c.h*s);y.clip();y.drawImage(src,0,0,c.w*s,c.h*s);y.restore();}}
@@ -16994,7 +16995,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   // La vision ne dépend que des personnages qui voient (PJ, invocations qui voient) et des lumières : bouger un ennemi, changer des PV ou un nom ne la recalcule plus.
   // Pendant qu'on glisse un jeton, on la recalcule au plus toutes les 120 ms (avant : à chaque image, case par case).
   const fk=JSON.stringify([c.id,c.type,c.seed,c.etage||0,(st.tokens||[]).filter(k=>k.k==="pj"||k.k==="lum"||(k.k==="inv"&&k.sens)).map(k=>[k.k,k.x,k.y,k.dv,k.r,k.torche,k.flamme,k.sens]),st.lum,st.fog,st.meteo,c.w,c.h,tv,c.ouv||[]]);
-  if(r.fogKey!==fk&&(!r.fog||performance.now()-(r.fogT||0)>120)){r.fogKey=fk;r.fogT=performance.now();r.V=ecVision(st);r.fog=ecFogCanvas(st,r.V,!tv);}
+  if(r.fogKey!==fk&&(!r.fog||(!EC_DRAG&&performance.now()-(r.fogT||0)>120))){r.fogKey=fk;r.fogT=performance.now();r.V=ecVision(st);r.fog=ecFogCanvas(st,r.V,!tv);}
   // Camp d'un personnage (ennemi / allié) : un anneau coloré à ses pieds, sur la carte du DM et sur la télé
   (st.tokens||[]).forEach(k=>{if(!k.camp||k.k==="pj"||k.k==="lum")return;if(tv&&!k.vis)return;const q=EC_ROAMPOS.get(k)||[k.x,k.y],R=s*(k.look&&k.look.pax?0.7:0.5),col=k.camp==="ennemi"?"192,57,43":"46,139,87";
     x.save();x.fillStyle="rgba("+col+",.28)";x.strokeStyle="rgb("+col+")";x.lineWidth=Math.max(2,s*0.08);x.beginPath();x.ellipse(q[0]*s,q[1]*s+s*0.08,R,R*0.8,0,0,6.283);x.fill();x.stroke();x.restore();});
@@ -17055,7 +17056,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   
   ecFigs(x,st,s,r,pl);
   ecDessins(x,st,s);
-  {const RU=r.mode==="joueur"?r.ruler:r.mode==="dm"?ui.ecRuler:null;if(RU)ecRuler(x,RU,s);}
+  {const RU=r.mode==="joueur"?r.ruler:r.mode==="dm"?ui.ecRuler:null;if(RU)ecRuler(x,RU,s);const RT=r.mode==="joueur"?r.route:r.mode==="dm"?ui.ecRoute:null;if(RT)ecRouteDraw(x,RT,s);}
   // halo blanc autour de ce qui est sélectionné (bête ou passant du décor, éclairage)
   if(!tv&&r.mode!=="tv"&&r.cv&&r.cv.id==="ec-dm"){const ring=(X,Y,R)=>{x.strokeStyle="#fff";x.lineWidth=Math.max(2,s*0.07);x.setLineDash([]);x.beginPath();x.arc(X*s,Y*s,R*s,0,6.283);x.stroke();x.strokeStyle="rgba(0,0,0,.35)";x.lineWidth=1;x.beginPath();x.arc(X*s,Y*s,(R+0.06)*s,0,6.283);x.stroke();};
     if(ui.ecAmb&&r.A&&r.A.pos&&r.A.pos[ui.ecAmb.id]){const q=r.A.pos[ui.ecAmb.id];ring(q.x,q.y,0.75);}if(ui.ecLum)ring(ui.ecLum[0],ui.ecLum[1],0.55);}
@@ -17322,6 +17323,11 @@ function tbVirt(nm){return !!(ecP().virt||{})[ptNorm(nm).trim()];}
 // Figurine virtuelle du joueur dont l'anneau s'appelle nm, sur la carte c (ou null)
 function tbFigOf(q,c,nm){const sg=tbSignByName(q,nm);if(!sg||!c)return null;const f=tbFigs[sg.uid];return f&&f.carte===String(c.id)?f:null;}
 // « Rassembler » : l'anneau de vision va sur la case de la figurine du joueur
+// Joueur à distance : sa figurine EST son jeton de vision. Dès qu'il la pose, l'anneau du DM la suit et la vision s'ouvre le long de son trajet.
+function tbAutoGather(q){const c=ecCard();if(!c)return;let ch=false;(c.tokens||[]).forEach(k=>{if(k.k!=="pj"||!tbVirt(k.n))return;const f=tbFigOf(q,c,k.n);if(!f||!(+f.ms)||+f.ms===+k.fms)return;k.fms=+f.ms;
+    const x=Math.max(0.5,Math.min(c.w-0.5,Math.floor(+f.x)+0.5)),y=Math.max(0.5,Math.min(c.h-0.5,Math.floor(+f.y)+0.5));if(x===k.x&&y===k.y)return;
+    const FR=Array.isArray(f.route)?f.route:[],FP=[];for(let i=0;i+1<FR.length;i+=2)FP.push([+FR[i],+FR[i+1]]);const P=FP.length>=2?ecRouteClean(FP,c):[[k.x,k.y],[x,y]];k.x=x;k.y=y;ecRevealRoute(c,k,P);ch=true;});
+  if(ch){ptSave();ecUpdLocal();ecPush(true);}}
 function tbGather(q,c,k){const f=tbFigOf(q,c,k.n);if(!f)return false;k.x=+f.x;k.y=+f.y;return true;}
 function tbSign(q,uid){return signupsFor(q.id).find(x=>x.uid===uid&&x.statut!=="refusee")||null;}
 // Anneau du personnage (jeton PJ du DM) qui porte le nom de l'inscription ou du personnage : sert à colorer la figurine.
@@ -17385,7 +17391,7 @@ function tbListen(qid){if(tbFigQ===qid)return;if(tbFigUnsub){try{tbFigUnsub();}c
   tbDesUnsub=onSnap(collection(db,"table",qid,"dessins"),snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const cnt=D=>Object.keys(D).reduce((n,u)=>n+((D[u]||{}).traits||[]).length,0),had=cnt(tbDesDM),has=cnt(o);tbDesDM=o;const q=tbQuest();if(q&&q.id===qid){try{ecUpdLocal();ecPush(false,true);}catch(e){}if(had!==has&&ui.office&&ui.office.indexOf("partie-")===0&&ui.ptTab==="ecran"&&!document.activeElement.matches("input,textarea,select"))render();}},e=>console.error(e));
   tbFigUnsub=onSnap(collection(db,"table",qid,"figs"),snap=>{try{if(!(snap.metadata&&snap.metadata.fromCache))snap.docChanges().forEach(ch=>{const d=ch.doc.data();if(ch.type!=="removed"&&d&&d.ms&&tbFigs&&tbFigs[ch.doc.id]&&tbFigs[ch.doc.id].ms!==d.ms)rdLat(Date.now()-(+d.ms||0));});}catch(e){}const o={};snap.docs.forEach(d=>{o[d.id]=d.data();});const k0=tbFigKey(tbFigs);tbFigs=o;const q=tbQuest();if(q&&q.id===qid){
     // Les figurines sont une couche au-dessus de la carte : les joueurs les lisent directement. Ici on met seulement à jour l'affichage du DM et de la télé.
-    try{tbInvApply(q);}catch(e){console.error(e);}try{tbInvReq(q);}catch(e){console.error(e);}try{ecUpdLocal();ecPush(false,true);}catch(e){}
+    try{tbInvApply(q);}catch(e){console.error(e);}try{tbInvReq(q);}catch(e){console.error(e);}try{tbAutoGather(q);}catch(e){console.error(e);}try{ecUpdLocal();ecPush(false,true);}catch(e){}
     // nouvelle figurine posée ou retirée : la liste du DM et la copie publiée (noms, couleurs) changent
     if(tbFigKey(o)!==k0){tbPush();if(ui.office&&ui.office.indexOf("partie-")===0&&ui.ptTab==="ecran"&&!document.activeElement.matches("input,textarea,select"))render();}}},e=>console.error(e));}
 function tbFigKey(F){return Object.keys(F||{}).sort().map(u=>u+":"+((F[u]||{}).carte||"")).join(",");}
@@ -17433,7 +17439,7 @@ function ecFigs(x,st,s,r,pl){(st.figs||[]).forEach(f=>{const X=f.x*s,Y=f.y*s,R=s
   if(mine||s>=46){const fs=Math.max(11,Math.round(s*0.24)),lb=String(f.n||"").split(" ")[0];x.font="600 "+fs+"px sans-serif";x.textAlign="center";x.textBaseline="top";x.lineWidth=3;x.strokeStyle="rgba(0,0,0,.8)";x.strokeText(lb,X,Y+R+2);x.fillStyle=mine?"#ffe9a8":"#f6ecd0";x.fillText(lb,X,Y+R+2);}if(f.d){x.restore();ecDownMark(x,X,Y,s,true);}});}
 // Ligne d'état dans l'onglet Écran du DM.
 function tbDmLine(q){const c=ecCard();if(!c||q.libre)return "";const F=tbFigList(q,c);const nG=(c.tokens||[]).filter(k=>k.k==="pj"&&tbVirt(k.n)&&tbFigOf(q,c,k.n)).length;
-  return '<div class="tbdm">🌐 <strong>Table virtuelle</strong> <button class="btn gold sm" data-a="tb-copylink" data-id="'+esc(q.id)+'">'+(ui.tbCopied?'✓ Lien copié':'Copier le lien des joueurs à distance')+'</button>'+(nG?' <button class="btn sm" data-a="pt-ec-gatherall" title="Chaque anneau de joueur à distance va sur la case de sa figurine">🎯 Tout rassembler ('+nG+')</button>':'')+' : '+(q.statut==="encours"?'les inscrits à distance ouvrent cette carte depuis la quête (« Ouvrir la carte ») et y posent leur figurine virtuelle. Coche « Virtuel » pour un joueur à distance : en posant son anneau, sa figurine virtuelle est posée au même endroit ; lui seul la déplace, sans effet sur la vision. Ajuste ensuite l\'anneau dessous, comme pour une figurine sur la table.':'s\'ouvrira aux inscrits quand la quête sera en cours.')+
+  return '<div class="tbdm">🌐 <strong>Table virtuelle</strong> <button class="btn gold sm" data-a="tb-copylink" data-id="'+esc(q.id)+'">'+(ui.tbCopied?'✓ Lien copié':'Copier le lien des joueurs à distance')+'</button>'+''+' : '+(q.statut==="encours"?'les inscrits à distance ouvrent cette carte depuis la quête (« Ouvrir la carte ») et y posent leur figurine virtuelle. Coche « Virtuel » pour un joueur à distance : en posant son anneau, sa figurine virtuelle est posée au même endroit ; lui seul la déplace, sans effet sur la vision. Ajuste ensuite l\'anneau dessous, comme pour une figurine sur la table.':'s\'ouvrira aux inscrits quand la quête sera en cours.')+
     (F.length?'<div class="tbfigs">Figurines posées : '+F.map(f=>'<span class="tbfig">'+esc(f.n)+' <button class="mini" data-a="tb-figdel" data-id="'+esc(f.u)+'" aria-label="Retirer la figurine de '+esc(f.n)+'">Retirer</button></span>').join(" ")+'</div>':'')+'</div>';}
 /* ----- Vue du joueur (#table-{quête}) ----- */
 let tbDoc=null,tbVit=null,tbSubQ=null,tbSubs=[],tbErr="",tbMine=null,tbAll={},tbDes={};
@@ -17453,6 +17459,23 @@ function ecAuras(x,st,s){const L=[],rgba=(h,a)=>{const m=/^#?([0-9a-f]{6})$/i.ex
     const lb=(n?n+" · ":"")+ft+" pi";x.font="600 "+Math.max(11,Math.round(s*0.28))+"px sans-serif";x.textAlign="center";x.textBaseline="bottom";x.lineWidth=3;x.strokeStyle="rgba(0,0,0,.75)";x.strokeText(lb,X,Y-R-3);x.fillStyle="#fff";x.fillText(lb,X,Y-R-3);});x.restore();}
 // Règle : distance entre deux cases, en cases et en pieds (une diagonale compte 5 pi, comme dans les règles 2024). Locale : seul celui qui mesure la voit.
 function ecRulerSnap(p,c){return [Math.max(0.5,Math.min(c.w-0.5,Math.floor(p[0])+0.5)),Math.max(0.5,Math.min(c.h-0.5,Math.floor(p[1])+0.5))];}
+/* Trajet d'un jeton : on ne calcule plus la vision pendant qu'on le tient. Une règle suit le jeton ; un clic droit (en le tenant) casse la ligne
+   pour contourner un coin ; au lâcher, la vision s'ouvre une seule fois, le long du trajet. */
+let EC_DRAG=false,EC_RCLICK=0;
+function ecRouteN(P){let n=0;for(let i=1;i<P.length;i++)n+=Math.max(Math.abs(P[i][0]-P[i-1][0]),Math.abs(P[i][1]-P[i-1][1]));return Math.round(n);}
+function ecRouteDraw(x,P,s){if(!P||P.length<2)return;const n=ecRouteN(P);if(!n)return;x.save();x.lineCap="round";x.lineJoin="round";
+  [["rgba(0,0,0,.6)",Math.max(5,s*0.14)],["#ffe9a8",Math.max(2.5,s*0.07)]].forEach(o=>{x.strokeStyle=o[0];x.lineWidth=o[1];x.setLineDash(o[0][0]==="#"?[Math.max(6,s*0.25),Math.max(4,s*0.15)]:[]);x.beginPath();P.forEach((q,i)=>{if(i)x.lineTo(q[0]*s,q[1]*s);else x.moveTo(q[0]*s,q[1]*s);});x.stroke();});x.setLineDash([]);
+  P.forEach((q,i)=>{if(i===P.length-1)return;x.fillStyle="#ffe9a8";x.strokeStyle="rgba(0,0,0,.7)";x.lineWidth=2;x.beginPath();x.arc(q[0]*s,q[1]*s,Math.max(3.5,s*(i?0.09:0.12)),0,6.283);x.fill();x.stroke();});
+  const b=P[P.length-1],t=n+" case"+(n>1?"s":"")+" · "+(n*5)+" pi",bx=b[0]*s,by=b[1]*s;x.font="700 15px system-ui,sans-serif";const w=x.measureText(t).width+16,lx=bx+16,ly=by-34;
+  x.fillStyle="rgba(20,16,10,.85)";x.beginPath();x.roundRect?x.roundRect(lx,ly,w,24,6):x.rect(lx,ly,w,24);x.fill();x.fillStyle="#ffe9a8";x.textBaseline="middle";x.fillText(t,lx+8,ly+12);x.restore();}
+// Cases vues le long du trajet (une case sur deux, 24 points au plus), puis la vision à l'arrivée
+function ecRevealRoute(c,k,P){const st=ecState();if(!st||!k||!P||P.length<2){ecReveal(c);return;}const S=[];
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(1,Math.ceil(Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))/2));for(let j=0;j<=n;j++)S.push([Math.floor(a[0]+(b[0]-a[0])*j/n)+0.5,Math.floor(a[1]+(b[1]-a[1])*j/n)+0.5]);}
+  const U=[];S.forEach(q=>{if(!U.some(u=>u[0]===q[0]&&u[1]===q[1]))U.push(q);});const L=U.length>24?U.filter((q,i)=>i%Math.ceil(U.length/24)===0||i===U.length-1):U;
+  let vu=(c.vu||"").padEnd(c.w*c.h,"0").split(""),ch=false;
+  L.forEach(q=>{const st2=Object.assign({},st,{tokens:(st.tokens||[]).map(t=>t.id===k.id?Object.assign({},t,{x:q[0],y:q[1]}):t)});try{const V=ecVision(st2);for(let i=0;i<V.vis.length;i++)if(V.vis[i]&&vu[i]!=="1"&&vu[i]!=="2"){vu[i]="1";ch=true;}}catch(e){console.warn(e);}});
+  if(ch)c.vu=vu.join("");ecReveal(c);}
+function ecRouteClean(P,c){return (P||[]).slice(-21).map(q=>[Math.max(0.5,Math.min(c.w-0.5,Math.floor(+q[0])+0.5)),Math.max(0.5,Math.min(c.h-0.5,Math.floor(+q[1])+0.5))]);}
 function ecRulerN(R){return Math.max(Math.abs(R.b[0]-R.a[0]),Math.abs(R.b[1]-R.a[1]));}
 function ecRuler(x,R,s){const ax=R.a[0]*s,ay=R.a[1]*s,bx=R.b[0]*s,by=R.b[1]*s,n=Math.round(ecRulerN(R));x.save();x.lineCap="round";
   [["rgba(0,0,0,.6)",Math.max(5,s*0.14)],["#ffe9a8",Math.max(2.5,s*0.07)]].forEach(o=>{x.strokeStyle=o[0];x.lineWidth=o[1];x.setLineDash(o[0][0]==="#"?[Math.max(6,s*0.25),Math.max(4,s*0.15)]:[]);x.beginPath();x.moveTo(ax,ay);x.lineTo(bx,by);x.stroke();});x.setLineDash([]);
@@ -18316,8 +18339,8 @@ function tbUpdate(){if(!ui.office||ui.office.indexOf("table-")!==0)return;try{so
   const o=st.ordre;document.getElementById("pl-ord").innerHTML=o&&o.liste&&o.liste.length?'<h3>'+esc(o.titre||"Ordre")+'</h3><ol>'+o.liste.map(x=>'<li class="'+(x.cur?'cur ':'')+(x.k==="pj"?'pj':'')+'">'+esc(x.n)+'</li>').join("")+'</ol>':'';
   document.getElementById("pl-hint").textContent=!sg?"Tu peux regarder la carte, te promener et zoomer.":myInv.length&&!mine?"Glisse ton invocation ("+myInv.map(k=>k.n).join(", ")+") pour la déplacer. Fais glisser la carte pour te promener, molette ou pincement pour zoomer.":mine?"Glisse ta figurine"+(myInv.length?" ou ton invocation":"")+" pour la déplacer ; le DM ajustera ton anneau (ta vision) dessous. Fais glisser la carte pour te promener, molette ou pincement pour zoomer.":"Le DM n'a pas encore posé ta figurine virtuelle sur cette carte. En attendant, tu peux te promener et zoomer.";}
 // Pose ou déplace ma figurine (une seule par joueur et par carte).
-function tbWrite(x,y){const st=tbDoc,c=st&&st.carte,qid=tbSubQ;if(!c||!qid||!user||!tbMine||tbMine.carte!==String(c.id))return;x=Math.max(0.5,Math.min(c.w-0.5,Math.floor(x)+0.5));y=Math.max(0.5,Math.min(c.h-0.5,Math.floor(y)+0.5));
-  const d={x,y,carte:String(c.id),ms:Date.now()};tbMine=d;tbUpdate();
+function tbWrite(x,y,route){const st=tbDoc,c=st&&st.carte,qid=tbSubQ;if(!c||!qid||!user||!tbMine||tbMine.carte!==String(c.id))return;x=Math.max(0.5,Math.min(c.w-0.5,Math.floor(x)+0.5));y=Math.max(0.5,Math.min(c.h-0.5,Math.floor(y)+0.5));
+  const d={x,y,carte:String(c.id),ms:Date.now()};if(route&&route.length>=2)d.route=[].concat(...ecRouteClean(route,c));tbMine=d;tbUpdate();
   setDoc(doc(db,"table",qid,"figs",user.uid),d).catch(err=>{console.error(err);const h=document.getElementById("pl-hint");if(h)h.textContent="Ta figurine n'a pas pu être enregistrée. Vérifie que tu es bien inscrit à cette quête.";});}
 // Déplace une de mes invocations (gardée dans ma fiche de figurine, champ inv) ; le DM la reprend sur sa carte.
 function tbInvWrite(id,x,y){const st=tbDoc,c=st&&st.carte,qid=tbSubQ;if(!c||!qid||!user)return;const h=document.getElementById("pl-hint");
@@ -18340,22 +18363,25 @@ function tbBind(r){const cv=r.cv;if(cv.dataset.bound)return;cv.dataset.bound="1"
     if(r.drawOn&&P.size===1){const p0=toMap(e.clientX,e.clientY),R=(r.st.roster||{})[r.me],f=(r.st.figs||[]).find(x=>x.u===r.me);r.trait={c:(R&&R.c)||(f&&f.c)||"#d8b45e",p:[+p0[0].toFixed(2),+p0[1].toFixed(2)]};r.st.trait=r.trait;act={draw:true};return;}
     const p=toMap(e.clientX,e.clientY),me=tbMyFig(r.st,r),inv=(r.st.tokens||[]).filter(k=>k.k==="inv"&&k.u===r.me).find(k=>Math.hypot(k.x-p[0],k.y-p[1])<0.6);
     if(inv){act={inv:inv.id,dx:inv.x-p[0],dy:inv.y-p[1]};r.dragInv=[inv.id,inv.x,inv.y];}
-    else if(me&&Math.hypot(me.x-p[0],me.y-p[1])<0.7){act={fig:true,dx:me.x-p[0],dy:me.y-p[1],cx:e.clientX,cy:e.clientY,ox:me.x,oy:me.y,mv:false};r.drag=[me.x,me.y];}
+    else if(me&&Math.hypot(me.x-p[0],me.y-p[1])<0.7){act={fig:true,dx:me.x-p[0],dy:me.y-p[1],cx:e.clientX,cy:e.clientY,ox:me.x,oy:me.y,mv:false,route:[[Math.floor(me.x)+0.5,Math.floor(me.y)+0.5]]};r.drag=[me.x,me.y];}
     else act={pan:true,cx:e.clientX,cy:e.clientY,vx:r.vx,vy:r.vy};});
   cv.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);if(!act)return;
     if(act.ruler&&r.ruler){r.ruler.b=ecRulerSnap(toMap(e.clientX,e.clientY),r.st.carte);return;}
     if(act.draw&&r.trait){const p=toMap(e.clientX,e.clientY),t=r.trait.p,lx=t[t.length-2],ly=t[t.length-1];if(Math.hypot(p[0]-lx,p[1]-ly)>=0.15&&t.length<DES_PTS*2){t.push(+p[0].toFixed(2),+p[1].toFixed(2));}return;}
     if(act.pinch&&P.size===2){const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);zoomAt(act.s0*d/act.d0/r.vs,(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2);}
     else if(act.inv){const p=toMap(e.clientX,e.clientY),c=r.st.carte,X=Math.max(0.5,Math.min(c.w-0.5,p[0]+act.dx)),Y=Math.max(0.5,Math.min(c.h-0.5,p[1]+act.dy));r.dragInv=[act.inv,X,Y];const k=(r.st.tokens||[]).find(t=>t.id===act.inv);if(k){k.x=X;k.y=Y;}}
-    else if(act.fig){if(Math.hypot(e.clientX-act.cx,e.clientY-act.cy)>8)act.mv=true;if(!act.mv)return;const p=toMap(e.clientX,e.clientY),c=r.st.carte;r.drag=[Math.max(0.5,Math.min(c.w-0.5,p[0]+act.dx)),Math.max(0.5,Math.min(c.h-0.5,p[1]+act.dy))];const f=(r.st.figs||[]).find(x=>x.u===r.me);if(f){f.x=r.drag[0];f.y=r.drag[1];}}
+    else if(act.fig){if(Math.hypot(e.clientX-act.cx,e.clientY-act.cy)>8)act.mv=true;if(!act.mv)return;const p=toMap(e.clientX,e.clientY),c=r.st.carte;r.drag=[Math.max(0.5,Math.min(c.w-0.5,p[0]+act.dx)),Math.max(0.5,Math.min(c.h-0.5,p[1]+act.dy))];const f=(r.st.figs||[]).find(x=>x.u===r.me);if(f){f.x=r.drag[0];f.y=r.drag[1];}const cur=[Math.floor(r.drag[0])+0.5,Math.floor(r.drag[1])+0.5];if(e.button===2){const L=act.route[act.route.length-1];if(L[0]!==cur[0]||L[1]!==cur[1])act.route.push(cur);}r.route=act.route.concat([cur]);}
     else if(act.pan){if(Math.hypot(e.clientX-act.cx,e.clientY-act.cy)>3)r.free=true;r.vx=act.vx-(e.clientX-act.cx)/r.vs;r.vy=act.vy-(e.clientY-act.cy)/r.vs;}});
   const end=e=>{P.delete(e.pointerId);if(!act)return;
     if(act.fig&&!act.mv){r.drag=null;const ib=document.querySelector('[data-a="tb-inv"]');if(ib)ib.click();}/* toucher sa figurine sans la glisser : ouvre les invocations (sur tablette, toucher sert aussi à déplacer) */
-    else if(act.fig&&r.drag){const d=r.drag;r.drag=null;tbWrite(d[0],d[1]);}
+    else if(act.fig&&r.drag){const d=r.drag;r.drag=null;r.route=null;tbWrite(d[0],d[1],act.route.concat([[Math.floor(d[0])+0.5,Math.floor(d[1])+0.5]]));}
     if(act.inv&&r.dragInv){const d=r.dragInv;r.dragInv=null;tbInvWrite(d[0],d[1],d[2]);}
     if(act.draw&&r.trait){const t=r.trait;r.trait=null;if(r.st)r.st.trait=null;if(t.p.length>=4&&r.st&&r.st.carte){const mine=(((tbDes[user.uid]||{}).traits)||[]).slice(-(DES_MAX-1));mine.push({k:String(r.st.carte.id),c:t.c,p:t.p});tbDesWrite(mine);}}
     act=null;};
   cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+  /* clic droit en tenant sa figurine : la ligne du trajet se casse ici (contourner un coin) */
+  cv.addEventListener("mousedown",e=>{if(e.button===2&&act&&act.fig&&act.mv&&r.drag){e.preventDefault();const cur=[Math.floor(r.drag[0])+0.5,Math.floor(r.drag[1])+0.5],L=act.route[act.route.length-1];if(L[0]!==cur[0]||L[1]!==cur[1])act.route.push(cur);r.route=act.route.concat([cur]);r.rclick=Date.now();}});
+  cv.addEventListener("contextmenu",e=>{if((act&&act.fig)||Date.now()-(r.rclick||0)<800)e.preventDefault();});
   cv.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX,e.clientY);},{passive:false});}
 /* ----- Signal de présence du DM : si son Mode Partie se ferme sans prévenir (onglet fermé, Wi-Fi coupé, veille),
    la télé et les joueurs à distance passent d'eux-mêmes en attente au bout d'environ 2 min 30 (5 battements de 30 s manqués). ----- */
@@ -18449,13 +18475,14 @@ function ecAfter(){if(ui.office==="ecran")return;const cv=document.getElementByI
   const paint=(p)=>{const cc=ecCard();let vu=(cc.vu||"").padEnd(cc.w*cc.h,"0").split("");for(let y=Math.floor(p[1]-1.5);y<=p[1]+1.5;y++)for(let x=Math.floor(p[0]-1.5);x<=p[0]+1.5;x++){if(x<0||y<0||x>=cc.w||y>=cc.h)continue;if(Math.hypot(x+0.5-p[0],y+0.5-p[1])<=1.6)vu[y*cc.w+x]=ui.ecTool==="hide"?"2":"1";}cc.vu=vu.join("");};
   // Zoom : Ctrl + molette (ou pincement du pavé tactile) ; déplacer la vue : clic du milieu ou droit, ou glisser à côté des jetons quand on a zoomé
   cv.addEventListener("wheel",e=>{if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();const b=cv.getBoundingClientRect();ecDmZoom(e.deltaY<0?1.15:1/1.15,e.clientX-b.left,e.clientY-b.top);},{passive:false});
-  cv.addEventListener("contextmenu",e=>{if((ui.ecZoom||1)>1)e.preventDefault();});
+  cv.addEventListener("contextmenu",e=>{if((ui.ecZoom||1)>1||EC_DRAG||Date.now()-EC_RCLICK<800)e.preventDefault();});
+  cv.addEventListener("mousedown",e=>{if(e.button===2&&drag&&drag.k&&drag.route){e.preventDefault();const L=drag.route[drag.route.length-1];if(L[0]!==drag.k.x||L[1]!==drag.k.y)drag.route.push([drag.k.x,drag.k.y]);EC_RCLICK=Date.now();ui.ecRoute=drag.route.concat([[drag.k.x,drag.k.y]]);ecUpdLocal();}});
   const panStart=e=>{const cc=ecCard(),b=cv.getBoundingClientRect(),V=ecDmView(b.width,b.height,cc);cv.setPointerCapture(e.pointerId);drag={pan:true,x0:e.clientX,y0:e.clientY,cx:V.cx,cy:V.cy,s:V.s};};
-  cv.addEventListener("pointerdown",e=>{if(e.button===1||e.button===2){if((ui.ecZoom||1)>1){e.preventDefault();panStart(e);}return;}},true);
+  cv.addEventListener("pointerdown",e=>{if(e.button===1||e.button===2){if(drag&&drag.k){e.preventDefault();e.stopImmediatePropagation();return;}if((ui.ecZoom||1)>1){e.preventDefault();panStart(e);}return;}},true);
   cv.addEventListener("pointerdown",e=>{if(drag&&drag.pan)return;if(ui.ecPv)return;if(ui.ecArm){const p0=ecCellAt(e.clientX,e.clientY);if(p0){ecDrop(ui.ecArm,p0);return;}}const p=cell(e),cc=ecCard();cv.setPointerCapture(e.pointerId);const tool=ui.ecTool||"move";
     if(tool==="move"){const k=(cc.tokens||[]).slice().reverse().find(k=>{if(k.deco)return false;const q=EC_ROAMPOS.get(k)||[k.x,k.y];if(Math.hypot(q[0]-p[0],q[1]-p[1])<0.6)return true;return !!k.look&&Math.hypot(q[0]-p[0],q[1]-0.55-p[1])<0.9;});if(k){ecDeselect(k.id);// Pax, un préposé ou un aventurier qui fait sa routine : le DM le prend là où il est, il s'arrête (aussi sur la télé) jusqu'à « Relâcher »
         if(k.look&&!k.held&&cc.type==="bureau"){const q=EC_ROAMPOS.get(k);k.hx=k.x;k.hy=k.y;if(q){k.x=Math.max(0.5,Math.min(cc.w-0.5,Math.floor(q[0])+0.5));k.y=Math.max(0.5,Math.min(cc.h-0.5,Math.floor(q[1])+0.5));}k.held=true;k.autoHeld=true;EC_ROAMPOS.set(k,[k.x,k.y]);ptSave();ecPush(true);}
-        drag={k,dx:k.x-p[0],dy:k.y-p[1],resel:ui.ecSel!==k.id};ui.ecSel=k.id;const rr=ecRenderers["ec-dm"];if(rr)rr.sel=k.id;if(k.cid&&ui.ptSel!==k.cid){ui.ptSel=k.cid;ptSelShare(k.cid,"carte");}}
+        drag={k,dx:k.x-p[0],dy:k.y-p[1],resel:ui.ecSel!==k.id,route:[[k.x,k.y]]};EC_DRAG=true;ui.ecSel=k.id;const rr=ecRenderers["ec-dm"];if(rr)rr.sel=k.id;if(k.cid&&ui.ptSel!==k.cid){ui.ptSel=k.cid;ptSelShare(k.cid,"carte");}}
       else if(ecLightAt(cc,p)){const L=ecLightAt(cc,p);ecDeselect();ui.ecLum=L;ptSave();ecPush(true);render();return;}
       else if(ecDoorAt(cc,p)>=0){const i=ecDoorAt(cc,p),o=(cc.ouv||[]).slice(),j=o.indexOf(i);if(j>=0)o.splice(j,1);else{o.push(i);const Z=ecZones(cc);if(Z&&Z.doors[i])Z.doors[i].forEach(k=>ecZoneSet(cc,k,"1"));}cc.ouv=o;ecUpd();ptSave();ecPush(true);return;}
       else if(ecPromote(p))return;
@@ -18472,13 +18499,16 @@ function ecAfter(){if(ui.office==="ecran")return;const cv=document.getElementByI
       if((drag.k.look||drag.k.sp)&&(drag.k.x!==ox||drag.k.y!==oy)){drag.k.a=Math.atan2(drag.k.y-oy,drag.k.x-ox);if(drag.k.look)EC_ROAMPOS.set(drag.k,[drag.k.x,drag.k.y]);}
       // pendant qu'on glisse : on redessine tout de suite chez le DM ; pour un jeton de joueur, le brouillard et l'envoi (télé, joueurs) suivent au plus 5 fois par seconde.
       // Ennemis, PNJ et autres jetons : seulement le départ et l'arrivée (envoyés au lâcher), pour ne pas les voir sautiller le long du chemin
-      if(drag.k.x!==ox||drag.k.y!==oy){ecUpdLocal();const now=Date.now();if(drag.k.k==="pj"&&(!drag.t||now-drag.t>200)){drag.t=now;ecReveal(cc);ecUpdLocal();ecPush(false,true);}}}
+      /* clic droit en tenant le jeton : la ligne se casse ici (contourner un coin) */if(e.button===2&&drag.route){const L=drag.route[drag.route.length-1];if(L[0]!==drag.k.x||L[1]!==drag.k.y)drag.route.push([drag.k.x,drag.k.y]);EC_RCLICK=Date.now();}
+      ui.ecRoute=drag.route.concat([[drag.k.x,drag.k.y]]);
+      // pendant qu'on glisse : seulement l'affichage du DM ; brouillard et envoi (télé, joueurs) une seule fois, au lâcher
+      if(drag.k.x!==ox||drag.k.y!==oy||e.button===2)ecUpdLocal();}
     else if(drag.ruler&&ui.ecRuler){ui.ecRuler.b=ecRulerSnap(p,cc);}
     else if(drag.pan){ui.ecVx=drag.cx-(e.clientX-drag.x0)/drag.s;ui.ecVy=drag.cy-(e.clientY-drag.y0)/drag.s;}
     else if(drag.draw&&ui.ecTrait){const t=ui.ecTrait.p,lx=t[t.length-2],ly=t[t.length-1];if(Math.hypot(p[0]-lx,p[1]-ly)>=0.15&&t.length<DES_PTS*2){t.push(+p[0].toFixed(2),+p[1].toFixed(2));ecUpdLocal();}}
     else if(drag.cam){ecP().follow=false;cc.cam={x:Math.round(p[0]+drag.dx),y:Math.round(p[1]+drag.dy)};ecUpd();}else if(drag.paint){paint(p);ecUpd();}});
   const end=()=>{if(drag&&(drag.pan||drag.ruler)){drag=null;return;}if(drag&&drag.draw){drag=null;const t=ui.ecTrait,cc=ecCard();ui.ecTrait=null;if(t&&cc&&t.p.length>=4){cc.des=(cc.des||[]).slice(-(DES_MAX-1)).concat([t]);ptSave();ecUpdLocal();ecPush(true);render();}else ecUpdLocal();return;}
-    if(drag){const rs=drag.resel,mv=!!drag.k;drag=null;if(mv){const cc=ecCard();if(cc)ecReveal(cc);ecUpdLocal();}ptSave();ecPush(true);if(rs)render();}};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+    if(drag){const rs=drag.resel,mv=!!drag.k,K=drag.k,R=drag.route;drag=null;EC_DRAG=false;ui.ecRoute=null;if(mv){const cc=ecCard();if(cc){const P=R?R.concat([[K.x,K.y]]):null;if(K.k==="pj"&&P&&ecRouteN(P)>0){ecRevealRoute(cc,K,P);if(tbVirt(K.n)){const qq=tbQuest();if(qq)tbFigSet(qq,K.n,cc,K.x,K.y);}}else ecReveal(cc);}ecUpdLocal();}ptSave();ecPush(true);if(rs)render();}};cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
   // double-clic à côté : on relâche ce qui était tenu par la sélection et la section se ferme
   cv.addEventListener("dblclick",e=>{if(ui.ecPv||(ui.ecTool||"move")!=="move")return;const p=cell(e),cc=ecCard();if(!cc)return;const hit=(cc.tokens||[]).some(k=>{if(k.deco)return false;const q=EC_ROAMPOS.get(k)||[k.x,k.y];return Math.hypot(q[0]-p[0],q[1]-p[1])<0.6||(!!k.look&&Math.hypot(q[0]-p[0],q[1]-0.55-p[1])<0.9);})||ecLightAt(cc,p)||ecAmbAt(p);if(hit)return;
     if(!(ui.ecSel||ui.ecLum||ui.ecAmb||ui.ecBeg))return;ecDeselect();ptSave();ecPush(true);render();});}

@@ -809,7 +809,7 @@ service cloud.firestore {
         allow delete: if isAdmin() || (signedIn() && request.auth.uid == uid);
       }
       // Figurine virtuelle : une par joueur (son uid). Le DM la pose, la remplace ou la retire ;
-      // le joueur peut seulement la déplacer sur la même carte. Elle ne donne aucune vision.
+      // le joueur peut seulement la déplacer sur la même carte. Pour un joueur à distance, elle est son jeton de vision (l'anneau du DM la suit).
       // Champ inv : positions des invocations du joueur (Main de mage, familier…), qu'il déplace lui-même.
       match /figs/{uid} {
         // les inscrits voient les figurines des autres joueurs (couche au-dessus de la carte, sans passer par le DM)
@@ -817,8 +817,10 @@ service cloud.firestore {
         allow create, delete: if isAdmin();
         allow update: if isAdmin()
           || (signedIn() && request.auth.uid == uid && inscritA(qid)
-            && request.resource.data.keys().hasOnly(['x', 'y', 'carte', 'ms', 'inv'])
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x', 'y', 'ms', 'inv'])
+            && request.resource.data.keys().hasOnly(['x', 'y', 'carte', 'ms', 'inv', 'route'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['x', 'y', 'ms', 'inv', 'route'])
+            // trajet de la figurine (règle cassée au clic droit), à plat [x0, y0, x1, y1…] : 21 points au plus ; le DM ouvre la vision le long du trajet
+            && (!('route' in request.resource.data) || (request.resource.data.route is list && request.resource.data.route.size() <= 42))
             && (!('inv' in request.resource.data) || (request.resource.data.inv is map && request.resource.data.inv.size() <= 20))
             && request.resource.data.x is number && request.resource.data.x >= 0 && request.resource.data.x <= 1000
             && request.resource.data.y is number && request.resource.data.y >= 0 && request.resource.data.y <= 1000
