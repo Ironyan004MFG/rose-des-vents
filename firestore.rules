@@ -831,6 +831,17 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // Images sorties des fiches : une image par document, nommée d'après son contenu (empreinte de 32 caractères).
+    // Immuables : on peut en créer, jamais en modifier ; seul le MJ peut en effacer. Lisibles par qui connaît l'empreinte (elle n'apparaît que dans les fiches qu'on a le droit de lire).
+    match /imgs/{h} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if signedIn() && h.matches('^[0-9a-f]{32}$')
+        && request.resource.data.keys().hasOnly(['d', 't'])
+        && request.resource.data.d is string && request.resource.data.d.size() > 0 && request.resource.data.d.size() < 1040000
+        && request.resource.data.t is number;
+      allow delete: if isAdmin();
+    }
     // Faveurs secrètes des mendiants : le MJ seul (les joueurs n'en voient que le texte révélé par le MJ)
     match /faveurs/{id} {
       allow read, write: if isAdmin();
