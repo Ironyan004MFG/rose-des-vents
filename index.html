@@ -10451,7 +10451,21 @@ function wpn90(x,k,o,sw,E,ph2){const it=o.item,steel="#c4c8ce",steelD="#6a6f76",
     line(-0.12,0,0.12,0,"#8a8f94",0.04);E(-0.12,0,0.02,0.02,"#c9a24a");E(0.12,0,0.02,0.02,"#c9a24a");poly([[0,-0.03],[0.02,0],[0,0.03],[-0.02,0]],steelL);E(0,0,0.03,0.03,"#c9a24a");}
   x.restore();}}
 
-function ppl90(x,X,Y,s,o,a,ph,mv){const k=s*1.02*(o.sc||1),sw=mv?Math.sin(ph):0,lg=mv?sw*0.16:0;x.save();x.translate(X,Y);x.rotate(a-Math.PI/2);// repère : avant = +y
+/* Personnages « pré-cuits » : chaque silhouette (vêtements, arme, pose, pas de marche) est dessinée UNE fois dans une petite toile,
+   puis simplement recopiée et tournée à chaque image, au lieu d'être reconstruite forme par forme 30 fois par seconde. */
+const P90C=new Map(),P90K=new WeakMap();let P90C_PX=0,P90_RAW=false;
+function p90Key(o){let k=P90K.get(o);if(!k){try{k=JSON.stringify(o);}catch(e){k="";}P90K.set(o,k);}return k;}
+function ppl90(x,X,Y,s,o,a,ph,mv){if(P90_RAW||!o||o.item==="lute"||window.__p90raw)return ppl90raw(x,X,Y,s,o,a,ph,mv);
+  const T=x.getTransform(),ts=Math.hypot(T.a,T.b)||1,dev=s*ts;if(!(dev>0.5)||dev>400)return ppl90raw(x,X,Y,s,o,a,ph,mv);
+  const q=Math.pow(2,Math.round(Math.log2(dev)*8)/8),TAU=6.283185307,fr=mv?Math.round((((+ph||0)%TAU+TAU)%TAU)/TAU*12)%12:-1,sit=(typeof PPL_SITQ!=="undefined"&&PPL_SITQ>0.5)?1:0,ok=p90Key(o);if(!ok)return ppl90raw(x,X,Y,s,o,a,ph,mv);
+  const key=ok+"|"+fr+"|"+sit+"|"+q.toFixed(3);let e=P90C.get(key);
+  if(!e){const R=Math.ceil(q*1.02*(o.sc||1)*1.7)+2,c=document.createElement("canvas");c.width=c.height=2*R;const y=c.getContext("2d");
+    const sv=PPL_SITQ;if(typeof PPL_SITQ!=="undefined")PPL_SITQ=sit;P90_RAW=true;try{ppl90raw(y,R,R,q,o,Math.PI/2,mv?fr/12*TAU:0,mv);}finally{P90_RAW=false;if(typeof PPL_SITQ!=="undefined")PPL_SITQ=sv;}
+    e={c,R,q};P90C.set(key,e);P90C_PX+=4*R*R;
+    if(P90C.size>900||P90C_PX>40e6){/* trop de silhouettes en réserve (zoom) : on jette les plus anciennes */for(const [kk,v] of P90C){P90C.delete(kk);P90C_PX-=4*v.R*v.R;if(P90C.size<=600&&P90C_PX<=28e6)break;}}}
+  else{P90C.delete(key);P90C.set(key,e);}
+  const f=s/e.q;x.save();x.translate(X,Y);x.rotate(a-Math.PI/2);x.drawImage(e.c,-e.R*f,-e.R*f,2*e.R*f,2*e.R*f);x.restore();}
+function ppl90raw(x,X,Y,s,o,a,ph,mv){const k=s*1.02*(o.sc||1),sw=mv?Math.sin(ph):0,lg=mv?sw*0.16:0;x.save();x.translate(X,Y);x.rotate(a-Math.PI/2);// repère : avant = +y
   const E=(cx,cy,rx,ry,col,rot)=>{x.fillStyle=col;x.beginPath();x.ellipse(cx*k,cy*k,rx*k,ry*k,rot||0,0,6.283);x.fill();};
   const dk=c=>spMix(c,-0.28),lt=c=>spMix(c,0.18);
   // ombre portée (soleil en haut à gauche)
@@ -10634,7 +10648,17 @@ const EMP_HD={
   jiwoo:{headImg:"jiwoo",nom:"Ji-woo Han",sc:0.96,skin:"#ecc8a6",hair:"#14141a",hairD:"#000000",hairL:"#4a4a5a",style:"bob",ears:"round",clip:1,item:"abacus",item2:"scrolls",boot:"#3a2a1e",bag:1}};
 // échelle des employés vue de dessus : chacun remplit sa case comme un jeton (gnome, halfelin et elfes un peu plus menus)
 const EMP_FIT={oswin:1.78,seraphine:1.5,elenwe:1.2,bert:1.32,jiwoo:1.12,tamsin:1.04,corisande:1.01,hrolf:1.06,durgan:1.02};
-function empHD(x,cx,cy,S,a,ph,mv,E){S*=1.4*(EMP_FIT[EMP_KEYS.find(k=>EMP_HD[k]===E||(E.nom&&EMP_HD[k].nom===E.nom))]||1);
+/* Employés pré-cuits : leur éclairage et leur ombre dépendent de l'orientation, donc on garde 32 directions (et 12 images de pas) en réserve */
+const EMPC=new Map();let EMPC_PX=0,EMP_RAW=false;
+function empHD(x,cx,cy,S,a,ph,mv,E){if(EMP_RAW||!E||window.__p90raw)return empHDraw(x,cx,cy,S,a,ph,mv,E);if(E.headImg){const HI=EMP_IMG[E.headImg];if(!(HI&&HI.complete&&HI.naturalWidth))return empHDraw(x,cx,cy,S,a,ph,mv,E);}
+  const T=x.getTransform(),ts=Math.hypot(T.a,T.b)||1,dev=S*ts;if(!(dev>0.5)||dev>400)return empHDraw(x,cx,cy,S,a,ph,mv,E);
+  const TAU=6.283185307,q=Math.pow(2,Math.round(Math.log2(dev)*8)/8),di=Math.round((((+a||0)%TAU+TAU)%TAU)/TAU*32)%32,P=mv?TAU:TAU/0.05,fr=Math.round((((+ph||0)%P+P)%P)/P*(mv?12:16))%(mv?12:16),ek=p90Key(E);if(!ek)return empHDraw(x,cx,cy,S,a,ph,mv,E);
+  const key=ek+"|"+di+"|"+(mv?1:0)+"|"+fr+"|"+q.toFixed(3);let e=EMPC.get(key);
+  if(!e){const R=Math.ceil(q*2.6*(E.sc||1)*(E.wide||1))+4,c=document.createElement("canvas");c.width=c.height=2*R;EMP_RAW=true;try{empHDraw(c.getContext("2d"),R,R,q,di/32*TAU,fr/(mv?12:16)*P,mv,E);}finally{EMP_RAW=false;}
+    e={c,R,q};EMPC.set(key,e);EMPC_PX+=4*R*R;if(EMPC.size>700||EMPC_PX>40e6){for(const [kk,v] of EMPC){EMPC.delete(kk);EMPC_PX-=4*v.R*v.R;if(EMPC.size<=450&&EMPC_PX<=28e6)break;}}}
+  else{EMPC.delete(key);EMPC.set(key,e);}
+  const f=S/e.q;x.drawImage(e.c,cx-e.R*f,cy-e.R*f,2*e.R*f,2*e.R*f);}
+function empHDraw(x,cx,cy,S,a,ph,mv,E){S*=1.4*(EMP_FIT[EMP_KEYS.find(k=>EMP_HD[k]===E||(E.nom&&EMP_HD[k].nom===E.nom))]||1);
   const C={coat:"#1f2a44",coatD:"#121a2e",coatL:"#3a4a70",gold:"#d8b15f",goldD:"#8a6a2a",goldL:"#fff0b8",lace:"#efe8da",OL:"#1a1520",horn:"#ddd3c6",hornD:"#8a7a6c",leather:"#6a4a2e",leatherL:"#a8784a",leatherD:"#3a2616"};
   const sp=(h,k)=>spMix(h,k),skin=E.skin,skinD=sp(skin,-0.3),skinL=sp(skin,0.25),H=E.hair,HD=E.hairD,HL=E.hairL;
   const stp=mv?Math.sin(ph):0,wv=mv?Math.sin(ph+0.75):Math.sin(ph*0.3)*0.3,br=mv?1+Math.abs(Math.cos(ph))*0.01:1+Math.sin(ph*0.25)*0.006;
@@ -17012,7 +17036,9 @@ function ecDraw(r,t,dt){const tW=t,st=r.st,c=st.carte,cv=r.cv,x0=cv.getContext("
   // Brouillard et obscurité (adoucis par l'agrandissement)
   // La vision ne dépend que des personnages qui voient (PJ, invocations qui voient) et des lumières : bouger un ennemi, changer des PV ou un nom ne la recalcule plus.
   // Pendant qu'on glisse un jeton, on la recalcule au plus toutes les 120 ms (avant : à chaque image, case par case).
-  const fk=JSON.stringify([c.id,c.type,c.seed,c.etage||0,(st.tokens||[]).filter(k=>k.k==="pj"||k.k==="lum"||(k.k==="inv"&&k.sens)).map(k=>[k.k,k.x,k.y,k.dv,k.r,k.torche,k.flamme,k.sens]),st.lum,st.fog,st.meteo,c.w,c.h,tv,c.ouv||[]]);
+  /* clé de vision : recalculée seulement si la partie a changé ou pendant qu'on manipule la carte (avant : à chaque image) */
+  const fkTick=(r.__chgT||0)+"|"+(performance.now()-EC_INPUT<1500||EC_DRAG?performance.now():0)+"|"+tv+"|"+c.id;if(r.fkTick!==fkTick){r.fkTick=fkTick;r.fkVal=null;}
+  const fk=r.fkVal||(r.fkVal=JSON.stringify([c.id,c.type,c.seed,c.etage||0,(st.tokens||[]).filter(k=>k.k==="pj"||k.k==="lum"||(k.k==="inv"&&k.sens)).map(k=>[k.k,k.x,k.y,k.dv,k.r,k.torche,k.flamme,k.sens]),st.lum,st.fog,st.meteo,c.w,c.h,tv,c.ouv||[]]));
   if(r.fogKey!==fk&&(!r.fog||(!EC_DRAG&&performance.now()-(r.fogT||0)>120))){r.fogKey=fk;r.fogT=performance.now();r.V=ecVision(st);r.fog=ecFogCanvas(st,r.V,!tv);}
   // Camp d'un personnage (ennemi / allié) : un anneau coloré à ses pieds, sur la carte du DM et sur la télé
   (st.tokens||[]).forEach(k=>{if(!k.camp||k.k==="pj"||k.k==="lum")return;if(tv&&!k.vis)return;const q=EC_ROAMPOS.get(k)||[k.x,k.y],R=s*(k.look&&k.look.pax?0.7:0.5),col=k.camp==="ennemi"?"192,57,43":"46,139,87";
