@@ -3972,7 +3972,7 @@ function rdLbl(ref){let p="";try{p=ref&&ref.path!=null?String(ref.path):(ref&&re
   const s=p.split("/").filter(Boolean);if(!s.length)return "?";const coll=s.length%2===1?s[s.length-1]:s[s.length-2];return s[0]===coll?s[0]:s[0]+"/…/"+coll;}
 // Remplace onSnapshot partout : compte les documents reçus du serveur (le 1er instantané compte tout le résultat, ensuite seulement les changements)
 function onSnap(ref,a,b,c){if(a&&typeof a==="object")return onSnapW(ref,a,b,c);return onSnapW(ref,null,a,b);}
-function onSnapW(ref,opt,cb,er){const l=rdLbl(ref);let first=true;const f=snap=>{try{const md=snap.metadata||{};if(!md.fromCache){if(typeof snap.docChanges==="function"){rdAdd(l,first?Math.max(1,snap.size):snap.docChanges().length);}else rdAdd(l,1);first=false;}}catch(e){}RD_SNAP++;const __t=performance.now();try{cb(snap);}finally{RD_SNAP--;pstAdd("db",performance.now()-__t);}};return opt?onSnapshot(ref,opt,f,er):onSnapshot(ref,f,er);}
+function onSnapW(ref,opt,cb,er0){const l=rdLbl(ref);let first=true,got=false;SNAP_WAIT++;const done=()=>{if(got)return;got=true;SNAP_WAIT--;if(!SNAP_WAIT){SNAP_ZT=performance.now();setTimeout(()=>{try{render();}catch(e){}},900);}},er=e=>{done();if(er0)er0(e);};const f=snap=>{done();try{const md=snap.metadata||{};if(!md.fromCache){if(typeof snap.docChanges==="function"){rdAdd(l,first?Math.max(1,snap.size):snap.docChanges().length);}else rdAdd(l,1);first=false;}}catch(e){}RD_SNAP++;const __t=performance.now();try{cb(snap);}finally{RD_SNAP--;pstAdd("db",performance.now()-__t);}};return opt?onSnapshot(ref,opt,f,er):onSnapshot(ref,f,er);}
 /* Mises à jour reçues de la base : plusieurs à la fois (ou en rafale) ne redessinent la page qu'une seule fois, à la prochaine image */
 /* Mouchard précis : coût de chaque couche de la carte et des redessins de page ; tout ce qui dépasse 120 ms est noté au journal avec sa cause */
 let PST={vie:{n:0,s:0,m:0},sc:{n:0,s:0,m:0},pg:{n:0,s:0,m:0},db:{n:0,s:0,m:0}},PST_LOG=0;
@@ -3980,7 +3980,7 @@ function pstAdd(k,d){const o=PST[k];if(!o||!(d>=0))return;o.n++;o.s+=d;if(d>o.m)
 function pstSnap(reset){const f=o=>o.n?{n:o.n,moy:Math.round(o.s/o.n*10)/10,max:Math.round(o.m)}:null,R={vie:f(PST.vie),sc:f(PST.sc),pg:f(PST.pg),db:f(PST.db)};
   try{let px=0;P90C.forEach(v=>{px+=4*v.R*v.R;});EMPC.forEach(v=>{px+=4*v.R*v.R;});R.pre={n:P90C.size+EMPC.size,mo:Math.round(px*4/1048576)};}catch(e){}
   if(reset)PST={vie:{n:0,s:0,m:0},sc:{n:0,s:0,m:0},pg:{n:0,s:0,m:0},db:{n:0,s:0,m:0}};return R;}
-let RD_SNAP=0,RD_RAF=0,RD_TO=0;function renderSoon(){if(RD_RAF)return;const go=()=>{if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO){clearTimeout(RD_TO);RD_TO=0;}render();};RD_RAF=requestAnimationFrame(go);RD_TO=setTimeout(go,250);}
+let RD_SNAP=0,RD_RAF=0,RD_TO=0;/* écoutes ouvertes qui n'ont pas encore livré leurs premières données (le compteur « À traiter » attend qu'elles soient toutes arrivées) */var SNAP_WAIT=0,SNAP_ZT=0;function renderSoon(){if(RD_RAF)return;const go=()=>{if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO){clearTimeout(RD_TO);RD_TO=0;}render();};RD_RAF=requestAnimationFrame(go);RD_TO=setTimeout(go,250);}
 // Journal de diagnostic : changements de page et erreurs (les 30 derniers), envoyé avec la consommation ; une boucle de pages déclenche un envoi immédiat
 let RDLOG=[];try{const o=JSON.parse(localStorage.getItem("rdv-log")||"[]");if(Array.isArray(o))RDLOG=o.slice(-30);}catch(e){}let rdHop=[],rdLoopT=0;
 let RDINC=[];try{const o=JSON.parse(localStorage.getItem("rdv-inc")||"[]");if(Array.isArray(o))RDINC=o.slice(-14);}catch(e){}
@@ -4252,7 +4252,7 @@ function dmPanel(b){
   if(!b)return "";
   return '<div class="dmbar slim"><span class="msg">Mode DM</span><button class="btn gold" data-a="new">Nouvelle quête</button></div>';
 }
-function dmPill(){if(!ui.dm||!isAdmin)return "";const n=todoItems().length;
+function dmPill(){if(!ui.dm||!isAdmin)return "";try{tlListen();}catch(e){}/* le temps libre fait partie du compte : on l'écoute dès le départ *//* tant que toutes les données ne sont pas arrivées, le compte serait faux (ex. : articles déjà publiés comptés comme à écrire) */if(SNAP_WAIT>0||performance.now()-SNAP_ZT<850)return '<a class="pill dmpill" href="#dm">Espace DM <span class="n" title="Chargement…">…</span></a>';const n=todoItems().length;
   return '<a class="pill dmpill" href="#dm">Espace DM'+(n?' <span class="n">'+n+'</span>':'')+'</a>';}
 function dmTools(){
   const miss=seedMissing();
