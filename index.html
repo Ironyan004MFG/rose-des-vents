@@ -3980,7 +3980,7 @@ rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory
 document.addEventListener("contextlost",e=>{/* les dés 3D jettent eux-mêmes leur contexte quand le tapis change de taille : ce n'est pas une panne */if(Date.now()-(window.__diceDrop||0)<3000||(e.target&&e.target.closest&&e.target.closest(".dicehost")))return;PERF.gpu++;{const nw=Date.now();window.__ecLoss=(window.__ecLoss||[]).filter(t=>nw-t<60000).concat(nw);if(window.__ecLoss.length>=2&&(window.__ecCut||0)<2){window.__ecCut=(window.__ecCut||0)+1;rdLog("⚠ pertes répétées : carte encore réduite (niveau "+window.__ecCut+")");}}rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));/* une perte isolée (veille, onglet caché) : on redessine simplement ; le mode mémoire faible seulement si ça se répète dans la minute *//* un ordinateur (8 Go et plus, souris) ne passe JAMAIS tout seul en mémoire faible : on redessine, c'est tout ; seuls les téléphones et petites tablettes y basculent */if(window.__ecLoss.length>=2&&ecAutoLowOk()){try{sessionStorage.setItem("rdv-lowmem-s","1");}catch(x){}gpuWarn();}},true);
 function ecAutoLowOk(){try{return (navigator.deviceMemory||8)<8||!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches&&!window.matchMedia("(any-pointer:fine)").matches);}catch(e){return false;}}
 /* Les décors déjà préparés (hors page) sont effacés avec la mémoire graphique, sans prévenir : on les jette tous pour que la carte se redessine (sinon elle reste noire) */
-function ecGpuReset(){try{Object.values(ecRenderers||{}).forEach(r=>{if(!r)return;r.bgK="";r.stat=null;r.key=null;r.keyNS=null;r.statFail=null;r.mapK=null;});}catch(e){}
+function ecGpuReset(){try{Object.values(ecRenderers||{}).forEach(r=>{if(!r)return;r.bgK="";r.lscK="";r.lwxK="";r.stat=null;r.key=null;r.keyNS=null;r.statFail=null;r.mapK=null;});}catch(e){}
   try{EC_SC.forEach(c=>{try{c.width=0;c.height=0;}catch(x){}});EC_SC.clear();EC_SCPX=0;}catch(e){}
   try{[P90_CACHE,spTreeCache].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}catch(e){}
   try{EC_TOKIMG.forEach((v,k)=>{if(v&&v.im&&v.im.getContext)EC_TOKIMG.delete(k);});}catch(e){}
@@ -4429,7 +4429,7 @@ function render(){termsCtx=null;setTimeout(tlAideUi,0);
   // La carte du DM garde sa toile d'un rendu à l'autre : sans ça, chaque clic recréait la toile et redessinait toute la carte (gros pic de calcul, écran qui « coche »).
   const keepCv=document.getElementById("ec-dm");
   // la page ne saute plus : on garde la position de défilement d'un rendu à l'autre sur la même page (la carte est retirée APRÈS avoir noté la position)
-  const scY=window.scrollY,scKey=ui.office+"|"+(ui.ptTab||"")+"|"+(ui.dmTab||""),scSame=render.scKey===scKey;render.scKey=scKey;const inSc=[...document.querySelectorAll(".ptpanel")].map(e=>e.scrollTop);
+  const scY=window.scrollY,scKey=ui.office+"|"+(ui.ptTab||"")+"|"+(ui.dmTab||""),scSame=render.lscKey===scKey;render.lscKey=scKey;const inSc=[...document.querySelectorAll(".ptpanel")].map(e=>e.scrollTop);
   if(keepCv)keepCv.remove();
   domMorph(app,h+'</div>');
   if(keepCv){const nv=document.getElementById("ec-dm");if(nv){keepCv.className=nv.className;["aria-label","title","role","tabindex"].forEach(k=>{const v=nv.getAttribute(k);if(v==null)keepCv.removeAttribute(k);else keepCv.setAttribute(k,v);});nv.replaceWith(keepCv);}}
@@ -16949,14 +16949,27 @@ function ecFogBlur(r,c,s){const sc=Math.min(Math.pow(2,Math.round(Math.log2(Math
 let EC_INPUT=0,ecLastDraw=0;["pointerdown","pointermove","wheel","keydown","touchstart"].forEach(ev=>addEventListener(ev,()=>{EC_INPUT=performance.now();},{passive:true,capture:true}));
 function ecLoop(ts){ecRaf=requestAnimationFrame(ecLoop);if(ts<ecSkipTo)return;/* la « vie » est purement esthétique : 30 images/s suffisent (60 seulement pendant qu'on déplace ou zoome la carte) ; moitié moins de travail graphique */if(performance.now()-EC_INPUT>1500&&ts-ecLastDraw<(ecLiteDev()?30:31))return;ecLastDraw=ts;const t0=performance.now();SPT_B.used=0;SPT_B.on=true;try{ecLoopBody(ts);}finally{SPT_B.on=false;EC_VIEW=null;const cost=performance.now()-t0;try{RDF.n++;RDF.sum+=cost;if(cost>RDF.max)RDF.max=cost;}catch(e){}{const lm=ecLowMem();ecSkipTo=lm?ts+Math.max(33,Math.min(1500,cost*2)):cost>30?ts+Math.min(1500,cost):0;}}}
 function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts;const t=ts/1000;
-  Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){if(r.bg&&r.bg.parentNode)r.bg.remove();delete ecRenderers[id];return;}
+  Object.keys(ecRenderers).forEach(id=>{const r=ecRenderers[id];if(!document.body.contains(r.cv)){if(r.bg&&r.bg.parentNode)r.bg.remove();ecLayDrop(r);delete ecRenderers[id];return;}
     // carte hors de l'écran (le DM a fait défiler la page jusqu'au journal) : on garde la dernière image, sans la redessiner
     {const b=r.cv.getBoundingClientRect();if(b.width<2||b.height<2||b.bottom<0||b.top>innerHeight||b.right<0||b.left>innerWidth)return;}
-    if(r.st&&r.st.carte){if(ecIdle(r))return;r.blank=false;try{ecDraw(r,t,dt);r.__drawT=performance.now();}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}if(r.bg){r.bg.style.display="none";r.bgK="";}}});
+    if(r.st&&r.st.carte){if(ecIdle(r))return;r.blank=false;try{ecDraw(r,t,dt);r.__drawT=performance.now();}catch(e){console.error(e);}}else if(!r.blank){r.blank=true;try{const x=r.cv.getContext("2d");x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,r.cv.width,r.cv.height);}catch(e){}if(r.bg){r.bg.style.display="none";r.bgK="";}ecLayHide(r);}});
   if(!Object.keys(ecRenderers).length){cancelAnimationFrame(ecRaf);ecRaf=0;}}
 /* Couches indépendantes : le décor fixe (sol, murs, bâtiments) vit sur sa propre toile, posée SOUS la carte vivante ;
    il n'est redessiné que quand la vue change (déplacement, zoom, nouvelle carte). La toile du dessus ne porte plus que ce qui bouge. */
 let EC_BGID=0;
+/* Toiles superposées au-dessus de la carte vivante (scène, météo) : transparentes, sans clic (les clics vont à la carte) */
+function ecLay(r,nm,ref,cw,ch,dpr){if(window.__ecNoOv)return null;const cv=r.cv,par=cv.parentNode;if(!par||!ref||ref.parentNode!==par)return null;let b=r[nm];
+  if(!b||b.parentNode!==par||b.previousSibling!==ref){if(b&&b.parentNode)b.remove();b=r[nm]=document.createElement("canvas");b.className="ecov ec"+nm;b.setAttribute("aria-hidden","true");b.style.cssText="position:absolute;pointer-events:none;margin:0;border:0;padding:0;background:transparent";par.insertBefore(b,ref.nextSibling);r[nm+"K"]="";if(getComputedStyle(cv).position==="static")cv.style.position="relative";}
+  const bs=b.style,hid=cv.offsetParent===null||cv.style.visibility==="hidden"||cv.hidden;if(hid){if(bs.display!=="none")bs.display="none";return null;}if(bs.display==="none"){bs.display="";r[nm+"K"]="";}
+  const L=cv.offsetLeft+"px",T=cv.offsetTop+"px",W=cw+"px",H=ch+"px";if(bs.left!==L)bs.left=L;if(bs.top!==T)bs.top=T;if(bs.width!==W)bs.width=W;if(bs.height!==H)bs.height=H;
+  const W2=Math.round(cw*dpr),H2=Math.round(ch*dpr);if(b.width!==W2||b.height!==H2){b.width=W2;b.height=H2;r[nm+"K"]="";}return b.getContext("2d");}
+function ecLayHide(r){["lsc","lwx"].forEach(n=>{if(r[n]){r[n].style.display="none";r[n+"K"]="";}});}
+function ecLayDrop(r){["lsc","lwx"].forEach(n=>{if(r[n]&&r[n].parentNode)r[n].remove();r[n]=null;});}
+/* Météo : sa propre toile, tout en haut ; redessinée seulement s'il y a une météo animée (pluie, neige, vent, orage) */
+let EC_VIEPASS=false;function ecRoamTok(k,c){return k.k==="pnj"&&!!k.look&&!k.look.pax&&c.type==="bureau"&&!k.held&&!k.down;}
+function ecWxLayer(r,cw,ch,dpr,t,dt,M){const y=ecLay(r,"lwx",r.lsc&&r.lsc.parentNode===r.cv.parentNode?r.lsc:r.cv,cw,ch,dpr);if(!y)return;const anim=!ecLowMem()&&!!(M.rain||M.snow||M.wind);
+  if(!anim){const k=M.heat?"h|"+cw+"|"+ch:"0";if(r.lwxK!==k){y.setTransform(1,0,0,1,0,0);y.clearRect(0,0,y.canvas.width,y.canvas.height);if(M.heat){y.setTransform(dpr,0,0,dpr,0,0);y.fillStyle="rgba(255,190,90,.07)";y.fillRect(0,0,cw,ch);}r.lwxK=k;}return;}
+  r.lwxK="1";y.setTransform(dpr,0,0,dpr,0,0);y.clearRect(0,0,cw,ch);ecWeather(y,cw,ch,t,dt,M,r);}
 function ecBg(r,cw,ch,dpr,ox,oy,s,c){if(window.__ecNoBg)return false;const cv=r.cv,par=cv.parentNode;if(!par)return false;let b=r.bg;
   if(!b||b.parentNode!==par||b.nextSibling!==cv){if(b&&b.parentNode)b.remove();b=r.bg=document.createElement("canvas");b.className="ecbg";b.setAttribute("aria-hidden","true");b.style.cssText="position:absolute;pointer-events:none;margin:0;border:0;padding:0";par.insertBefore(b,cv);r.bgK="";if(getComputedStyle(cv).position==="static")cv.style.position="relative";cv.style.background="transparent";}
   const bs=b.style,hid=cv.offsetParent===null||cv.style.visibility==="hidden"||cv.hidden;if(hid){if(bs.display!=="none")bs.display="none";return true;}if(bs.display==="none")bs.display="";
@@ -16965,7 +16978,7 @@ function ecBg(r,cw,ch,dpr,ox,oy,s,c){if(window.__ecNoBg)return false;const cv=r.
   if(r.bgK!==k){r.bgK=k;r.__vT=performance.now();const W2=Math.round(cw*dpr),H2=Math.round(ch*dpr);if(b.width!==W2)b.width=W2;if(b.height!==H2)b.height=H2;const y=b.getContext("2d");y.setTransform(dpr,0,0,dpr,0,0);y.fillStyle="#000";y.fillRect(0,0,cw,ch);
     if(src){y.save();y.translate(ox,oy);y.beginPath();y.rect(0,0,c.w*s,c.h*s);y.clip();y.drawImage(src,0,0,c.w*s,c.h*s);y.restore();}}
   return true;}
-function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),pl=r.mode==="joueur",tv=r.mode==="tv"||pl||(r.mode==="dm"&&!!ui.ecPv);EC_HALF=r.mode!=="tv"&&ecLiteDev();
+function ecDraw(r,t,dt){const tW=t,st=r.st,c=st.carte,cv=r.cv,x0=cv.getContext("2d"),pl=r.mode==="joueur",tv=r.mode==="tv"||pl||(r.mode==="dm"&&!!ui.ecPv);EC_HALF=r.mode!=="tv"&&ecLiteDev();let x=x0;
   // au plus 2 pixels réels par pixel CSS : sur un téléphone (×3), la carte vivante redessinait 2,25 fois plus de pixels à chaque image pour une différence invisible
   const dpr=Math.min(ecLowMem()||ecIgpu()?1:2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);}
   let s,ox=0,oy=0;if(r.mode==="tv"){const s0=ecPpi(st),cam=st.cam||{x:0,y:0};if(r.tvCarte!==c.id){r.tvCarte=c.id;r.free=false;}
@@ -17016,6 +17029,18 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
       ecPaxSprite(x,PX,PY,s,o,TT);if(gg){const T=x.getTransform(),A=x.globalAlpha;bubTop(x,PX,PY,()=>{x.save();x.setTransform(T);x.globalAlpha=A;ecPaxReact(x,gg,s,o,TT,0,0);x.restore();});}x.restore();return;}});}
   // personnages et meubles devant eux, triés par profondeur, AVANT l'éclairage et le brouillard (même lumière pour tous)
   v34Occlude(x,c.type==="bureau"&&!st.combat?ecGenGeo(c):null,s);PPL_REC=null;EC_CALME=false;
+  /* === Couche « scène » : brouillard, lumières, quadrillage, jetons, figurines, dessins, règles.
+     La toile du dessous (vie) est rafraîchie 30 fois/s ; celle-ci seulement quand quelque chose change :
+     mise à jour de la partie, vue (zoom, déplacement), sélection, vision, ou pendant qu'on manipule la carte. */
+  /* les flammes (qui vacillent) et les employés de la Guilde qui déambulent font partie de la vie : dessinés ici, pas sur la scène */
+  EC_VIEPASS=true;try{(st.tokens||[]).forEach(k=>{if(ecRoamTok(k,c)||k.k==="lum")drawTok(k);});}finally{EC_VIEPASS=false;}
+  {const L=BUBTOP;BUBTOP=[];const Mi=x.getTransform().inverse();L.forEach(b=>{if(tv&&st.fog&&st.fog.on&&r.V){const q=Mi.transformPoint(b.p);if(!r.V.tokSeen(q.x/s,q.y/s))return;}b.fn();});}
+  x.restore();
+  {const now=performance.now(),SC=ecLay(r,"lsc",r.cv,cw,ch,dpr);
+    if(SC){const sk=[cw,ch,dpr,ox.toFixed(1),oy.toFixed(1),s.toFixed(4),r.__chgT||0,r.sel,r.fogKey,tv?1:0,r.mode].join("|");
+      if(!(r.lscK!==sk||r.scAnim||EC_DRAG||now-EC_INPUT<1500||now-(r.lscT||0)>1000)){ecWxLayer(r,cw,ch,dpr,tW,dt,M);return;}
+      r.lscK=sk;r.lscT=now;r.scAnim=false;x=SC;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,cw,ch);}
+    x.save();x.translate(ox,oy);x.beginPath();x.rect(0,0,c.w*s,c.h*s);x.clip();t=0;/* lumières figées : pas de scintillement qui forcerait à redessiner */}
   x.imageSmoothingEnabled=true;x.drawImage(ecFogBlur(r,c,s),0,0,c.w*s,c.h*s);
   // Ce qui luit (champignons, cristaux, œufs) se voit dans le noir, sans éclairer autour
   if(EC_GEN[c.type]&&EC_GEN[c.type].glow&&r.V&&r.V.dark>0.3){const vz=(st.fog&&st.fog.vu)||"";x.save();x.globalCompositeOperation="lighter";EC_GEN[c.type].glow(x,ecGenGeo(c),s,t,(X,Y)=>vz[Math.floor(Y)*c.w+Math.floor(X)]!=="2");x.restore();}
@@ -17023,8 +17048,9 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   {const nf=!!(M.rain||M.wind);(st.tokens||[]).filter(k=>(k.k==="lum"&&!(nf&&k.flamme!==false))||(k.k==="pj"&&k.torche&&!nf)).forEach(k=>{if(Math.min(0.95,(EC_LUM[st.lum]||EC_LUM.jour).dark+M.dk)<0.2)return;const R=(k.k==="lum"?(+k.r||4):4)*s,fl=1+Math.sin(t*9+k.x)*0.04+Math.sin(t*13.7)*0.03,Rf=R*fl;x.drawImage(ecGlowSprite(),k.x*s-Rf,k.y*s-Rf,Rf*2,Rf*2);});}
   if(st.grid){x.strokeStyle=tv?"rgba(255,255,255,.14)":"rgba(255,255,255,.18)";x.lineWidth=1;x.beginPath();for(let i=0;i<=c.w;i++){x.moveTo(i*s,0);x.lineTo(i*s,c.h*s);}for(let j=0;j<=c.h;j++){x.moveTo(0,j*s);x.lineTo(c.w*s,j*s);}x.stroke();}
   // Jetons
-  const V=r.V,drawTok=k=>{const X=k.x*s,Y=k.y*s,i=Math.floor(k.y)*c.w+Math.floor(k.x),seen=(V&&V.tokSeen(k.x,k.y))||!(st.fog&&st.fog.on);
-    if(k.k==="lum"){ecLightSprite(x,k,X,Y,s,t,st,tv);if(!tv){x.strokeStyle=r.sel===k.id?"#fff":"rgba(255,220,140,.55)";x.lineWidth=r.sel===k.id?3:1.5;x.setLineDash(r.sel===k.id?[]:[3,3]);x.beginPath();x.arc(X,Y,s*0.42,0,6.283);x.stroke();x.setLineDash([]);}return;}
+  const V=r.V;function drawTok(k){const V=r.V,X=k.x*s,Y=k.y*s,i=Math.floor(k.y)*c.w+Math.floor(k.x),seen=(V&&V.tokSeen(k.x,k.y))||!(st.fog&&st.fog.on);
+    if(k.k==="lum"){if(EC_VIEPASS){ecLightSprite(x,k,X,Y,s,t,st,tv);return;}if(!tv){x.strokeStyle=r.sel===k.id?"#fff":"rgba(255,220,140,.55)";x.lineWidth=r.sel===k.id?3:1.5;x.setLineDash(r.sel===k.id?[]:[3,3]);x.beginPath();x.arc(X,Y,s*0.42,0,6.283);x.stroke();x.setLineDash([]);}return;}
+    {const ro=ecRoamTok(k,c);if(EC_VIEPASS!==ro)return;}
     if(k.k==="inv"){ecInvTok(x,k,X,Y,s,r,tv,pl);return;}
     // Télé : les figurines sont posées sur l'écran, on ne dessine qu'un anneau. Joueur à distance : il faut voir les pions.
     if(tv){if(k.k==="pj"){/* écran d'un joueur à distance : un joueur présent (anneau déplacé par le DM) apparaît comme un vrai jeton, avec son portrait ; un joueur à distance a déjà sa figurine */
@@ -17050,7 +17076,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
     x.fillStyle=k.k==="pj"?(k.c||"#d8b45e"):k.k==="en"?"#9b2c22":"#3f6b8a";x.beginPath();x.arc(X,Y,s*0.4,0,6.283);x.fill();x.strokeStyle=r.sel===k.id?"#fff":"rgba(0,0,0,.6)";x.lineWidth=r.sel===k.id?3:1.5;if(!tv&&k.k!=="pj"&&!k.vis)x.setLineDash([4,3]);x.stroke();x.setLineDash([]);
     {const fav=k.k==="pj"?ecAvOf(k.n):null,fim=fav&&avFormeTok(fav)?ecFigImg(fav.id):null;if(fim){x.save();x.beginPath();x.arc(X,Y,s*0.37,0,6.283);x.clip();x.drawImage(fim,X-s*0.37,Y-s*0.37,s*0.74,s*0.74);x.restore();x.globalAlpha=1;}else{
     x.fillStyle=k.k==="pj"?"#1b140c":"#fff";x.font="700 "+Math.round(s*0.42)+"px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(k.n||"?").slice(0,1).toUpperCase(),X,Y+1);x.globalAlpha=1;}}
-};
+}
   // les jetons de plusieurs cases (zones : Rayon de lune…) sont dessinés en premier, donc SOUS les autres jetons
   (st.tokens||[]).slice().sort((a,b)=>(+b.cases||1)-(+a.cases||1)).forEach(k=>{if(!k.down||k.deco){drawTok(k);return;}const q=EC_ROAMPOS.get(k)||[k.x,k.y],seen=(V&&V.tokSeen(q[0],q[1]))||!(st.fog&&st.fog.on);
     x.save();x.filter="grayscale(1) opacity(.5)";drawTok(k);x.restore();
@@ -17061,11 +17087,11 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   {const RU=r.mode==="joueur"?r.ruler:r.mode==="dm"?ui.ecRuler:null;if(RU)ecRuler(x,RU,s);const RT=r.mode==="joueur"?r.route:r.mode==="dm"?ui.ecRoute:null;if(RT)ecRouteDraw(x,RT,s);}
   // halo blanc autour de ce qui est sélectionné (bête ou passant du décor, éclairage)
   if(!tv&&r.mode!=="tv"&&r.cv&&r.cv.id==="ec-dm"){const ring=(X,Y,R)=>{x.strokeStyle="#fff";x.lineWidth=Math.max(2,s*0.07);x.setLineDash([]);x.beginPath();x.arc(X*s,Y*s,R*s,0,6.283);x.stroke();x.strokeStyle="rgba(0,0,0,.35)";x.lineWidth=1;x.beginPath();x.arc(X*s,Y*s,(R+0.06)*s,0,6.283);x.stroke();};
-    if(ui.ecAmb&&r.A&&r.A.pos&&r.A.pos[ui.ecAmb.id]){const q=r.A.pos[ui.ecAmb.id];ring(q.x,q.y,0.75);}if(ui.ecLum)ring(ui.ecLum[0],ui.ecLum[1],0.55);}
+    if(ui.ecAmb&&r.A&&r.A.pos&&r.A.pos[ui.ecAmb.id]){r.scAnim=true;const q=r.A.pos[ui.ecAmb.id];ring(q.x,q.y,0.75);}if(ui.ecLum)ring(ui.ecLum[0],ui.ecLum[1],0.55);}
   {const L=BUBTOP;BUBTOP=[];const Mi=x.getTransform().inverse();L.forEach(b=>{if(tv&&st.fog&&st.fog.on&&r.V){const q=Mi.transformPoint(b.p);if(!r.V.tokSeen(q.x/s,q.y/s))return;}b.fn();});}
   if(!tv&&EC_GEN[c.type]&&EC_GEN[c.type].dm){x.save();x.translate(ox,oy);EC_GEN[c.type].dm(x,ecGenGeo(c),s);x.restore();}
   x.restore();
-  if(!ecLowMem())ecWeather(x,cw,ch,t,dt,M,r);
+  ecWxLayer(r,cw,ch,dpr,tW,dt,M);
   // Cadre de la télé sur la vue DM
   if(!tv&&st.tvv){const cam=st.cam||{x:0,y:0},X0=ox+cam.x*s,Y0=oy+cam.y*s;x.strokeStyle="#d8b45e";x.lineWidth=2;x.setLineDash([8,5]);x.strokeRect(X0,Y0,st.tvv.cols*s,st.tvv.rows*s);x.setLineDash([]);
     // poignée du cadre (coin en haut à gauche) : la seule prise pour déplacer le cadre
