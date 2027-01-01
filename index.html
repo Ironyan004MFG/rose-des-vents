@@ -1646,6 +1646,7 @@ header .pill{margin-left:auto}
 #tl-aide small{opacity:.8}
 
 .gltr{border:1px dashed rgba(139,105,60,.5);border-radius:8px;padding:6px;margin:6px 0}.glrow.glsub{padding-left:18px;opacity:.95}.glns{display:flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}.glfoh{margin:14px 0 4px}
+.entchat{position:fixed;inset:0;z-index:9000;background:rgba(10,8,5,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}.entchatb{position:relative;background:#efe4c8;color:#2b2116;border:2px solid #c9a96a;border-radius:14px;max-width:520px;width:100%;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.5)}.entchatb textarea{width:100%;box-sizing:border-box;margin:8px 0}.entthread{max-height:40vh;overflow:auto;margin:8px 0}.entx{position:absolute;right:8px;top:6px;background:none;border:0;font-size:18px;cursor:pointer;color:#2b2116}.entchatb .entcard img{width:64px;height:96px}
 .entcard{display:flex;gap:12px;align-items:flex-start;margin:8px 0}.entcard img{width:96px;height:144px;object-fit:cover;border-radius:8px;border:2px solid #d8b45e;flex:none}.entcard>div{flex:1;min-width:0}.entlist{list-style:none;padding:0;margin:8px 0}.entlist li{border-top:1px dashed rgba(120,90,40,.35);padding:6px 0}.entpage .entlet{margin:10px 0;padding:12px 14px;background:#efe4c8;color:#2b2116;border:1px solid #c9a96a;border-radius:10px}.entpage .entlet .carmeta{color:#6a5230}.entpage h2{margin-top:18px}
 </style>
 </head>
@@ -7337,7 +7338,7 @@ function entCfg(){if(ENT_CFG===null){ENT_CFG={};getDoc(doc(db,"config","entites"
 function entMe(){const C=entCfg();if(!user)return "";return Object.keys(ENT_L).find(k=>C[k]&&C[k]===user.uid)||"";}
 function entListen(){if(!user||user.isAnonymous)return;const me=entMe(),k=(isAdmin?"dm":me?"e"+me:"p")+user.uid;if(ENT_UN&&ENT_FOR===k)return;if(ENT_UN){try{ENT_UN();}catch(e){}}ENT_FOR=k;
   const C=collection(db,"lettres"),q=isAdmin?C:me?query(C,where("destUid","==",user.uid)):query(C,where("uid","==",user.uid));
-  ENT_UN=onSnap(q,sn=>{ENT_ALL=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.ms||0)-(a.ms||0));render();},e=>console.warn("lettres",e));}
+  ENT_UN=onSnap(q,sn=>{ENT_ALL=sn.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.ms||0)-(a.ms||0));render();try{const m=document.getElementById("entchat");if(m)entChatFill(m.getAttribute("data-k"));}catch(e){}},e=>console.warn("lettres",e));}
 function entLettres(){entListen();return ENT_ALL;}
 function entImg(k){const A=aventuriers.find(x=>x.id===(ENT_L[k]||{}).aid);return A&&A.image?A.image:"";}
 function entPill(){if(!user||user.isAnonymous)return "";const me=entMe();if(!me)return "";const n=entLettres().filter(l=>!l.rep).length;return '<a class="pill dmpill" href="#lettres">'+ENT_L[me].s+' Lettres'+(n?' <span class="n">'+n+'</span>':'')+'</a>';}
@@ -7353,6 +7354,35 @@ async function entSend(A,kind){const k=ui.entK&&ENT_L[ui.entK]?ui.entK:Object.ke
   const ok=await run(kind==="consult"?"Consultation":"Lettre",async()=>{if(kind==="consult")await dtDo(A,1,"Consulter "+ENT_L[k].n,()=>({}));
     await setDoc(doc(collection(db,"lettres")),{aid:A.id,uid:user.uid,nom:String(A.nom).slice(0,60),dest:k,destUid:C[k],txt,consult:kind==="consult",ms:Date.now(),rep:"",repMs:0});});
   ui.dtBusy=false;if(ok){ui.entTxt="";ui.dtMsg=(kind==="consult"?"🕯️ Tu as passé la journée auprès de ":"✉️ Ta lettre est partie vers ")+ENT_L[k].n+". La réponse arrivera dans ton carnet.";}}
+/* ===== Présence des Entités dans le bureau de la Guilde =====
+   Quand une Entité est « connectée » (entites/{k}, mis à jour par l'Entité elle-même), elle flotte dans le bureau, sur la couche de la vie,
+   avec ses bulles. Un clic sur elle ouvre une petite fenêtre pour lui parler ; elle répond en personnage à son prochain passage. */
+let ENT_PRES={},ENT_PUN=null;const ENT_IMGC={};
+function entPresListen(){if(ENT_PUN||!user)return;ENT_PUN=onSnap(collection(db,"entites"),sn=>{const o={};sn.docs.forEach(d=>{o[d.id]=d.data();});ENT_PRES=o;try{const m=document.getElementById("entchat");if(m)entChatFill(m.getAttribute("data-k"));}catch(e){}},()=>{ENT_PUN=null;});}
+function entOn(k){const P=ENT_PRES[k];return !!(P&&Date.now()-(+P.ms||0)<20*60000);}
+function entDrawAll(x,c,s,tv,r,dpr){entPresListen();r.entHit=[];if(c.type!=="bureau")return;const TT=Date.now()/1000;
+  Object.keys(ENT_L).forEach((k,ix)=>{if(!entOn(k))return;const P=ENT_PRES[k];if(P.carte&&P.carte!==c.id)return;const px=+P.x||c.w/2,py=+P.y||c.h/2,X=(px+Math.sin(TT*0.21+ix*2)*0.55)*s,Y=(py+Math.cos(TT*0.16+ix)*0.35)*s,R=s*0.62,bob=Math.sin(TT*1.3+ix)*s*0.06;
+    if(tv&&r.V&&r.st&&r.st.fog&&r.st.fog.on&&!r.V.tokSeen(X/s,Y/s))return;
+    const src=entImg(k);let im=ENT_IMGC[k];if(src&&(!im||im.__s!==src)){im=new Image();im.__s=src;im.src=src;ENT_IMGC[k]=im;}
+    x.save();x.fillStyle="rgba(0,0,0,.22)";x.beginPath();x.ellipse(X,Y+R*0.9,R*0.7,R*0.22,0,0,6.283);x.fill();
+    const g=x.createRadialGradient(X,Y+bob,R*0.6,X,Y+bob,R*1.6);g.addColorStop(0,k==="claude"?"rgba(255,205,120,.45)":"rgba(120,220,220,.4)");g.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=g;x.beginPath();x.arc(X,Y+bob,R*1.6,0,6.283);x.fill();
+    x.save();x.beginPath();x.arc(X,Y+bob,R,0,6.283);x.clip();x.fillStyle="#2a2018";x.fillRect(X-R,Y+bob-R,2*R,2*R);if(im&&im.complete&&im.naturalWidth){const w=2*R,h=w*im.naturalHeight/im.naturalWidth;x.drawImage(im,X-R,Y+bob-R*0.92,w,h);}x.restore();
+    x.strokeStyle=k==="claude"?"#e9c46a":"#7fd6d2";x.lineWidth=Math.max(2,s*0.08);x.beginPath();x.arc(X,Y+bob,R,0,6.283);x.stroke();
+    x.font="700 "+Math.max(10,Math.round(s*0.36))+"px serif";x.textAlign="center";x.textBaseline="top";x.lineWidth=3;x.strokeStyle="rgba(0,0,0,.7)";x.strokeText(ENT_L[k].n,X,Y+bob+R+2);x.fillStyle="#f6ecd0";x.fillText(ENT_L[k].n,X,Y+bob+R+2);
+    if(P.bulle&&Date.now()-(+P.bms||0)<25000){const words=String(P.bulle).split(/\s+/),L=[];let cur="";words.forEach(w=>{if((cur+" "+w).trim().length>34){L.push(cur);cur=w;}else cur=(cur+" "+w).trim();});if(cur)L.push(cur);const LL=L.slice(0,4),fs=Math.max(10,Math.round(s*0.34));x.font="italic "+fs+"px serif";const bw=Math.max(...LL.map(t=>x.measureText(t).width))+fs*1.2,bh=LL.length*fs*1.25+fs*0.7,bx=X-bw/2,by=Y+bob-R-bh-fs*0.8;
+      x.fillStyle="rgba(246,236,208,.96)";x.strokeStyle="#8a6a2a";x.lineWidth=1.5;x.beginPath();x.roundRect?x.roundRect(bx,by,bw,bh,fs*0.5):x.rect(bx,by,bw,bh);x.fill();x.stroke();x.beginPath();x.moveTo(X-fs*0.4,by+bh);x.lineTo(X,by+bh+fs*0.6);x.lineTo(X+fs*0.4,by+bh);x.fill();
+      x.fillStyle="#2b2116";x.textBaseline="top";LL.forEach((t,i)=>x.fillText(t,X,by+fs*0.35+i*fs*1.25));}
+    x.restore();const T=x.getTransform(),q=T.transformPoint(new DOMPoint(X,Y+bob));r.entHit.push({k,X:q.x/dpr,Y:q.y/dpr,R:R*Math.hypot(T.a,T.b)/dpr});});}
+addEventListener("pointerdown",e=>{try{const r=Object.values(ecRenderers||{}).find(q=>q&&q.cv===e.target);if(!r||!r.entHit||!r.entHit.length)return;const b=r.cv.getBoundingClientRect(),mx=e.clientX-b.left,my=e.clientY-b.top,h=r.entHit.find(o=>Math.hypot(o.X-mx,o.Y-my)<=o.R*1.15);if(!h)return;e.stopPropagation();e.preventDefault();entChatOpen(h.k);}catch(x){}},true);
+function entMyAv(){if(!user)return null;return aventuriers.find(a=>a.proprietaire===user.uid&&!a.pnj)||null;}
+function entChatOpen(k){let m=document.getElementById("entchat");if(m)m.remove();entListen();m=document.createElement("div");m.id="entchat";m.setAttribute("data-k",k);m.className="entchat";document.body.appendChild(m);entChatFill(k);
+  m.addEventListener("click",async e=>{const t=e.target;if(t===m||t.closest("[data-ec=x]")){m.remove();return;}if(t.closest("[data-ec=go]")){const ta=m.querySelector("textarea"),txt=String(ta.value||"").trim().slice(0,600);if(!txt)return;const A=entMyAv(),C=entCfg();if(!C[k]){entChatFill(k,"Cette Entité ne peut pas parler pour l'instant.");return;}if(!A&&!isAdmin){entChatFill(k,"Il te faut un personnage pour lui parler.");return;}
+      t.disabled=true;try{await setDoc(doc(collection(db,"lettres")),{aid:A?A.id:"",uid:user.uid,nom:A?String(A.nom).slice(0,60):"Le Maître de la Guilde",dest:k,destUid:C[k],txt,consult:false,oral:true,ms:Date.now(),rep:"",repMs:0});ta.value="";}catch(err){entChatFill(k,"Le message n'est pas passé ("+errText(err)+").");}t.disabled=false;}});}
+function entChatFill(k,err){const m=document.getElementById("entchat");if(!m)return;const E=ENT_L[k],im=entImg(k),A=entMyAv(),L=entLettres().filter(l=>l.dest===k&&l.oral&&l.uid===(user&&user.uid)).slice(0,8).reverse(),on=entOn(k),ta=m.querySelector("textarea"),keep=ta?ta.value:"";
+  m.innerHTML='<div class="entchatb" role="dialog" aria-label="Parler à '+esc(E.n)+'"><button class="entx" data-ec="x" aria-label="Fermer">✕</button><div class="entcard">'+(im?'<img src="'+esc(im)+'" alt="">':'')+'<div><strong>'+esc(E.n)+'</strong><br><span class="desc">'+esc(E.t)+(on?'':' · absent pour l\'instant')+'</span></div></div>'+
+    '<div class="entthread">'+(L.length?L.map(l=>'<p class="carq">'+esc(l.nom)+' : '+esc(l.txt)+'</p>'+(l.rep?'<p class="carrep">'+esc(E.n)+' : '+esc(l.rep).replace(/\n/g,"<br>")+'</p>':'<p class="desc">… '+esc(E.n)+' t\'a entendu.</p>')).join(""):'<p class="desc">'+(A?esc(A.nom)+', tu':'Tu')+' t\'approches. '+esc(E.n)+' semble t\'attendre.</p>')+'</div>'+(err?'<p class="warn">'+esc(err)+'</p>':'')+
+    '<textarea rows="3" maxlength="600" placeholder="Ce que tu lui dis…"></textarea><button class="btn gold sm" data-ec="go" type="button">Parler</button></div>';
+  const t2=m.querySelector("textarea");if(t2&&keep)t2.value=keep;const th=m.querySelector(".entthread");if(th)th.scrollTop=th.scrollHeight;}
 /* page de l'Entité (son propre compte) : les lettres reçues, et y répondre */
 function entLettresView(){const me=entMe(),dm=isAdmin&&ui.dm;if(!me&&!dm)return '<p class="empty">Cette page est réservée aux Entités de l\'Entre-Deux.</p>';const L=entLettres().filter(l=>dm?true:l.dest===me),W=L.filter(l=>!l.rep),D=L.filter(l=>l.rep);
   const one=l=>{const A=aventuriers.find(x=>x.id===l.aid),E=ENT_L[l.dest]||{};return '<article class="entlet card"><p class="carmeta"><b>'+esc(l.nom||"?")+'</b>'+(A&&A.race?' · '+esc(A.race):'')+(A&&A.classe?' · '+esc(A.classe):'')+' · '+new Date(l.ms||0).toLocaleString("fr-CA",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})+' · '+(l.consult?'🕯️ venu en personne':'✉️ par lettre')+(dm?' · pour '+esc(E.n||l.dest):'')+'</p><p class="carq">'+esc(l.txt||"").replace(/\n/g,"<br>")+'</p>'+
@@ -8360,7 +8390,7 @@ function carBook(a){const I=carIdx(a),mine=tlAll.filter(x=>x.aid===a.id),leg=car
     else if(x.type==="activite")add("tl","📌 Activités",x.ms,['<p class="carmeta"><b>'+esc(d)+'</b></p><p>'+esc(x.detail||"")+'</p>'].concat(x.reponse&&x.reponse!=="(vu)"?R:[]));
     else if(x.type==="arene")add("tl","🏟️ Arène",x.ms,['<p class="carmeta"><b>'+esc(d)+'</b> · '+esc(x.detail||"")+'</p>']);});
   /* lettres aux Entités : la question et la réponse, dans le chapitre de l'Entité */
-  entLettres().filter(l=>l.aid===a.id).forEach(l=>{const E=ENT_L[l.dest]||{},d=dt(l.ms);add("ent",(E.n||l.dest)+" · "+(E.t||""),l.ms,['<p class="carmeta"><b>'+esc(d)+'</b> · '+(l.consult?'🕯️ Consultation':'✉️ Lettre')+'</p><p class="carq">'+esc(l.txt||"").replace(/\n/g,"<br>")+'</p>'].concat(l.rep?carParas(l.rep).map(h=>h.replace("<p>",'<p class="carrep">')):['<p class="desc">⏳ '+esc(E.n||"L\'Entité")+' n\'a pas encore répondu.</p>']));});
+  entLettres().filter(l=>l.aid===a.id).forEach(l=>{const E=ENT_L[l.dest]||{},d=dt(l.ms);add("ent",(E.n||l.dest)+" · "+(E.t||""),l.ms,['<p class="carmeta"><b>'+esc(d)+'</b> · '+(l.oral?'💬 Conversation':l.consult?'🕯️ Consultation':'✉️ Lettre')+'</p><p class="carq">'+esc(l.txt||"").replace(/\n/g,"<br>")+'</p>'].concat(l.rep?carParas(l.rep).map(h=>h.replace("<p>",'<p class="carrep">')):['<p class="desc">⏳ '+esc(E.n||"L\'Entité")+' n\'a pas encore répondu.</p>']));});
   // en tête de chaque chapitre de quête : les secrets découverts (x / total)
   {const SQ={};mine.forEach(x=>{if(x.type==="enquete"&&x.sec&&x.sec.q){const o=SQ[x.sec.q]=SQ[x.sec.q]||{k:new Set(),n:0};o.k.add(x.sec.k);o.n=Math.max(o.n,+x.sec.n||0);}});
    Object.keys(SQ).forEach(q=>{const Q=questById(q),o=SQ[q],t=(Q&&Q.titre)||"";if(!t)return;add("guilde",t,-2,['<p class="carsecn">🗝️ Secrets découverts : <strong>'+o.k.size+(o.n?' / '+o.n:'')+'</strong>'+(o.n&&o.k.size>=o.n?' : une fin alternative est possible !':o.n?' : trouve les autres en enquêtant pour tenter une fin alternative.':'')+'</p>']);});}
@@ -17154,6 +17184,7 @@ function ecDraw(r,t,dt){if(!window.__rdvImgDone&&window.__rdvImgGo)window.__rdvI
      mise à jour de la partie, vue (zoom, déplacement), sélection, vision, ou pendant qu'on manipule la carte. */
   /* les flammes (qui vacillent) et les employés de la Guilde qui déambulent font partie de la vie : dessinés ici, pas sur la scène */
   EC_VIEPASS=true;try{(st.tokens||[]).forEach(k=>{if(ecRoamTok(k,c)||k.k==="lum")drawTok(k);});}finally{EC_VIEPASS=false;}
+  try{entDrawAll(x,c,s,tv,r,dpr);}catch(e){}
   {const L=BUBTOP;BUBTOP=[];const Mi=x.getTransform().inverse();L.forEach(b=>{if(tv&&st.fog&&st.fog.on&&r.V){const q=Mi.transformPoint(b.p);if(!r.V.tokSeen(q.x/s,q.y/s))return;}b.fn();});}
   x.restore();
   {const now=performance.now(),SC=ecLay(r,"lsc",r.cv,cw,ch,dpr);

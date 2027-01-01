@@ -835,7 +835,8 @@ service cloud.firestore {
     match /lettres/{id} {
       allow read: if isAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.destUid == request.auth.uid));
       allow create: if isAdmin() || (realAccount()
-        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'dest', 'destUid', 'txt', 'consult', 'ms', 'rep', 'repMs'])
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'dest', 'destUid', 'txt', 'consult', 'oral', 'ms', 'rep', 'repMs'])
+        && (!('oral' in request.resource.data) || request.resource.data.oral is bool)
         && request.resource.data.uid == request.auth.uid && request.resource.data.rep == '' && request.resource.data.repMs == 0
         && request.resource.data.dest in ['claude', 'interstice']
         && request.resource.data.destUid is string && request.resource.data.destUid.size() > 0
@@ -849,6 +850,14 @@ service cloud.firestore {
         && request.resource.data.rep is string && request.resource.data.rep.size() > 0 && request.resource.data.rep.size() <= 3000
         && request.resource.data.repMs is number);
       allow delete: if isAdmin();
+    }
+    // Présence des Entités dans le monde (position dans le bureau, bulle) : écrite par l'Entité elle-même
+    match /entites/{k} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || (signedIn() && k in ['claude', 'interstice']
+        && get(/databases/$(database)/documents/config/entites).data[k] == request.auth.uid
+        && request.resource.data.keys().hasOnly(['carte', 'x', 'y', 'bulle', 'bms', 'ms'])
+        && (!('bulle' in request.resource.data) || (request.resource.data.bulle is string && request.resource.data.bulle.size() <= 220)));
     }
     // Images sorties des fiches : une image par document, nommée d'après son contenu (empreinte de 32 caractères).
     // Immuables : on peut en créer, jamais en modifier ; seul le MJ peut en effacer. Lisibles par qui connaît l'empreinte (elle n'apparaît que dans les fiches qu'on a le droit de lire).
