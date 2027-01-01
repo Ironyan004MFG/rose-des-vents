@@ -3972,7 +3972,9 @@ function rdLbl(ref){let p="";try{p=ref&&ref.path!=null?String(ref.path):(ref&&re
   const s=p.split("/").filter(Boolean);if(!s.length)return "?";const coll=s.length%2===1?s[s.length-1]:s[s.length-2];return s[0]===coll?s[0]:s[0]+"/…/"+coll;}
 // Remplace onSnapshot partout : compte les documents reçus du serveur (le 1er instantané compte tout le résultat, ensuite seulement les changements)
 function onSnap(ref,a,b,c){if(a&&typeof a==="object")return onSnapW(ref,a,b,c);return onSnapW(ref,null,a,b);}
-function onSnapW(ref,opt,cb,er){const l=rdLbl(ref);let first=true;const f=snap=>{try{const md=snap.metadata||{};if(!md.fromCache){if(typeof snap.docChanges==="function"){rdAdd(l,first?Math.max(1,snap.size):snap.docChanges().length);}else rdAdd(l,1);first=false;}}catch(e){}cb(snap);};return opt?onSnapshot(ref,opt,f,er):onSnapshot(ref,f,er);}
+function onSnapW(ref,opt,cb,er){const l=rdLbl(ref);let first=true;const f=snap=>{try{const md=snap.metadata||{};if(!md.fromCache){if(typeof snap.docChanges==="function"){rdAdd(l,first?Math.max(1,snap.size):snap.docChanges().length);}else rdAdd(l,1);first=false;}}catch(e){}RD_SNAP++;try{cb(snap);}finally{RD_SNAP--;}};return opt?onSnapshot(ref,opt,f,er):onSnapshot(ref,f,er);}
+/* Mises à jour reçues de la base : plusieurs à la fois (ou en rafale) ne redessinent la page qu'une seule fois, à la prochaine image */
+let RD_SNAP=0,RD_RAF=0,RD_TO=0;function renderSoon(){if(RD_RAF)return;const go=()=>{if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO){clearTimeout(RD_TO);RD_TO=0;}render();};RD_RAF=requestAnimationFrame(go);RD_TO=setTimeout(go,250);}
 // Journal de diagnostic : changements de page et erreurs (les 30 derniers), envoyé avec la consommation ; une boucle de pages déclenche un envoi immédiat
 let RDLOG=[];try{const o=JSON.parse(localStorage.getItem("rdv-log")||"[]");if(Array.isArray(o))RDLOG=o.slice(-30);}catch(e){}let rdHop=[],rdLoopT=0;
 let RDINC=[];try{const o=JSON.parse(localStorage.getItem("rdv-inc")||"[]");if(Array.isArray(o))RDINC=o.slice(-14);}catch(e){}
@@ -4301,7 +4303,7 @@ function dmNode(x,y){if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue
   if(tg==="INPUT"){const ty=(x.type||"").toLowerCase();if(ty==="checkbox"||ty==="radio"){const c=y.hasAttribute("checked");if(x.checked!==c)x.checked=c;}else if(ty!=="file"){const v=y.getAttribute("value")||"";if(x.value!==v)x.value=v;}}
   else if(tg==="SELECT"){const o=[...x.options],i=o.findIndex(op=>op.hasAttribute("selected")),k=i>=0?i:(x.multiple?-1:0);if(!x.multiple&&k>=0&&x.selectedIndex!==k)x.selectedIndex=k;}
   else if(tg==="DETAILS"){const op=y.hasAttribute("open");if(x.open!==op)x.open=op;}}
-function render(){termsCtx=null;setTimeout(tlAideUi,0);
+function render(){if(RD_SNAP>0){renderSoon();return;}if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO){clearTimeout(RD_TO);RD_TO=0;}termsCtx=null;setTimeout(tlAideUi,0);
   if(isAdmin&&butins.length)lootDeliver();
   qlSync();
   if(ui.office&&ui.office.indexOf("table-")===0){try{rdModeSeen("carte");}catch(e){}document.body.classList.add("ecmode");tbView(ui.office.slice(6));return;}
