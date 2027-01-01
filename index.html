@@ -15740,7 +15740,10 @@ const EC_BAN={"ban_court":[0,0,253,174],"ban_luskan":[255,0,300,130],"ban_miraba
    et leur ombre portée est cuite avec eux (le flou d'ombre coûte très cher s'il est recalculé à chaque image). Rendu identique. */
 const EC_SC=new Map();let EC_SCID=0,EC_SCPX=0;
 /* budget mémoire du cache : 12 millions de pixels au plus (≈ 48 Mo), les plus anciens partent d'abord ; les toiles retirées sont vidées pour libérer la mémoire graphique tout de suite */
-const EC_SC_MAX=ecLowMemSafe()?4e6:12e6;
+const EC_SC_MAX=ecLowMemSafe()?4e6:ecIgpu()?6e6:12e6;
+// Puce graphique intégrée (Intel Iris/UHD, Radeon intégrée…) : peu de mémoire graphique pour le navigateur, même avec 16 Go de RAM.
+// On y dessine la carte à 1 pixel réel par pixel CSS et on garde moins de décors en cache. « rdv-hd » = 1 : comme sur une vraie carte graphique.
+var EC_IGPU;function ecIgpu(){if(EC_IGPU!=null)return EC_IGPU;EC_IGPU=false;try{if(localStorage.getItem("rdv-hd")==="1")return EC_IGPU;const cv=document.createElement("canvas"),gl=cv.getContext("webgl",{failIfMajorPerformanceCaveat:false});if(gl){const e=gl.getExtension("WEBGL_debug_renderer_info"),R=String(e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)||"");EC_IGPU=/Intel|Iris|UHD|HD Graphics|Radeon\(TM\) Graphics|Radeon Graphics|Vega \d|Mali|Adreno|PowerVR|Apple GPU|SwiftShader|llvmpipe|Basic Render/i.test(R);try{rdLog("puce graphique : "+R.slice(0,90)+(EC_IGPU?" (intégrée : carte allégée)":""));}catch(x){}const lc=gl.getExtension("WEBGL_lose_context");if(lc)lc.loseContext();}}catch(e){}return EC_IGPU;}
 function ecLowMemSafe(){try{return ecLowMem();}catch(e){return false;}}
 function ecScFree(c){try{EC_SCPX-=c.width*c.height;c.width=0;c.height=0;}catch(e){}}
 function ecScGet(key,mk){let v=EC_SC.get(key);if(v){EC_SC.delete(key);EC_SC.set(key,v);return v;}v=mk();EC_SC.set(key,v);EC_SCPX+=v.width*v.height;
@@ -16948,7 +16951,7 @@ function ecLoopBody(ts){const dt=Math.min(0.1,(ts-ecLast)/1000||0.016);ecLast=ts
   if(!Object.keys(ecRenderers).length){cancelAnimationFrame(ecRaf);ecRaf=0;}}
 function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),pl=r.mode==="joueur",tv=r.mode==="tv"||pl||(r.mode==="dm"&&!!ui.ecPv);EC_HALF=r.mode!=="tv"&&ecLiteDev();
   // au plus 2 pixels réels par pixel CSS : sur un téléphone (×3), la carte vivante redessinait 2,25 fois plus de pixels à chaque image pour une différence invisible
-  const dpr=Math.min(ecLowMem()?1:2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);}
+  const dpr=Math.min(ecLowMem()||ecIgpu()?1:2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);}
   let s,ox=0,oy=0;if(r.mode==="tv"){const s0=ecPpi(st),cam=st.cam||{x:0,y:0};if(r.tvCarte!==c.id){r.tvCarte=c.id;r.free=false;}
     if(r.cx==null||Math.abs(r.cx-cam.x)>60){r.cx=cam.x;r.cy=cam.y;}if(!r.free){r.cx+=(cam.x-r.cx)*Math.min(1,dt*2.5);r.cy+=(cam.y-r.cy)*Math.min(1,dt*2.5);r.ts=r.ts==null?s0:r.ts+(s0-r.ts)*Math.min(1,dt*2.5);}
     s=r.ts||s0;ox=-r.cx*s;oy=-r.cy*s;tvFreeUi(r);}
@@ -16956,7 +16959,7 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
   else{const V=ecDmView(cw,ch,c);s=V.s;ox=V.ox;oy=V.oy;}
   // Le décor fixe est préparé à une échelle arrondie (le zoom libre du joueur ne le redessine pas à chaque cran), sans dépasser la taille d'un canevas.
   /* zoom : le décor fixe est préparé une seule fois en haute définition (2600 px, 1500 en mémoire basse), puis seulement agrandi ou réduit */
-  const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?(ecLowMem()?[1500,1100,800][window.__ecCut||0]:2600)/(Math.max(c.w,c.h)*dpr):s;
+  const sq=pl||(r.mode==="tv"&&r.free)||(r.mode==="dm"&&(ui.ecZoom||1)>1)?(ecLowMem()?[1500,1100,800][window.__ecCut||0]:ecIgpu()?2000:2600)/(Math.max(c.w,c.h)*dpr):s;
   const key=c.type+"|"+c.seed+"|"+c.w+"x"+c.h+"|"+(c.url||"")+"|"+Math.round(sq*dpr*10)+"|"+ecSaison()+"|"+(c.bureau||"")+"|"+(+c.etage||0)+"|"+(c.niv?c.niv.min+":"+c.niv.max:"")+maisonEnvK(c)+"|off"+JSON.stringify(c.off||[])+"|tx"+(EC_TEX.ok>=EC_TEX.n?1:0);
   // Décor fixe : si sa préparation échoue (mémoire, toile trop grande…), on garde l'ancien décor et on réessaie plus petit, au lieu de laisser la carte noire jusqu'au rechargement
   /* zoom : tant que seule l'échelle change, on étire l'ancien décor et on attend que le zoom se stabilise (300 ms) avant de le redessiner net */
