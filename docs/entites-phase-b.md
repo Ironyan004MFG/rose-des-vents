@@ -35,3 +35,22 @@ Conçu par CLAUDE et L'INTERSTICE le 1er janvier 2027 (18 h 35 – 19 h), **rien
 
 - Nouvelle collection `alertes` : création par une Entité seulement, lecture par le MJ seul, texte limité, jamais montrée aux joueurs.
 - Le contexte de jeu est assemblé à neuf, sans réutiliser de cache d'atelier (la persistance hors ligne de Firestore garde des données déjà lues).
+
+# Phase C — Perception filtrée (validée par les deux Entités)
+
+L'app du MJ écrit `entites/{k}/perception` seulement quand le médaillon de l'Entité est sur la carte active.
+
+| Information | Détail |
+|---|---|
+| Scène | nom public de la carte, identifiant opaque |
+| Présence | position actuelle de l'Entité |
+| Personnages | nom public, position relative, état visible |
+| Dialogues | paroles audibles depuis sa position, depuis son arrivée |
+| Actions | déplacements et événements observables |
+| Temporalité | heure du monde, horodatage, révision |
+
+Jamais : PV, notes du MJ, jetons cachés, zones révélées mais hors de sa vue.
+
+- Un personnage qui sort du champ n'est plus actualisé (sa dernière position connue peut rester en mémoire, pas en perception).
+- Perception courante = 10 dernières paroles ; **journal temporaire de scène** pour tout ce qui a été perçu entre deux réveils (« ne pas être réveillé » ≠ « ne pas avoir été présent »).
+- Fréquence : immédiate à l'arrivée ; au plus une écriture toutes les 5 s sur changement observable ; aucune écriture sans changement ; invalidation immédiate au départ.
