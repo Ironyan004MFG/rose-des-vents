@@ -4067,7 +4067,8 @@ function rdPush(){rdReset();rdSave();if(!rdDirty||!user)return;rdDirty=false;
 setInterval(rdSave,15000);setInterval(rdPush,180000);setTimeout(rdPush,30000);
 // Gel de la page : un battement toutes les 2 s ; au démarrage suivant, on note depuis quand la page précédente ne répondait plus et on envoie le journal tout de suite
 {let hb0=0;try{hb0=+localStorage.getItem("rdv-hb")||0;}catch(e){}if(hb0)rdLog("session précédente : dernier signe de vie "+new Date(hb0).toLocaleTimeString("fr-CA")+" sur "+(localStorage.getItem("rdv-hbp")||"?"));setInterval(()=>{try{localStorage.setItem("rdv-hb",String(Date.now()));localStorage.setItem("rdv-hbp",location.hash||"#");}catch(e){}},2000);setTimeout(rdPush,6000);}
-{let tk=Date.now();setInterval(()=>{const n=Date.now(),d=n-tk-1000;tk=n;if(d>2500&&document.visibilityState==="visible"){rdLog("⚠ page bloquée "+(d/1000).toFixed(1)+" s sur "+(location.hash||"#"));setTimeout(rdPush,300);}},1000);}
+/* gel réel seulement : si l'onglet a été caché pendant l'intervalle, le navigateur ralentit les minuteries, ce n'est pas un gel de l'app */
+{let tk=Date.now(),vis=0;document.addEventListener("visibilitychange",()=>{vis=Date.now();});setInterval(()=>{const n=Date.now(),d=n-tk-1000,hid=vis>=tk-50;tk=n;if(d>2500&&!hid&&document.visibilityState==="visible"){rdLog("⚠ page bloquée "+(d/1000).toFixed(1)+" s sur "+(location.hash||"#"));setTimeout(rdPush,300);}},1000);}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")rdPush();});
 let consoAll=null,consoU=null;
 function listenConso(){if(consoU||!isAdmin)return;consoAll=[];consoU=true;consoU=onSnapshot(collection(db,"conso"),snap=>{consoAll=snap.docs.map(d=>Object.assign({id:d.id},d.data()));render();},()=>{consoAll=null;});}
