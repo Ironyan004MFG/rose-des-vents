@@ -1,6 +1,9 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<script>/* Hasard : tout Math.random() de l'app passe par le générateur cryptographique du navigateur (imprévisible, sans motif, 53 bits) */
+(function(){try{if(!(window.crypto&&crypto.getRandomValues))return;var B=new Uint32Array(1024),i=1024;function u(){if(i>=1024){crypto.getRandomValues(B);i=0;}return B[i++];}
+Math.random=function(){return ((u()>>>5)*67108864+(u()>>>6))/9007199254740992;};}catch(e){}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Babillard de la Rose des Vents</title>
@@ -17830,7 +17833,7 @@ async function ptRestAll(aids){const ms=Date.now();for(const id of aids){try{con
    Joueur à distance : table/{quête}/des/{uid} ; le DM écoute, l'inscrit au journal et le republie (ecState.rolls) pour la télé et les autres joueurs.
    Le résultat est tiré une seule fois, par celui qui lance : tout le monde voit le même chiffre. */
 const DICE_T=[4,6,8,10,12,20,100],DICE_SEEN=new Set();
-function diceRand(n){const a=new Uint32Array(1);crypto.getRandomValues(a);return 1+(a[0]%n);}
+function diceRand(n){/* tirage sans biais : on rejette la petite zone qui favoriserait certaines faces */const a=new Uint32Array(1),lim=4294967296-(4294967296%n);do{crypto.getRandomValues(a);}while(a[0]>=lim);return 1+(a[0]%n);}
 // Formule libre : « 2d6+1d4+3 », « d20-1 », « 1d100 »… (20 dés au plus). Renvoie null si elle n'est pas comprise.
 function diceParse(f){const src=String(f||"").toLowerCase().replace(/\s+/g,"");if(!src||!/^[+-]?(\d*d\d+|\d+)([+-](\d*d\d+|\d+))*$/.test(src))return null;const G=[];let m=0,nd=0;
   for(const tk of src.match(/[+-]?(\d*d\d+|\d+)/g)){const sg=tk[0]==="-"?-1:1,b=tk.replace(/^[+-]/,"");if(b.indexOf("d")>=0){const p=b.split("d"),n=p[0]===""?1:+p[0],t=+p[1];if(DICE_T.indexOf(t)<0||n<1||sg<0)return null;nd+=n;G.push({n,t});}else m+=sg*(+b);}
