@@ -17027,7 +17027,9 @@ function ecDraw(r,t,dt){const st=r.st,c=st.carte,cv=r.cv,x=cv.getContext("2d"),p
     if(k.k==="lum"){ecLightSprite(x,k,X,Y,s,t,st,tv);if(!tv){x.strokeStyle=r.sel===k.id?"#fff":"rgba(255,220,140,.55)";x.lineWidth=r.sel===k.id?3:1.5;x.setLineDash(r.sel===k.id?[]:[3,3]);x.beginPath();x.arc(X,Y,s*0.42,0,6.283);x.stroke();x.setLineDash([]);}return;}
     if(k.k==="inv"){ecInvTok(x,k,X,Y,s,r,tv,pl);return;}
     // Télé : les figurines sont posées sur l'écran, on ne dessine qu'un anneau. Joueur à distance : il faut voir les pions.
-    if(tv){if(k.k==="pj"){x.strokeStyle=k.c||"#d8b45e";x.lineWidth=Math.max(2,s*0.06);x.beginPath();x.arc(X,Y,s*0.47,0,6.283);x.stroke();return;}if(!k.vis||!seen)return;}
+    if(tv){if(k.k==="pj"){/* écran d'un joueur à distance : un joueur présent (anneau déplacé par le DM) apparaît comme un vrai jeton, avec son portrait ; un joueur à distance a déjà sa figurine */
+        if(pl){const N=v=>ptNorm(v||"").trim().split(" ")[0];if(!(st.figs||[]).some(f=>N(f.n)===N(k.n)))ecPjTok(x,k,X,Y,s);return;}
+        x.strokeStyle=k.c||"#d8b45e";x.lineWidth=Math.max(2,s*0.06);x.beginPath();x.arc(X,Y,s*0.47,0,6.283);x.stroke();return;}if(!k.vis||!seen)return;}
 
     if(k.sp){const TT=Date.now()/1000,big={charrette:1.8,cavalier:1.4,colporteur:1.6,vache:0.95,cerf:0.8,biche:0.75,sanglier:0.65,pelerins:0.8,patrouille:0.8}[k.sp.kind]||0.5,dim=!tv&&!k.vis;x.globalAlpha=dim?0.55:1;
       
@@ -17432,6 +17434,11 @@ function tbInvApply(q){const E=ecP();let ch=false;(E.cartes||[]).forEach(c=>{(c.
 function ecFigImg(aid){if(!aid)return null;const av=aventuriers.find(a=>a.id===aid),ft=avFormeTok(av),key=aid+(ft?"|f|"+av.forme:"");let e=EC_FIGIMG.get(key);if(e)return e.ok?e.im:null;if(!av||!(ft||av.token||av.image))return null;if(ft){e={ok:false,im:new Image()};e.im.onload=()=>{e.ok=true;};e.im.src=ft;EC_FIGIMG.set(key,e);return null;}
   // le token du visage (cadré sur la fiche) en priorité, sinon le portrait entier
   e={ok:false,im:new Image()};e.im.onload=()=>{e.ok=true;};e.im.src=av.token||av.image;EC_FIGIMG.set(key,e);return null;}
+function ecPjTok(x,k,X,Y,s){const av=ecAvOf(k.n),im=av?ecFigImg(av.id):null,R=s*0.42,col=k.c||"#d8b45e";if(k.down){x.save();x.filter="grayscale(1) opacity(.55)";}
+  x.fillStyle="rgba(0,0,0,.4)";x.beginPath();x.arc(X+s*0.05,Y+s*0.07,R,0,6.283);x.fill();
+  x.save();x.beginPath();x.arc(X,Y,R,0,6.283);x.clip();if(im&&im.width){const q=Math.max(2*R/im.width,2*R/im.height);x.drawImage(im,X-im.width*q/2,Y-im.height*q/2,im.width*q,im.height*q);}else{x.fillStyle=col;x.fillRect(X-R,Y-R,2*R,2*R);x.fillStyle="#1b140c";x.font="700 "+Math.round(s*0.42)+"px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(k.n||"?").slice(0,1).toUpperCase(),X,Y+1);}x.restore();
+  x.strokeStyle=col;x.lineWidth=Math.max(2,s*0.07);x.beginPath();x.arc(X,Y,R,0,6.283);x.stroke();
+  if(s>=46){const fs=Math.max(11,Math.round(s*0.24)),lb=String(k.n||"").split(" ")[0];x.font="600 "+fs+"px sans-serif";x.textAlign="center";x.textBaseline="top";x.lineWidth=3;x.strokeStyle="rgba(0,0,0,.8)";x.strokeText(lb,X,Y+R+2);x.fillStyle="#f6ecd0";x.fillText(lb,X,Y+R+2);}if(k.down){x.restore();ecDownMark(x,X,Y,s,true);}}
 function ecFigs(x,st,s,r,pl){(st.figs||[]).forEach(f=>{const X=f.x*s,Y=f.y*s,R=s*0.42,im=ecFigImg(f.a),mine=pl&&f.u===r.me;if(f.d){x.save();x.filter="grayscale(1) opacity(.55)";}
   x.fillStyle="rgba(0,0,0,.4)";x.beginPath();x.arc(X+s*0.05,Y+s*0.07,R,0,6.283);x.fill();
   x.save();x.beginPath();x.arc(X,Y,R,0,6.283);x.clip();if(im){const k=Math.max(2*R/im.width,2*R/im.height);x.drawImage(im,X-im.width*k/2,Y-im.height*k/2,im.width*k,im.height*k);}else{x.fillStyle=f.c||"#d8b45e";x.fillRect(X-R,Y-R,2*R,2*R);x.fillStyle="#1b140c";x.font="700 "+Math.round(s*0.42)+"px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(f.n||"?").slice(0,1).toUpperCase(),X,Y+1);}x.restore();
