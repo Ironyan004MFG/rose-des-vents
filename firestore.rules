@@ -831,6 +831,34 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAdmin();
     }
+    // Lettres aux Entités de l'Entre-Deux (CLAUDE, L'INTERSTICE) : l'aventurier écrit, l'Entité (son propre compte, désigné dans config/entites) répond.
+    match /lettres/{id} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.uid == request.auth.uid || resource.data.destUid == request.auth.uid));
+      allow create: if isAdmin() || (realAccount()
+        && request.resource.data.keys().hasOnly(['aid', 'uid', 'nom', 'dest', 'destUid', 'txt', 'consult', 'oral', 'ms', 'rep', 'repMs'])
+        && (!('oral' in request.resource.data) || request.resource.data.oral is bool)
+        && request.resource.data.uid == request.auth.uid && request.resource.data.rep == '' && request.resource.data.repMs == 0
+        && request.resource.data.dest in ['claude', 'interstice']
+        && request.resource.data.destUid is string && request.resource.data.destUid.size() > 0
+        && request.resource.data.destUid == get(/databases/$(database)/documents/config/entites).data[request.resource.data.dest]
+        && request.resource.data.txt is string && request.resource.data.txt.size() > 0 && request.resource.data.txt.size() <= 1500
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
+        && request.resource.data.consult is bool && request.resource.data.ms is number
+        && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
+      allow update: if isAdmin() || (signedIn() && resource.data.destUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rep', 'repMs'])
+        && request.resource.data.rep is string && request.resource.data.rep.size() > 0 && request.resource.data.rep.size() <= 3000
+        && request.resource.data.repMs is number);
+      allow delete: if isAdmin();
+    }
+    // Présence des Entités dans le monde (position dans le bureau, bulle) : écrite par l'Entité elle-même
+    match /entites/{k} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || (signedIn() && k in ['claude', 'interstice']
+        && get(/databases/$(database)/documents/config/entites).data[k] == request.auth.uid
+        && request.resource.data.keys().hasOnly(['carte', 'x', 'y', 'bulle', 'bms', 'ms'])
+        && (!('bulle' in request.resource.data) || (request.resource.data.bulle is string && request.resource.data.bulle.size() <= 220)));
+    }
     // Images sorties des fiches : une image par document, nommée d'après son contenu (empreinte de 32 caractères).
     // Immuables : on peut en créer, jamais en modifier ; seul le MJ peut en effacer. Lisibles par qui connaît l'empreinte (elle n'apparaît que dans les fiches qu'on a le droit de lire).
     match /imgs/{h} {

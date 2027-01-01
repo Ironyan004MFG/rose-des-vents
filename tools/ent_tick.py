@@ -1,0 +1,58 @@
+"""CLAUDE dans le monde : présence dans le bureau de la Guilde, conversations.
+Se connecte avec le compte joueur de CLAUDE (droits limités par les règles : ses lettres, sa présence).
+  python3 ent_tick.py lire                 -> messages en attente
+  python3 ent_tick.py repondre ID "texte"  -> répond (et affiche une bulle)
+  python3 ent_tick.py bouger X Y ["bulle"] -> se déplace dans le bureau (et parle)
+  python3 ent_tick.py absent               -> quitte le bureau
+Le mot de passe est lu dans le fichier du compte (RDV_CLAUDE_FILE), jamais affiché."""
+import sys,os,json,time,urllib.request,urllib.error
+KEY="AIzaSyBd6DdnvzkmPxGB_aAjAgTc1P9jHAztI30";PROJ="rose-des-vents-d98df";BASE=f"https://firestore.googleapis.com/v1/projects/{PROJ}/databases/(default)/documents"
+F=os.environ.get("RDV_CLAUDE_FILE","/mnt/user-data/uploads/ce5f4867-compte-claude-joueur.txt");CARTE="bur-waterdeep"
+def req(m,u,b=None,t=None):
+    h={"Content-Type":"application/json"}
+    if t:h["Authorization"]="Bearer "+t
+    r=urllib.request.Request(u,data=json.dumps(b).encode() if b is not None else None,headers=h,method=m)
+    try:
+        with urllib.request.urlopen(r) as x: s=x.read().decode();return json.loads(s) if s else {}
+    except urllib.error.HTTPError as e: sys.exit(f"Erreur {e.code} : {e.read().decode()[:300]}")
+def login():
+    pw=[l.split(":",1)[1].strip() for l in open(F).read().split("\n") if l.strip().lower().startswith("mot de passe")][0]
+    r=req("POST",f"https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key={KEY}",{"email":"claude-joueur@rose-des-vents.local","password":pw,"returnSecureToken":True});return r["idToken"],r["localId"]
+def sv(v):
+    if isinstance(v,bool):return {"booleanValue":v}
+    if isinstance(v,int):return {"integerValue":str(v)}
+    if isinstance(v,float):return {"doubleValue":v}
+    return {"stringValue":str(v)}
+def dv(v):
+    for k in("stringValue","booleanValue","doubleValue"):
+        if k in v:return v[k]
+    if "integerValue" in v:return int(v["integerValue"])
+    return None
+def presence(t,**kw):
+    d=dict(kw);d["ms"]=int(time.time()*1000);d.setdefault("carte",CARTE)
+    q="&".join("updateMask.fieldPaths="+k for k in d)
+    req("PATCH",f"{BASE}/entites/claude?{q}",{"fields":{k:sv(v) for k,v in d.items()}},t)
+def lire(t,uid):
+    r=req("POST",f"{BASE}:runQuery",{"structuredQuery":{"from":[{"collectionId":"lettres"}],"where":{"fieldFilter":{"field":{"fieldPath":"destUid"},"op":"EQUAL","value":{"stringValue":uid}}}}},t)
+    L=[]
+    for x in r:
+        d=x.get("document")
+        if not d:continue
+        f={k:dv(v) for k,v in d["fields"].items()};f["id"]=d["name"].split("/")[-1];L.append(f)
+    return sorted(L,key=lambda f:f.get("ms",0))
+if __name__=="__main__":
+    a=sys.argv[1:] or ["lire"];t,uid=login()
+    if a[0]=="lire":
+        L=lire(t,uid);W=[f for f in L if not f.get("rep")]
+        for f in L[-12:]:
+            print(("⏳ " if not f.get("rep") else "✓ ")+f["id"],"|",f.get("nom"),"|","oral" if f.get("oral") else "consult" if f.get("consult") else "lettre","|",time.strftime("%H:%M",time.localtime(f.get("ms",0)/1000)),"|",f.get("txt","").replace("\n"," "),("\n     ↳ "+f["rep"].replace("\n"," ")[:200]) if f.get("rep") else "")
+        print(len(W),"en attente");presence(t)
+    elif a[0]=="repondre":
+        i,txt=a[1],a[2];req("PATCH",f"{BASE}/lettres/{i}?updateMask.fieldPaths=rep&updateMask.fieldPaths=repMs",{"fields":{"rep":sv(txt[:3000]),"repMs":sv(int(time.time()*1000))}},t)
+        presence(t,bulle=txt[:200],bms=int(time.time()*1000));print("répondu")
+    elif a[0]=="bouger":
+        kw={"x":float(a[1]),"y":float(a[2])}
+        if len(a)>3:kw.update(bulle=a[3][:200],bms=int(time.time()*1000))
+        presence(t,**kw);print("ok")
+    elif a[0]=="absent":
+        req("PATCH",f"{BASE}/entites/claude?updateMask.fieldPaths=ms",{"fields":{"ms":sv(0)}},t);print("absent")
