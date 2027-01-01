@@ -845,7 +845,7 @@ service cloud.firestore {
         && request.resource.data.nom is string && request.resource.data.nom.size() <= 60
         && request.resource.data.consult is bool && request.resource.data.ms is number
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
-      allow update: if isAdmin() || (signedIn() && resource.data.destUid == request.auth.uid
+      allow update: if isAdmin() || (signedIn() && resource.data.destUid == request.auth.uid && resource.data.rep == ''
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rep', 'repMs'])
         && request.resource.data.rep is string && request.resource.data.rep.size() > 0 && request.resource.data.rep.size() <= 3000
         && request.resource.data.repMs is number);
@@ -857,7 +857,16 @@ service cloud.firestore {
       allow write: if isAdmin() || (signedIn() && k in ['claude', 'interstice']
         && get(/databases/$(database)/documents/config/entites).data[k] == request.auth.uid
         && request.resource.data.keys().hasOnly(['carte', 'x', 'y', 'bulle', 'bms', 'ms'])
+        && (!('x' in request.resource.data) || (request.resource.data.x is number && request.resource.data.x >= 0 && request.resource.data.x <= 80))
+        && (!('y' in request.resource.data) || (request.resource.data.y is number && request.resource.data.y >= 0 && request.resource.data.y <= 80))
+        && (!('carte' in request.resource.data) || (request.resource.data.carte is string && request.resource.data.carte.size() <= 40))
         && (!('bulle' in request.resource.data) || (request.resource.data.bulle is string && request.resource.data.bulle.size() <= 220)));
+    }
+    // Mémoire de chaque Entité : deux carnets (jeu, horsjeu), lisibles par l'Entité et le MJ
+    match /entites/{k}/memoire/{m} {
+      allow read, write: if isAdmin() || (signedIn() && k in ['claude', 'interstice'] && m in ['jeu', 'horsjeu']
+        && get(/databases/$(database)/documents/config/entites).data[k] == request.auth.uid
+        && (request.resource == null || (request.resource.data.keys().hasOnly(['txt', 'ms']) && request.resource.data.txt is string && request.resource.data.txt.size() <= 20000)));
     }
     // Salon de l'Entre-Deux (hors jeu) : le MJ et les deux Entités seulement
     function isEntite() {
