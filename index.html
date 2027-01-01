@@ -10617,7 +10617,8 @@ function wpn90(x,k,o,sw,E,ph2){const it=o.item,steel="#c4c8ce",steelD="#6a6f76",
 /* Personnages « pré-cuits » : chaque silhouette (vêtements, arme, pose, pas de marche) est dessinée UNE fois dans une petite toile,
    puis simplement recopiée et tournée à chaque image, au lieu d'être reconstruite forme par forme 30 fois par seconde. */
 const P90C=new Map(),P90K=new WeakMap();let P90C_PX=0,P90_RAW=false;
-function p90Key(o){let k=P90K.get(o);if(!k){try{k=JSON.stringify(o);}catch(e){k="";}P90K.set(o,k);}return k;}
+/* clé recalculée à chaque appel : certains objets de figurant sont modifiés en cours de route (chapeau, objet tenu) ; une clé gardée en mémoire par objet redonnait l'ancienne silhouette (« changent de tête ») */
+function p90Key(o){try{return JSON.stringify(o);}catch(e){return "";}}
 function ppl90(x,X,Y,s,o,a,ph,mv){if(P90_RAW||!o||o.item==="lute"||window.__p90raw)return ppl90raw(x,X,Y,s,o,a,ph,mv);
   const T=x.getTransform(),ts=Math.hypot(T.a,T.b)||1,dev=s*ts;if(!(dev>0.5)||dev>400)return ppl90raw(x,X,Y,s,o,a,ph,mv);
   const q=Math.pow(2,Math.round(Math.log2(dev)*8)/8),TAU=6.283185307,fr=mv?Math.round((((+ph||0)%TAU+TAU)%TAU)/TAU*12)%12:-1,sit=(typeof PPL_SITQ!=="undefined"&&PPL_SITQ>0.5)?1:0,ok=p90Key(o);if(!ok)return ppl90raw(x,X,Y,s,o,a,ph,mv);
