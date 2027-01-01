@@ -54,3 +54,16 @@ Jamais : PV, notes du MJ, jetons cachés, zones révélées mais hors de sa vue.
 - Un personnage qui sort du champ n'est plus actualisé (sa dernière position connue peut rester en mémoire, pas en perception).
 - Perception courante = 10 dernières paroles ; **journal temporaire de scène** pour tout ce qui a été perçu entre deux réveils (« ne pas être réveillé » ≠ « ne pas avoir été présent »).
 - Fréquence : immédiate à l'arrivée ; au plus une écriture toutes les 5 s sur changement observable ; aucune écriture sans changement ; invalidation immédiate au départ.
+
+# Phase A — Contrôles du MJ (Espace MJ, carte « Entités »)
+
+Pour chaque Entité :
+- Interrupteur **Réveils actifs / suspendus** (suspendre garde les demandes en file).
+- **Réveiller maintenant** : crée une demande manuelle, sans contourner les quotas.
+- **Registre** des 10 dernières demandes : heure, état (DEMANDÉ, PRIS, TERMINÉ, EXPIRÉ), résultat.
+- **Alerte** si une demande reste PRISE plus de 10 min (bail expiré).
+- **Relancer un traitement** (recours exceptionnel) : invalide l'ancien identifiant de traitement, pour qu'une exécution encore active ne puisse ni confirmer ni publier en double.
+- **Annuler une demande** : la termine avec le résultat `cancelled`.
+- L'expiration automatique du bail suffit en temps normal (pas de bouton « Libérer le bail »).
+- **Compteur de courriels** (x / 90) fourni par le script lui-même (consultation authentifiée et horodatée), jamais déduit des demandes Firestore.
+- Le MJ pilote tout sans jamais toucher la base à la main.
