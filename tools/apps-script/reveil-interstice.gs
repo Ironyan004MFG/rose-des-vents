@@ -46,6 +46,7 @@ function envoyerSiPossible_(P, force) {
   var nb = +P.getProperty('nbJour') || 0, dernier = +P.getProperty('dernier') || 0;
   if (nb >= MAX_JOUR || MailApp.getRemainingDailyQuota() < 1) return { ok: false, err: 'plafond', nbJour: nb };
   if (now - dernier < ECART_MS) { planifier_(dernier + ECART_MS - now + 2000); return { ok: true, regroupe: true }; }
+  planifier_(90000);                                                                   // filet : une minuterie de reprise existe AVANT l'envoi, même sans nouveau signal
   P.setProperty('envoiDepuis', String(now)); P.setProperty('attente', '0');           // drapeau remis à zéro AVANT l'envoi ; « envoiDepuis » couvre une interruption
   MailApp.sendEmail(P.getProperty('DEST'), OBJET, 'Du nouveau dans la Rose des Vents. Consulte le Salon et tes lettres.');
   P.deleteProperty('envoiDepuis'); P.setProperty('dernier', String(now)); P.setProperty('nbJour', String(nb + 1));
