@@ -6978,7 +6978,7 @@ function dtChView(a,F,ATS){const C=F.chantier;if(!C||!C.P)return "";const j=+C.P
 const ATL_ARMRE=/armure|bouclier|mailles|cuirasse|demi-plate|clibanion|harnois|broigne|brigandine|\bplate\b/i;
 function atlArmFast(F){const tr=(F&&F.traits)||{};return /tools of the trade|armor crafting|outils du m[ée]tier|fabrication d.armures?/i.test([tr.classe,tr.dons,tr.espece].join(" "));}
 function dtCraftPlan(a){const P0=atlHalf(dtCraftPlan0(a)),F=(ui.feu&&feuId===a.id)?ui.feu:{},t=ui.dtT||"objet";let P=P0;
-  if(P&&!P.err&&(t==="objet"||t==="magie")&&ATL_ARMRE.test(String(P.n||""))&&atlArmFast(F))P=Object.assign({},P,{j:Math.max(0.5,Math.round(P.j)/2),note:(P.note||"")+" 🛡️ Tools of the Trade : une armure se fabrique deux fois plus vite."});
+  if(P&&!P.err&&(t==="objet"||t==="magie")&&ATL_ARMRE.test(String(P.n||""))&&atlArmFast(F))P=Object.assign({},P,{j:Math.max(0.5,Math.round(P.j)/2),jr:Math.max(0.5,Math.round(+P.jr||P.j*2)/2),note:(P.note||"")+" 🛡️ Tools of the Trade : une armure se fabrique deux fois plus vite."});
   if(!P||P.err)return P;
   if(t==="objet"&&!crOk(F,P.item.n))return Object.assign({},P,{err:P.item.n+" impossible à fabriquer – il vous manque la maîtrise : "+crNeed(P.item.n)+"."});
   if(t==="potion"&&!crHas(F,"herbo")&&!(P.item.type==="magique"&&crHas(F,"alchimiste")))return Object.assign({},P,{err:P.n+" impossible à fabriquer – il vous manque la maîtrise : matériel d'herboriste"+(P.item.type==="magique"?" ou d'alchimiste":"")+"."});
@@ -7134,7 +7134,9 @@ function atlEv(A,F,S,w){const E=ATL_EVC[S.ev],O=E&&(w==="a"?E[1]:E[2]);S.ev=null
   const p0=S.prog,q0=S.qual,i0=S.inst;S.prog=atlCl(S.prog+(e.prog||0));S.qual=atlCl(S.qual+(e.qual||0));S.inst=atlCl(S.inst+(e.inst||0));S.lastD={prog:S.prog-p0,qual:S.qual-q0,inst:S.inst-i0,ms:Date.now()};
   S.log.push('🎲 <em>'+esc(E[0])+'</em> → '+esc(O[0])+' <span class="desc">('+atlFx(S.lastD)+')</span>');S.msg=txt+"<div class=\"atlovd\">"+atlFx(S.lastD)+"</div>";S.n1=0;
   return S.inst>=100?"boum":"ok";}
-function atlXp(A,S,pct){const L=AR_XP_LOW[Math.max(1,Math.min(20,charLevel(A)||1))-1];return Math.max(1,Math.min(12800,Math.round(L/4*Math.max(0.5,+S.jr||(+S.j||0.5)*2)*pct/100)));}
+// XP d'un ouvrage : temps des règles × un quart du budget « Faible » par jour, ajusté par le jet ; plafonné à une demi-tranche de niveau (pas de niveau entier d'un seul coup)
+function atlXpCap(A){const lv=Math.max(1,Math.min(20,charLevel(A)||1));if(lv>=20)return 12800;return Math.max(25,Math.round((XP_LEVELS[lv]-XP_LEVELS[lv-1])/2));}
+function atlXp(A,S,pct){const L=AR_XP_LOW[Math.max(1,Math.min(20,charLevel(A)||1))-1];return Math.max(1,Math.min(atlXpCap(A),Math.round(L/4*Math.max(0.5,+S.jr||(+S.j||0.5)*2)*pct/100)));}
 // Jet final : 18+ = un cran de qualité ; 20 naturel = potion du niveau supérieur ; 20+ = XP et un marchand qui veut être fourni
 const ATL_POT=["Potion de soins","Potion de soins supérieurs","Potion de soins majeurs"];
 function atlUp(item){const i=ATL_POT.indexOf(item.n);if(i<0||i>=ATL_POT.length-1)return null;const m=SHOP_MAGIC.find(x=>x[0]===ATL_POT[i+1]);return m?Object.assign({},item,{n:m[0],valeur:m[1],rar:m[2],type:"magique"}):null;}
