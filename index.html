@@ -4362,7 +4362,25 @@ function dmNode(x,y){if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue
   if(tg==="INPUT"){const ty=(x.type||"").toLowerCase();if(ty==="checkbox"||ty==="radio"){const c=y.hasAttribute("checked");if(x.checked!==c)x.checked=c;}else if(ty!=="file"){const v=y.getAttribute("value")||"";if(x.value!==v)x.value=v;}}
   else if(tg==="SELECT"){const o=[...x.options],i=o.findIndex(op=>op.hasAttribute("selected")),k=i>=0?i:(x.multiple?-1:0);if(!x.multiple&&k>=0&&x.selectedIndex!==k)x.selectedIndex=k;}
   else if(tg==="DETAILS"){const op=y.hasAttribute("open");if(x.open!==op)x.open=op;}}
-function render(){if(RD_SNAP>0){renderSoon();return;}const __t=performance.now();try{return renderRaw();}finally{pstAdd("pg",performance.now()-__t);}}
+/* Fenêtres à remplir (terminer la quête, confirmer le groupe, rapport, inscription) : une mise à jour reçue pendant qu'on écrit ne doit ni effacer la saisie, ni remonter la fenêtre.
+   1) pendant la frappe, le redessin de la page attend une courte pause (un clic ou un envoi le laisse passer tout de suite) ;
+   2) au redessin, tous les champs touchés, les volets ouverts, le curseur et la position de défilement de la fenêtre sont remis comme ils étaient. */
+const MD_FORMS="#completeform,#groupform,#reportform,#signform";let MD_TYP=0,MD_TO=0;
+["input","change"].forEach(ev=>document.addEventListener(ev,e=>{const t=e.target;if(!t||!t.closest||!t.closest(MD_FORMS))return;t.__mdT=true;if(ev==="input"&&/^(TEXTAREA|INPUT)$/.test(t.tagName)&&!/^(checkbox|radio)$/.test(t.type))MD_TYP=Date.now();},true));
+["click","submit"].forEach(ev=>window.addEventListener(ev,()=>{MD_TYP=0;},true));
+function mdWait(){if(!MD_TYP||Date.now()-MD_TYP>1200)return false;const ae=document.activeElement;if(!ae||!ae.closest||!ae.closest(MD_FORMS))return false;if(!MD_TO)MD_TO=setTimeout(()=>{MD_TO=0;render();},1300-(Date.now()-MD_TYP));return true;}
+function mdKey(el){const t=el.type;return el.id+((t==="checkbox"||t==="radio")?"|"+(el.getAttribute("data-sid")||el.getAttribute("data-k")||el.value):"");}
+function mdFields(){return [...document.querySelectorAll(MD_FORMS)].flatMap(f=>[...f.querySelectorAll("input[id],select[id],textarea[id]")]);}
+function mdBoxes(){return [...document.querySelectorAll(".modal-bg,.modal")].map(e=>{const m=e.classList.contains("modal")?e:e.querySelector(".modal");return [e.className+"|"+(m?(m.id||"")+"|"+(m.getAttribute("aria-labelledby")||"")+"|"+(m.getAttribute("data-step")||""):""),e];});}
+function mdSave(same){const S={sc:{},f:{},d:{},foc:null};mdBoxes().forEach(([k,e])=>{S.sc[k]=e.scrollTop;});if(!same)return S;
+  mdFields().forEach(el=>{if(el.__mdT)S.f[mdKey(el)]=/^(checkbox|radio)$/.test(el.type)?el.checked:el.value;});
+  document.querySelectorAll(MD_FORMS).forEach(f=>f.querySelectorAll("details").forEach((d,i)=>{S.d[f.id+"|"+i]=d.open;}));
+  const ae=document.activeElement;if(ae&&ae.id&&ae.closest&&ae.closest(MD_FORMS)){S.foc={id:ae.id,a:null};try{S.foc.a=ae.selectionStart;S.foc.b=ae.selectionEnd;}catch(e){}}return S;}
+function mdBack(S){mdFields().forEach(el=>{const k=mdKey(el);if(!(k in S.f))return;el.__mdT=true;if(/^(checkbox|radio)$/.test(el.type)){if(el.checked!==S.f[k])el.checked=S.f[k];}else if(el.value!==S.f[k])el.value=S.f[k];});
+  document.querySelectorAll(MD_FORMS).forEach(f=>f.querySelectorAll("details").forEach((d,i)=>{const o=S.d[f.id+"|"+i];if(o!=null&&d.open!==o)d.open=o;}));
+  if(S.foc){const el=document.getElementById(S.foc.id);if(el){if(document.activeElement!==el)el.focus({preventScroll:true});try{if(S.foc.a!=null&&(el.selectionStart!==S.foc.a||el.selectionEnd!==S.foc.b))el.setSelectionRange(S.foc.a,S.foc.b);}catch(e){}}}
+  mdBoxes().forEach(([k,e])=>{const y=S.sc[k];if(y&&Math.abs(e.scrollTop-y)>1)e.scrollTop=y;});}
+function render(){if(mdWait())return;if(RD_SNAP>0){renderSoon();return;}const __t=performance.now();try{return renderRaw();}finally{pstAdd("pg",performance.now()-__t);}}
 function renderRaw(){if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO){clearTimeout(RD_TO);RD_TO=0;}termsCtx=null;setTimeout(tlAideUi,0);
   if(isAdmin&&butins.length)lootDeliver();
   qlSync();
@@ -4487,6 +4505,7 @@ function renderRaw(){if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO)
   const keep={}; if(render.lastForm===formKey)["f-titre","f-bureau","f-type","f-rang","f-statut","f-lieu","f-recompense","f-pogroupe","f-niveau","f-jmin","f-jmax","f-date","f-desc","f-maj","ev-notes","ev-ntitre","ev-ntexte","ev-seuil","n-titre","n-cat","n-reg","n-contenu","n-search","nw-titre","nw-reg","nw-texte","f-name","f-addname","f-advnom","f-advjoueur","w-titre","w-ordre","w-contenu","f-pts","c-date","c-res","c-resume","g-date","r-texte","pl-date","pl-heure","c2-titre","c2-cat","c2-reg","c2-quete","c2-contenu","c-search","p-nom","p-espece","p-classe","p-desc","p-bg","p-don"].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.type==="checkbox"?el.checked:el.value;});
   if(render.lastForm===formKey)document.querySelectorAll('#manform [id^="mf-"]:not([type=file]),#manform input[data-mm],#genform [id^="gen-"],#completeform [id^="csq-"],#completeform [id^="cobj-"],#c-dmnotes,#c-writer').forEach(el=>{keep[el.id]=el.type==="checkbox"?el.checked:el.value;});
   const sup=document.getElementById("f-super");if(sup&&render.lastForm===formKey)keep["f-super"]=sup.checked;
+  const mdS=mdSave(render.lastForm===formKey);
   render.lastForm=formKey;
   const ptKeep={};let ptFoc=null,ptSel=null;
   {document.querySelectorAll(".partie input[id],.partie select[id],.partie textarea[id],#loot-add input[id],#loot-add select[id]").forEach(el=>{if(el.value!==""&&!el.closest(".ecdm"))ptKeep[el.id]=el.value;});
@@ -4505,6 +4524,7 @@ function renderRaw(){if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO)
     t.querySelectorAll("tbody tr").forEach(tr=>Array.from(tr.children).forEach((c,i)=>{if(hs[i])c.setAttribute("data-label",hs[i]);}));});
   Object.keys(keep).forEach(id=>{const el=document.getElementById(id);if(el){if(el.type==="checkbox")el.checked=keep[id];else el.value=keep[id];}});
   if(focusId){const f=document.getElementById(focusId);if(f&&f.focus)f.focus({preventScroll:true});}
+  try{mdBack(mdS);}catch(e){console.error("fenêtre",e);}
   try{ecAfter();}catch(e){console.error(e);}
   ptSplitSet();if(scSame&&Math.abs(window.scrollY-scY)>2)window.scrollTo(0,scY);
   // et le panneau de droite (onglets Scénario, Écran…) garde aussi sa position
