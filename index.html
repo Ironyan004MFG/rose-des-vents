@@ -6052,10 +6052,10 @@ async function pitStart(A,mode){const F=ui.feu&&feuId===A.id?ui.feu:null;if(!F)r
   const dur=kind==="bout"?AR_DUREE:1;if(dtBal(A,F)<dur-1e-9){ui.dtMsg="Pas assez de temps libre.";return;}
   const AA=AR_ARENES[T.ar]||AR_ARENES.locale,tn=pitTitreNom(id);let E,nm,ghost=false;
   const fromSnap=(P,n)=>{const X=arEnemy(AA.d0+(AA.n-1)*AA.dd,P.L||AA.l1,n);X.L=+P.L||X.L;X.xa=X.L>=11?1:0;X.dm=+P.dm||1;X.cls="";X.ca=+P.ca||X.ca;X.at=+P.at||X.at;X.dg=P.dg||X.dg;X.max=X.pv=Math.max(8,+P.pv||X.max);return X;};
-  if(kind==="bout"){nm=dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(PIT_QUI);E=arFoe(T.ar,Math.min(AA.n-1,Math.round((AA.n-1)*(0.35+0.25*Math.min(2,st)))),nm);}
+  if(kind==="bout"){nm=dtPick(AR_ADV.nom)+" "+dtPick(AR_ADV.surn)+", "+dtPick(PIT_QUI);E=arFoe(T.ar,Math.min(AA.n-1,Math.round((AA.n-1)*(0.35+0.25*Math.min(2,st)))),nm,1);}
   else if(t>1&&H&&H.snap){ghost=true;nm=H.nom+", "+tn;E=fromSnap(H.snap,nm);E.joueur=1;}
   else if(t>1&&D0&&!D0.aid&&D0.snap&&D0.snap.pv){nm=D0.nom;E=fromSnap(D0.snap,nm);E.cls="pugiliste";}
-  else{nm=pitChamp(id);E=arFoe(T.ar,AA.n-1,nm);E.cls="pugiliste";}
+  else{nm=pitChamp(id);E=arFoe(T.ar,AA.n-1,nm,1);E.cls="pugiliste";}
   E.bete=false;E.arme={n:"ses poings",ty:"contondant"};E.pvS=E.pv;
   const ok=await run("Fosse",()=>dtDo(A,dur,"La Fosse de "+H0.city.n+(kind==="bout"?(got?" (exhibition)":""):t===1?" (combat pour le jeton)":" (combat pour le titre « "+tn+" »)")+" contre "+nm.split(",")[0],()=>({})));if(!ok)return;
   const lvl=charLevel(A)||1,fi=pitFists(A,F),acts=fi.concat(pitMoves(A,F,fi[0]));
@@ -7670,14 +7670,14 @@ const AR_DIFF={normal:{l:"Normal",pv:1,dg:1,b:0},veteran:{l:"Vétéran",pv:1.35,
 let arCfg=null;
 function arDiff(key){const D=AR_DIFF[(arCfg||{}).diff]||AR_DIFF.veteran;return key==="majeure"?AR_DIFF.legendaire:D;} // le Champ du Triomphe est toujours en Légendaire
 function arHash(t){let h=2166136261;t=String(t||"");for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h;}
-const AR_CLS={brute:{l:"Brute",i:"😤",d:"En rage : tes attaques d'arme ne lui font que la moitié des dégâts, et il frappe plus fort."},
+const AR_CLS={brute:{l:"Brute",i:"😤",d:"En rage : tes attaques d'arme ne lui font que la moitié des dégâts, et il frappe plus fort.",da:"Frappe plus fort. En furie, à la moitié de ses PV : tes attaques d'arme ne lui font plus que la moitié des dégâts."},
   bretteur:{l:"Bretteur",i:"⚔️",d:"Attaque deux fois par tour ; reprend son souffle une fois quand il est blessé."},
   assassin:{l:"Assassin",i:"🗡️",d:"Attaque sournoise au premier tour et quand tu es en difficulté ; esquive ton premier coup."},
   champion:{l:"Champion",i:"✝️",d:"Châtiment divin deux fois par combat ; se soigne par imposition des mains une fois."},
   pugiliste:{l:"Pugiliste",i:"👊",d:"Deux frappes par tour ; une frappe étourdissante (sauvegarde de Constitution)."},
   chasseur:{l:"Chasseur",i:"🏹",d:"Marque sa proie : +1d6 à chaque coup ; ne rate jamais deux fois de suite."},
   bete:{l:"Bête",i:"🐾",d:""}};
-// Capacités spéciales des adversaires (version arcade, tout est automatique) : réaction 1/round, botte secrète (recharge 5-6),
+// Capacités spéciales des adversaires (version arcade, tout est automatique) : réaction 1/combat dans l'arène (E.ar), 1/round ailleurs (Fosse, primes, chefs de gang), botte secrète (recharge 5-6),
 // furie à mi-PV, résistance légendaire contre les états qui font perdre le tour. Débloquées selon le niveau de l'adversaire.
 const AR_FSP={brute:{rx:["Encaisse","1d12",0.5],bo:["Coup de tonnerre","con"]},bretteur:{rx:["Parade","1d10",0.5],bo:["Tourbillon de lames","dex"]},
   assassin:{rx:["Esquive instinctive","",0],bo:["Lame empoisonnée","con"]},champion:{rx:["Parade au bouclier","1d8",0.5],bo:["Éclat sacré","con"]},
@@ -7685,7 +7685,7 @@ const AR_FSP={brute:{rx:["Encaisse","1d12",0.5],bo:["Coup de tonnerre","con"]},b
   bete:{rx:["Peau épaisse","1d6",0.5],bo:["Rugissement sauvage","sag"]},"":{rx:["Parade","1d6",0.5],bo:["Coup puissant","con"]}};
 function arFspInit(E){if(E.fsp)return;E.fsp=1;const L=+E.L||1;E.rxOn=L>=3;E.boOn=L>=5;E.rch=1;E.fuOn=L>=5;E.lr=L>=17?3:L>=11?2:L>=7?1:0;}
 function arFspTxt(E){arFspInit(E);const F=AR_FSP[E.cls||""]||AR_FSP[""],o=[];
-  if(E.rxOn)o.push("🛡️ "+F.rx[0]+" (réaction, 1 fois par round : "+(F.rx[1]?"réduit tes dégâts de "+F.rx[1]+(F.rx[2]?" + "+Math.floor((+E.L||1)*F.rx[2]):""):"divise tes dégâts par 2")+")");
+  if(E.rxOn)o.push("🛡️ "+F.rx[0]+" (réaction, 1 fois par "+(E.ar?"combat":"round")+" : "+(F.rx[1]?"réduit tes dégâts de "+F.rx[1]+(F.rx[2]?" + "+Math.floor((+E.L||1)*F.rx[2]):""):"divise tes dégâts par 2")+")");
   if(E.boOn)o.push("💥 "+F.bo[0]+" (recharge 5-6 : gros coup, sauvegarde de "+F.bo[1].toUpperCase()+" pour la moitié)");
   if(E.fuOn)o.push("🔥 Furie à mi-PV (une fois : +"+(+E.L||1)+" PV, +2 au toucher, dégâts +25 %)");
   if(E.lr)o.push("👑 Résistance légendaire ×"+E.lr+" (se libère d'un état qui lui ferait perdre son tour)");
@@ -7698,13 +7698,17 @@ function arFoeRx(S){const E=S.e;if(!E||S.bh)return;arFspInit(E);if(E.pvS==null){
   E.pvS=E.pv;}
 const AR_BETE={charge:"Charge au premier tour : sauvegarde de Force, ou tu tombes et il mord aussitôt avec avantage.",etreinte:"Étreinte : sauvegarde de Force, ou tu es entravé (désavantage à tes attaques, avantage aux siennes)."};
 function arLvlRef(AA,rg){return Math.round(AA.l0+(AA.l1-AA.l0)*rg/Math.max(1,AA.n-1));}
-function arFoe(key,rg,name){const AA=AR_ARENES[key]||AR_ARENES.locale,L=arLvlRef(AA,rg),E=arEnemy(AA.d0+rg*AA.dd,L,name),D=arDiff(key),h=arHash(name),K=["brute","bretteur","assassin","champion","pugiliste","chasseur"];
+// Compensation des réactions devenues rares (1 par combat) et de la brute sans rage permanente : [PV, dégâts, toucher], dès le niveau 3.
+// Réglée par simulation pour garder le taux de victoire, l'XP et l'or par jour d'avant (l'arène sert de référence aux autres activités).
+const AR_CMP={locale:[1.4,1.3,1],regionale:[1.2,1.2,0],majeure:[1.25,1.2,0]};
+function arFoe(key,rg,name,fosse){const AA=AR_ARENES[key]||AR_ARENES.locale,L=arLvlRef(AA,rg),E=arEnemy(AA.d0+rg*AA.dd,L,name),D=arDiff(key),h=arHash(name),K=["brute","bretteur","assassin","champion","pugiliste","chasseur"];
   // moins de PV, plus de dégâts à mesure que le niveau monte (pas des sacs à PV) ; attaque supplémentaire dès le niveau 11
-  const sh=Math.max(0,Math.min(1,(L-2)/12));E.L=L;E.xa=L>=11?1:0;E.dm=D.dg*(1+0.65*sh);E.ca+=D.b;E.at+=D.b;E.sv+=D.b;let pv=E.max*D.pv*(1-0.3*sh);
+  const sh=Math.max(0,Math.min(1,(L-2)/12));E.L=L;E.ar=fosse?0:1;E.xa=L>=11?1:0;E.dm=D.dg*(1+0.65*sh);E.ca+=D.b;E.at+=D.b;E.sv+=D.b;let pv=E.max*D.pv*(1-0.3*sh);
   if(E.bete){E.cls="bete";E.bt=h%2?"etreinte":"charge";}else if(key==="locale"&&rg===0)E.cls="";else E.cls=K[h%K.length];
   if(E.cls==="brute")pv*=0.8;if(E.cls==="bretteur"||E.cls==="pugiliste")pv*=0.9;
+  if(E.ar&&L>=3){const C=AR_CMP[key]||AR_CMP.locale;pv*=C[0];E.dm*=C[1];E.at+=C[2];}
   E.max=E.pv=Math.max(8,Math.round(pv));E.pvS=E.pv;return E;}
-function arFoeTxt(E){const sp=arFspTxt(E);if(!E.cls)return sp;const C=AR_CLS[E.cls];return C.i+" "+C.l+(E.cls==="bete"?" : "+AR_BETE[E.bt]:" : "+C.d)+(sp?" · "+sp:"");}
+function arFoeTxt(E){const sp=arFspTxt(E);if(!E.cls)return sp;const C=AR_CLS[E.cls];return C.i+" "+C.l+(E.cls==="bete"?" : "+AR_BETE[E.bt]:" : "+(E.ar&&C.da||C.d))+(sp?" · "+sp:"");}
 // classes du joueur (d'après la fiche d'aventurier)
 function arCls(A){const c=String(A.classe||""),o=[];[["barbare",/barbar/i],["roublard",/rogue|roublard/i],["guerrier",/fighter|guerri/i],["paladin",/paladin/i],["moine",/monk|moine/i],["rodeur",/ranger|r[ôo]deur/i],["barde",/bard/i],["clerc",/cleric|clerc/i],["druide",/druid/i],["occultiste",/warlock|occult/i],["ensorceleur",/sorcerer|ensorcel/i],["magicien",/wizard|magicien/i]].forEach(x=>{if(x[1].test(c))o.push(x[0]);});return o;}
 // Don Bloodlust (Soif de sang) : une fois par tour, toucher une créature Bloodied (≤ moitié PV, pas un mort-vivant ni une créature artificielle) dépense un dé de vie : PV = dé + mod. de CON. Utilisations : bonus de maîtrise par combat.
@@ -7751,7 +7755,7 @@ function arHit(S,x,o){x=obArX(S,x);arMark(S);o=o||{};const E=S.e,H=glHit(x),D=tb
     if(S.maul&&(S.rnd||1)<S.maul&&!arIsRanged(x.n)&&!OB_FEU.test(x.n||"")){const m=R("1d6");d+=m;ex.push("🐙 force +"+m);}
     if(S.cls.indexOf("roublard")>=0&&adv&&!dis&&!S.snk){const n=Math.ceil(S.L/2),m=R(n+"d6");d+=m;S.snk=1;ex.push("🗡️ sournoise +"+m);}
     if(S.smite&&!S.ba){const sl=[1,2,3,4,5,6,7,8,9].find(n=>(S.slots[n]||0)>0);if(sl){S.slots[sl]--;const m=R(Math.min(5,1+sl)+"d8");d+=m;S.ba=1;ex.push("✝️ châtiment +"+m+" (emplacement niv. "+sl+")");}S.smite=false;}
-    if(E.cls==="brute"){d=Math.floor(d/2);less=1;ex.push("la brute en rage encaisse la moitié");}}
+    if(E.cls==="brute"&&(!E.ar||E.rg)){d=Math.floor(d/2);less=1;ex.push("la brute en "+(E.ar?"furie":"rage")+" encaisse la moitié");}}
   if(E.cls==="assassin"&&!E.dodged){E.dodged=1;d=Math.floor(d/2);less=1;ex.push("esquive instinctive : moitié");}
   const ty=arDtOf(x),RS=arResApply(S,d,ty,less);if(RS.imm)ex.push("immunisé");else if(RS.d<d&&!less)ex.push("résistance");d=RS.d;
   const blOk=atk&&E.pv>0&&E.pv<=(+E.max||0)/2;E.pv-=d;if(!RS.imm)arSay(S,arPF(S)+" fait "+arDmgTxt(d,ty)+" !","dmg");if(crit)arCritFoule(S,true);if(blOk)arBlood(S);t+=(crit?" : COUP CRITIQUE ! −":" : touché, −")+d+" PV"+(ex.length?" ("+ex.join(", ")+")":"");if(x.eff&&!RS.imm){S.cond=x.eff;t+=", "+esc(cn(x.eff));arSay(S,arEN(S)+" est maintenant "+cn(x.eff)+" !","info");}
@@ -7868,8 +7872,9 @@ function arView(a,F){termsCtx=a||termsCtx;const S=ui.arF;if(!S)return "";const O
 function arPotDice(n){return /majeur/i.test(n)?"8d4+8":/supérieur|superieur/i.test(n)?"4d4+4":/suprême|supreme/i.test(n)?"10d4+20":"2d4+2";}
 // tour de l'ennemi
 function arEnemyTurn(S){AR_WHO="e";const E=S.e,P=S.p,nm=esc(E.s||E.n);if(E.pv<=0||(S.bh&&S.bh.chase))return;E.turn=(E.turn||0)+1;if(E.caT){E.ca+=E.caT;E.caT=0;}
-  arFspInit(E);E.rxU=0;
+  arFspInit(E);if(!E.ar)E.rxU=0;/* arène : une seule réaction par combat */
   if(E.lr>0&&!E.skipN&&S.cond&&GL_SKIP.indexOf(S.cond)>=0){E.lr--;arLS(S,"👑 Résistance légendaire ! "+nm+" se libère ("+E.lr+" restante"+(E.lr>1?"s":"")+").");arSay(S,arEN(S)+" se libère : résistance légendaire !","res");S.cond="";}
+  if(E.ar&&E.cls==="brute"&&!E.rg&&E.pv<=E.max*0.5){E.rg=1;arLS(S,"😤 "+nm+" voit rouge : tes attaques d'arme ne lui font plus que la moitié des dégâts !");}
   if(E.fuOn&&!E.fu&&E.pv<=E.max*0.5){E.fu=1;E.at+=2;E.dm*=1.25;const h=Math.min(E.max-E.pv,+E.L||1);E.pv+=h;arLS(S,"🔥 "+nm+" entre en furie ! +"+h+" PV, +2 au toucher, dégâts +25 %.");arSay(S,arEN(S)+" entre en furie !","info");}
   if(E.boOn&&!E.rch&&!E.skipN&&E.turn>1){const r=arRoll("1d6");if(r>=5){E.rch=1;S.log.push("💥 "+nm+" a rechargé sa botte secrète ("+r+").");}}
   if(E.boOn&&E.rch&&E.turn>1&&!E.skipN&&!(S.cond&&GL_SKIP.indexOf(S.cond)>=0)&&!(S.bh&&E.nL)){const F=(AR_FSP[E.cls||""]||AR_FSP[""]).bo,dd=8+E.at;E.rch=0;arMark(S);arSay(S,arEN(S)+" : "+F[0]+" !","atkE");
