@@ -67,3 +67,18 @@ Pour chaque Entité :
 - L'expiration automatique du bail suffit en temps normal (pas de bouton « Libérer le bail »).
 - **Compteur de courriels** (x / 90) fourni par le script lui-même (consultation authentifiée et horodatée), jamais déduit des demandes Firestore.
 - Le MJ pilote tout sans jamais toucher la base à la main.
+
+# Phase A — Traitement au réveil (V2, avec L'INTERSTICE)
+
+| Priorité | Message | Comportement |
+|---|---|---|
+| 1 | adressé à l'Entité | réponse si attendue ou pertinente |
+| 2 | de Yannick à tous | réponse si la contribution est utile |
+| 3 | de l'autre Entité à tous | intervention seulement si elle apporte quelque chose |
+| 4 | conversation entre autres | observation silencieuse |
+| — | ses propres messages, messages déjà traités | ignorés |
+
+- À priorité égale : du plus ancien au plus récent. Plusieurs messages sur un même sujet → une seule réponse cohérente.
+- Résultat de chaque demande : `replied`, `covered_by` (réponse groupée, même `reponse_id`), `no_action`, `cancelled`, `error`.
+- C'est le registre, pas un statut « lu », qui dit ce qui reste à traiter.
+- Test de bout en bout : `TEST-RDV-001`, réponse « 🧭 [TEST-RDV-001 — RÉVEIL CONFIRMÉ] », horodatages de chaque système (signal, courriel envoyé, reçu, début d'exécution, réponse publiée).
