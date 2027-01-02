@@ -4666,7 +4666,9 @@ function ecFoeSync(){const P=ui.pt;if(!P||!P.liste)return;const E=ecP(),R=ecResO
   const setDown=(t,d,x)=>{if(d){if(t.down)return;t.down=1;if(t.sp&&t.sp.t==="b"&&!t.mort){t.mort=true;t.dmort=1;}if(t.k!=="pj")ptLog("Écran : "+x.nom+" est hors de combat.");}else if(t.down){delete t.down;if(t.dmort){t.mort=false;delete t.dmort;}}};
   P.liste.forEach(x=>{const d=x.pv<=0&&(+x.pvMax||0)>0;
     if(x.kind==="pj"){const nk=ptNorm(x.nom).trim();cards.forEach(c=>(c.tokens||[]).forEach(t=>{if(t.k==="pj"&&ptNorm(t.n).trim()===nk)setDown(t,d,x);}));return;}
-    R.forEach(t=>{if(t.cid===x.cid)setDown(t,d,x);});cards.forEach(c=>(c.tokens||[]).forEach(t=>{if(t.cid===x.cid)setDown(t,d,x);}));
+    /* Bloodied : 🩸 à la moitié des PV, 🩸🩸 au quart (ennemis et PNJ, visible de tous) */
+    const mx=+x.pvMax||0,bl=!d&&mx>0?(x.pv<=mx/4?2:x.pv<=mx/2?1:0):0,setBl=t=>{if(bl)t.bl=bl;else delete t.bl;};
+    R.forEach(t=>{if(t.cid===x.cid){setDown(t,d,x);setBl(t);}});cards.forEach(c=>(c.tokens||[]).forEach(t=>{if(t.cid===x.cid){setDown(t,d,x);setBl(t);}}));
     if(d){seen[x.cid]=1;return;}
     if(!seen[x.cid]&&P.combat&&!has(x.cid)){const t={id:ptUid(),k:x.camp==="allie"?"pnj":"en",n:x.nom,cid:x.cid,vis:true,camp:x.camp==="allie"?"allie":"ennemi"},im=ecImgOfCombatant(x);if(im)t.img=im;R.push(t);}
     if(P.combat)seen[x.cid]=1;});}
@@ -16167,6 +16169,8 @@ function trBanner(a){const T=trFx(a);if(!T)return "";const b=trPb(a),x='<div cla
 function avFormeTok(av){if(!av||!av.forme)return "";const c=avFormes(av).find(x=>x.id===av.forme);return c&&c.token?c.token:"";}
 function ecAvOf(nm){const k=ptNorm(nm||"").trim();return aventuriers.find(a=>!a.pnj&&ptNorm(a.nom).trim()===k)||aventuriers.find(a=>!a.pnj&&ptNorm(a.nom).trim().split(" ")[0]===k.split(" ")[0])||null;}
 // Hors de combat : gros X rouge ; joueur inconscient : pastille 💤 (en haut à droite, visible même sous une figurine)
+function ecBlMark(x,k,s){const q=EC_ROAMPOS.get(k)||[k.x,k.y],n=Math.min(2,+k.bl||0);if(!n)return;const fs=Math.max(10,Math.round(s*0.3));x.save();x.filter="none";x.font=fs+"px serif";x.textAlign="center";x.textBaseline="middle";x.shadowColor="rgba(0,0,0,.8)";x.shadowBlur=3;
+  for(let i=0;i<n;i++)x.fillText("🩸",q[0]*s-s*0.38+i*fs*0.7,q[1]*s-s*0.38);x.restore();}
 function ecDownMark(x,X,Y,s,pj){x.save();x.filter="none";
   if(pj){const bx=X+s*0.4,by=Y-s*0.4,br=Math.max(8,s*0.21);x.fillStyle="#3b2a5c";x.beginPath();x.arc(bx,by,br,0,6.283);x.fill();x.strokeStyle="#fff";x.lineWidth=Math.max(1.5,s*0.035);x.stroke();x.font=Math.round(br*1.1)+"px serif";x.textAlign="center";x.textBaseline="middle";x.fillStyle="#fff";x.fillText("💤",bx,by+1);x.restore();return;}
   const r=s*0.33;x.lineCap="round";[["rgba(0,0,0,.65)",s*0.17],["#e0261b",s*0.11]].forEach(o=>{x.strokeStyle=o[0];x.lineWidth=Math.max(3,o[1]);x.beginPath();x.moveTo(X-r,Y-r);x.lineTo(X+r,Y+r);x.moveTo(X+r,Y-r);x.lineTo(X-r,Y+r);x.stroke();});x.restore();}
@@ -17305,7 +17309,7 @@ function ecDraw(r,t,dt){if(!window.__rdvImgDone&&window.__rdvImgGo)window.__rdvI
     x.fillStyle=k.k==="pj"?"#1b140c":"#fff";x.font="700 "+Math.round(s*0.42)+"px serif";x.textAlign="center";x.textBaseline="middle";x.fillText(String(k.n||"?").slice(0,1).toUpperCase(),X,Y+1);x.globalAlpha=1;}}
 }
   // les jetons de plusieurs cases (zones : Rayon de lune…) sont dessinés en premier, donc SOUS les autres jetons
-  (st.tokens||[]).slice().sort((a,b)=>(+b.cases||1)-(+a.cases||1)).forEach(k=>{if(!k.down||k.deco){drawTok(k);return;}const q=EC_ROAMPOS.get(k)||[k.x,k.y],seen=(V&&V.tokSeen(q[0],q[1]))||!(st.fog&&st.fog.on);
+  (st.tokens||[]).slice().sort((a,b)=>(+b.cases||1)-(+a.cases||1)).forEach(k=>{if(!k.down||k.deco){drawTok(k);if(k.bl&&!k.down&&!k.deco&&k.k!=="pj")ecBlMark(x,k,s);return;}const q=EC_ROAMPOS.get(k)||[k.x,k.y],seen=(V&&V.tokSeen(q[0],q[1]))||!(st.fog&&st.fog.on);
     x.save();x.filter="grayscale(1) opacity(.5)";drawTok(k);x.restore();
     if(tv&&k.k!=="pj"&&k.k!=="inv"&&(!k.vis||!seen))return;ecDownMark(x,q[0]*s,q[1]*s,s,k.k==="pj");});
   
