@@ -18406,14 +18406,26 @@ document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.shiftKey&&(e.key==="P"||
    au-delà de 60 faces en cache, les plus anciennes sont libérées (textures rendues à la carte graphique). */
 function diceLight(box){try{const F=box.DiceFactory;if(F._rdvLight)return;F._rdvLight=1;const cts=F.calc_texture_size.bind(F);const cap=(()=>{try{return ((navigator.deviceMemory||8)<=4||Math.min(screen.width,screen.height)<700||ecLowMem())?16:32;}catch(e){return 32;}})();F.calc_texture_size=e=>Math.min(cap,cts(e));F.setBumpMapping(false);
   const ctm=F.createTextMaterial.bind(F);F.createTextMaterial=function(...a){const r=ctm(...a);try{const C=F.materials_cache,ks=Object.keys(C);if(ks.length>60&&!(box.diceList||[]).length){ks.forEach(k=>{const m=C[k];try{m&&m.composite&&m.composite.dispose&&m.composite.dispose();m&&m.bump&&m.bump.dispose&&m.bump.dispose();}catch(e){}});F.materials_cache={};}}catch(e){}return r;};}catch(e){console.warn("diceLight",e);}}
+function dice3dDrop(B){window.__diceDrop=Date.now();try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}}
+/* puces graphiques intégrées : une scène 3D grande comme la carte restait en mémoire après chaque lancer. On la ferme après une minute sans lancer,
+   jamais pendant que des dés sont affichés ; le lancer suivant la rouvre. */
+const DICE_REPOS=60000;
+function dice3dRepos(tout){const n=performance.now();Object.keys(DICE3D_HOST).forEach(k=>{const B=DICE3D_HOST[k];if(!B||(!tout&&(B.occ||n-(B.der||0)<DICE_REPOS||(B.n>0&&document.getElementById(k)))))return;DICE3D_HOST[k]=null;dice3dDrop(B);});
+  if(AT3D_B&&(tout||(n-(AT3D_B.der||0)>=DICE_REPOS&&!document.querySelector("canvas.at-c3")))){const B=AT3D_B;AT3D_B=null;AT3D_P=null;dice3dDrop(B);}}
+setInterval(()=>{try{if((AT3D_B||Object.values(DICE3D_HOST).some(Boolean))&&ecIgpu())dice3dRepos();}catch(e){}},15000);
+/* mémoire graphique perdue sur une puce intégrée : les scènes 3D sont fermées et les dés restent en 2D jusqu'au rafraîchissement, pour laisser la place à la carte */
+function dice3dPerte(e){try{const t=e.target,des=!!(t&&t.closest&&t.closest(".dicehost,#at-3dhost"));if(Date.now()-(window.__diceDrop||0)<3000||!ecIgpu()||(!des&&!(t&&t.getContext)))return;
+  dice3dRepos(true);if(!DICE3D_FAIL&&!document.hidden){DICE3D_FAIL=true;rdLog("⚠ dés en 2D jusqu'au rafraîchissement (mémoire graphique perdue)");}}catch(x){}}
+["contextlost","webglcontextlost"].forEach(n=>document.addEventListener(n,dice3dPerte,true));
 async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),W=Math.round(b.width),H=Math.round(b.height);let B=DICE3D_HOST[key];
-  if(B&&(B.w!==W||B.h!==H)){window.__diceDrop=Date.now();try{B.box.renderer&&B.box.renderer.dispose();B.box.renderer&&B.box.renderer.forceContextLoss&&B.box.renderer.forceContextLoss();}catch(e){}try{B.host.remove();}catch(e){}B=DICE3D_HOST[key]=null;}
+  if(B&&(B.w!==W||B.h!==H)){dice3dDrop(B);B=DICE3D_HOST[key]=null;}
   if(!B){const DiceBox=await dice3dLoad();const host=diceHost(cv,9000);host.id="dice3d-"+key.replace(/[^a-z0-9-]/gi,"");
-    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite,theme_colorset:"white",theme_material:"plastic",theme_texture:"",light_intensity:1.4,strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
+    const lite=dice3dLite(),box=new DiceBox("#"+host.id,{assetPath:"https://cdn.jsdelivr.net/npm/@3d-dice/dice-box-threejs@0.0.12/public/",sounds:false,shadows:!lite&&!ecIgpu(),theme_colorset:"white",theme_material:"plastic",theme_texture:"",light_intensity:1.4,strength:1.4,gravity_multiplier:400,baseScale:key==="at-3d"?Math.max(70,Math.min(120,Math.round(Math.min(W,H)/3.4))):Math.max(60,Math.min(110,Math.round(Math.min(W,H)/7)))});
     try{await Promise.race([box.initialize(),new Promise((_,rj)=>setTimeout(()=>rj(new Error("3D trop lent")),8000))]);}catch(e){try{host.remove();}catch(e2){}throw e;}
     if(lite){try{box.world.solver.iterations=8;}catch(e){}}
     diceLight(box);
     B=DICE3D_HOST[key]={box,host,w:W,h:H,n:0};}
+  B.occ=(B.occ||0)+1;try{
   dicePlace(B.host,cv);const dt=diceDt(R),T=[],V=[];
   // d100 = deux dés de 10 : celui des dizaines (00, 10… 90 ; « 00 » vaut 100 pour la librairie) et celui des unités (« 0 » vaut 10) ; 96 → 90 + 6, 100 → 00 + 0
   const K=[];R.d.forEach((v,i)=>{if(dt[i]===100){const d=Math.floor(v/10)%10,u=v%10;T.push(100,10);V.push(d===0?100:d*10,u===0?10:u);K.push("100","100");}else{T.push(dt[i]);V.push(v);K.push(String(dt[i]));}});
@@ -18422,7 +18434,8 @@ async function dice3dShow1(cv,R){diceCss();const key=cv.id||"cv",b=diceRect(cv),
   try{await atApply3d(B,R,order.flatMap(t=>K.filter((k,i)=>T[i]===t)),order.flatMap(t=>T.filter(x=>x===t)));}catch(e){console.warn(e);}
   if(B.n+T.length>24||R.prev){try{B.box.clearDice();}catch(e){}B.n=0;}
   const go=B.n>0&&B.box.add?B.box.add(nota):B.box.roll(nota);B.n+=T.length;
-  await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);if(!R.prev){diceBanner(cv,R);diceAuto(cv);}}
+  await Promise.race([go,new Promise(res=>setTimeout(res,6000))]);if(!R.prev){diceBanner(cv,R);diceAuto(cv);}
+  }finally{B.occ--;B.der=performance.now();}}
 // Les dés sur les cartes (pas la Table de dés) disparaissent tout seuls 5 s après le dernier lancer posé
 const DICE_AUTO={};
 function diceAuto(cv){const key=cv&&cv.id||"cv";if(key==="fd-tray")return;clearTimeout(DICE_AUTO[key]);DICE_AUTO[key]=setTimeout(()=>{Object.keys(DICE2D_HOST).forEach(k=>{if(k.indexOf(key+"|")===0){try{DICE2D_HOST[k].remove();}catch(e){}delete DICE2D_HOST[k];}});const B=DICE3D_HOST[key];if(B){B.n=0;try{B.box.clearDice();}catch(e){}}},5000);}
@@ -18644,7 +18657,7 @@ function at3dPose(m,type,v,tilt){const g=m.geometry,nr=g.getAttribute("normal").
   const n=new V(nr[k],nr[k+1],nr[k+2]).normalize(),q=new Q().setFromUnitVectors(n,new V(0,0,shape==="4"?-1:1));
   const t=new Q().setFromAxisAngle(new V(1,0,0),tilt[0]),u=new Q().setFromAxisAngle(new V(0,1,0),tilt[1]),w=new Q().setFromAxisAngle(new V(0,0,1),tilt[2]);m.quaternion.copy(w.multiply(u).multiply(t).multiply(q));}
 async function at3dCells(roll,St0,cvs0){const St=St0||atTry(),cvs=cvs0||[...document.querySelectorAll("canvas.at-c3")];if(!St||!cvs.length)return;const my=++AT3D_N;
-  let B;try{B=await at3dTable();}catch(e){console.warn("Aperçu 3D indisponible",e);DICE3D_FAIL=true;render();return;}
+  let B;try{B=await at3dTable();B.der=performance.now();}catch(e){console.warn("Aperçu 3D indisponible",e);DICE3D_FAIL=true;render();return;}
   const R={id:"atp",n:"",c:"#d8b45e",t:20,dt:[],d:[],m:0,tot:0,f:"",ms:Date.now(),styD:St,prev:1},F=B.box.DiceFactory;
   const T=[],V=[],K=[],C=[];AT3D_CELLS.forEach(([t,v],ci)=>{if(t===100){T.push(100,10);V.push(70,10);K.push("100","100");C.push(ci,ci);}else{T.push(t);V.push(v);K.push(String(t));C.push(ci);}});
   try{await atApply3d(B,R,K,T);}catch(e){console.warn(e);return;}const Q=(F._rdvQ||[]).slice();F._rdvQ=null;if(my!==AT3D_N)return;
