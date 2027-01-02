@@ -2820,8 +2820,9 @@ function feuSg(n){return (n>=0?"+":"−")+Math.abs(n);}
 function feuPb(a){return 2+Math.floor(((charLevel(a)||1)-1)/4);}
 function feuCalcs(a,F){const pb=feuPb(a),m={};FEU_CAR.forEach(c=>{m[c[0]]=feuMod(F.car[c[0]]);});const R={pb:pb,mod:m,sauv:{},comp:{}};
   FEU_CAR.forEach(c=>{R.sauv[c[0]]=m[c[0]]+(F.sauv[c[0]]?pb:0);});
-  FEU_COMP.forEach(c=>{const lv=+F.comp[c[0]]||0;R.comp[c[0]]=m[c[1]]+(lv===2?2*pb:lv===1?pb:0);});
-  R.init=m.dex;R.pp=10+R.comp.Perception;const sc=F.sorts.car;R.dd=sc&&m[sc]!=null?8+pb+m[sc]:null;R.att=sc&&m[sc]!=null?pb+m[sc]:null;return R;}
+  /* Touche-à-tout (barde niv. 2+) : moitié du bonus de maîtrise aux tests sans maîtrise, initiative comprise (5.5e) */const jat=(a&&/\bbard/i.test(String(a.classe||""))&&(charLevel(a)||1)>=2)?Math.floor(pb/2):0;R.jat=jat;
+  FEU_COMP.forEach(c=>{const lv=+F.comp[c[0]]||0;R.comp[c[0]]=m[c[1]]+(lv===2?2*pb:lv===1?pb:jat);});
+  R.init=m.dex+jat;R.pp=10+R.comp.Perception;const sc=F.sorts.car;R.dd=sc&&m[sc]!=null?8+pb+m[sc]:null;R.att=sc&&m[sc]!=null?pb+m[sc]:null;return R;}
 // Fichiers audio téléversés par un joueur : musiques/{id} (méta) + musiques/{id}/morceaux/{i} (900 ko chacun, en octets) ; lus et recollés en Blob pour être joués
 const MUS_URL={},MUS_P={};
 function musBlobUrl(id){if(MUS_URL[id])return Promise.resolve(MUS_URL[id]);if(!MUS_P[id])MUS_P[id]=(async()=>{const m=await getDoc(doc(db,"musiques",id));if(!m.exists())return "";const M=m.data(),sn=await getDocs(collection(db,"musiques",id,"morceaux"));const parts=sn.docs.slice().sort((a,b)=>(+a.id)-(+b.id)).map(d=>d.data().d.toUint8Array());MUS_URL[id]=URL.createObjectURL(new Blob(parts,{type:M.type||"audio/mpeg"}));return MUS_URL[id];})().catch(e=>{console.warn("musique",id,e);delete MUS_P[id];return "";});return MUS_P[id];}
