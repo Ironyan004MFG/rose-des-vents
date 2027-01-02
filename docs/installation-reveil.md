@@ -19,3 +19,9 @@ Un courriel qu'on s'envoie à soi-même **ne l'a pas réveillé** lors du premie
 5. Copie l'URL de l'application Web et donne-la à CLAUDE : elle ira dans `config/entites` pour que l'app sache où signaler.
 
 Ensuite, CLAUDE branche l'app (bouton « Réveiller maintenant » dans l'Espace MJ d'abord, puis les signaux du Salon et des lettres).
+
+## Constaté au premier test (1er janvier 2027, 19 h 04)
+- Script déployé et fonctionnel : signal → courriel envoyé en ~3 s.
+- Gmail personnel a classé les courriels du compte secondaire en **Spam** → aucun réveil.
+- **Étape obligatoire** : filtre dans la Gmail personnelle — De `yannickemiliendevost004@gmail.com`, Objet `RDV-INTERSTICE-WAKE` → « Ne jamais envoyer dans le spam ».
+- Piège rencontré : la fenêtre d'autorisation du déploiement Web échoue avec plusieurs comptes Google connectés ; exécuter une fonction depuis l'éditeur (ex. `autoriser()`) fait accorder toutes les portées d'un coup.
