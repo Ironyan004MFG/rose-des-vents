@@ -10,7 +10,7 @@ Math.random=function(){return ((u()>>>5)*67108864+(u()>>>6))/9007199254740992;};
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,500&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
-<style id="bb-style">
+<style id="bb-style">html{scrollbar-gutter:stable}
 /* Layout: a parchment map of the Sword Coast on a dark guild board; each office opens its own notice board of pinned parchment quests. */
 :root{
   --board:#0e1b20; --board-2:#14272d; --line:#2a434a;
@@ -17187,7 +17187,7 @@ function ecBg(r,cw,ch,dpr,ox,oy,s,c){if(window.__ecNoBg)return false;const cv=r.
   const bs=b.style,hid=cv.offsetParent===null||cv.style.visibility==="hidden"||cv.hidden;if(hid){if(bs.display!=="none")bs.display="none";return true;}if(bs.display==="none")bs.display="";
   const L=cv.offsetLeft+"px",T=cv.offsetTop+"px",W=cw+"px",H=ch+"px";if(bs.left!==L)bs.left=L;if(bs.top!==T)bs.top=T;if(bs.width!==W)bs.width=W;if(bs.height!==H)bs.height=H;
   const src=c.type==="image"?r.img:r.stat,sid=src?(src.__bgid||(src.__bgid=++EC_BGID)):0,k=cw+"|"+ch+"|"+dpr+"|"+ox.toFixed(2)+"|"+oy.toFixed(2)+"|"+s.toFixed(4)+"|"+sid+"|"+c.w+"x"+c.h;
-  if(r.bgK!==k){r.bgK=k;r.__vT=performance.now();const W2=Math.round(cw*dpr),H2=Math.round(ch*dpr);if(b.width!==W2)b.width=W2;if(b.height!==H2)b.height=H2;const y=b.getContext("2d");y.setTransform(dpr,0,0,dpr,0,0);y.fillStyle="#000";y.fillRect(0,0,cw,ch);
+  if(r.bgK!==k){r.bgK=k;r.__vT=performance.now();const W2=Math.round(cw*dpr),H2=Math.round(ch*dpr);if((b.width&&b.width!==W2)||(b.height&&b.height!==H2)){const n=performance.now();if(!r.__szT||n-r.__szT>5000){r.__szT=n;try{rdLog("⚠ carte redimensionnée "+b.width+"×"+b.height+" → "+W2+"×"+H2+" ("+(r.mode||"")+")");}catch(e){}}}if(b.width!==W2)b.width=W2;if(b.height!==H2)b.height=H2;const y=b.getContext("2d");y.setTransform(dpr,0,0,dpr,0,0);y.fillStyle="#000";y.fillRect(0,0,cw,ch);
     if(src){y.save();y.translate(ox,oy);y.beginPath();y.rect(0,0,c.w*s,c.h*s);y.clip();y.drawImage(src,0,0,c.w*s,c.h*s);y.restore();}}
   return true;}
 function ecDraw(r,t,dt){if(!window.__rdvImgDone&&window.__rdvImgGo)window.__rdvImgGo();const tW=t,st=r.st,c=st.carte,cv=r.cv,x0=cv.getContext("2d"),pl=r.mode==="joueur",tv=r.mode==="tv"||pl||(r.mode==="dm"&&!!ui.ecPv);EC_HALF=r.mode!=="tv"&&ecLiteDev();let x=x0;
