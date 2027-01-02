@@ -6974,7 +6974,12 @@ function dtChView(a,F,ATS){const C=F.chantier;if(!C||!C.P)return "";const j=+C.P
   if(jd<j)h+='<div class="tbtourb"><label>Jours à verser <input id="dt-ch-n" type="number" min="0.5" step="0.5" max="'+mx+'" value="'+(mx||"")+'"'+(mx?'':' disabled')+'></label><button class="btn gold sm" type="button" data-a="dt-ch-verser" data-id="'+esc(a.id)+'"'+(mx&&!ui.dtBusy?'':' disabled')+'>Verser</button><button class="btn sm" type="button" data-a="dt-ch-x" data-id="'+esc(a.id)+'"'+(ui.dtBusy?' disabled':'')+'>Abandonner</button></div>'+(mx?'':'<p class="desc">Plus de temps libre pour l\'instant : reviens quand le calendrier aura avancé.</p>');
   else h+='<div class="tbtourb"><button class="btn gold sm" type="button" data-a="dt-ch-fin" data-id="'+esc(a.id)+'"'+(ATS||ui.dtBusy?' disabled title="Termine d\'abord l\'ouvrage en cours à l\'atelier"':'')+'>🔨 Tous les jours sont versés : ouvrir l\'atelier</button></div>';
   return h+'</div>';}
-function dtCraftPlan(a){const P=atlHalf(dtCraftPlan0(a)),F=(ui.feu&&feuId===a.id)?ui.feu:{},t=ui.dtT||"objet";if(!P||P.err)return P;
+// Tools of the Trade (artificier Armurier) : fabriquer une armure (ordinaire ou magique) prend deux fois moins de temps
+const ATL_ARMRE=/armure|bouclier|mailles|cuirasse|demi-plate|clibanion|harnois|broigne|brigandine|\bplate\b/i;
+function atlArmFast(F){const tr=(F&&F.traits)||{};return /tools of the trade|armor crafting|outils du m[ée]tier|fabrication d.armures?/i.test([tr.classe,tr.dons,tr.espece].join(" "));}
+function dtCraftPlan(a){const P0=atlHalf(dtCraftPlan0(a)),F=(ui.feu&&feuId===a.id)?ui.feu:{},t=ui.dtT||"objet";let P=P0;
+  if(P&&!P.err&&(t==="objet"||t==="magie")&&ATL_ARMRE.test(String(P.n||""))&&atlArmFast(F))P=Object.assign({},P,{j:Math.max(0.5,Math.round(P.j)/2),note:(P.note||"")+" 🛡️ Tools of the Trade : une armure se fabrique deux fois plus vite."});
+  if(!P||P.err)return P;
   if(t==="objet"&&!crOk(F,P.item.n))return Object.assign({},P,{err:P.item.n+" impossible à fabriquer – il vous manque la maîtrise : "+crNeed(P.item.n)+"."});
   if(t==="potion"&&!crHas(F,"herbo")&&!(P.item.type==="magique"&&crHas(F,"alchimiste")))return Object.assign({},P,{err:P.n+" impossible à fabriquer – il vous manque la maîtrise : matériel d'herboriste"+(P.item.type==="magique"?" ou d'alchimiste":"")+"."});
   if(t==="parchemin"&&!crHas(F,"calligraphe")&&!(tlBonus(a,F,"Arcanes")>tlBonus(a,F,"mod.int")))return Object.assign({},P,{err:"Parchemin impossible à fabriquer – il vous manque la maîtrise : Arcanes ou matériel de calligraphe."});
