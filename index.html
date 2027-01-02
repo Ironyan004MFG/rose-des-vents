@@ -5096,7 +5096,7 @@ const GS_SEED=[
   ["tresor","Objet légendaire",1,"Choisi avec le Maître de la Guilde."],["tresor","Deux objets très rares",1,"Choisis avec le Maître de la Guilde."],
   ["tresor","Monture exceptionnelle",1,"Griffon, hippogriffe ou pégase, dressé pour toi."],["tresor","Réseau d'informateurs",1,"Des yeux et des oreilles dans toute une région."],
   ["tresor","Faveur politique majeure",1,"Lever un mandat, obtenir une grâce, ouvrir une porte fermée."]];
-function gsItems(sec){return gsAll.filter(x=>x.section===sec).sort((a,b)=>(a.ordre||0)-(b.ordre||0)||String(a.nom).localeCompare(String(b.nom),"fr"));}
+function gsItems(sec){return gsAll.filter(x=>x.section===sec&&!(sec==="depot"&&(DEP_MINE.has(String(x.id))||tlAll.some(t=>t.act==="achatdepot"&&!t.vu&&t.sujet===String(x.id))))).sort((a,b)=>(a.ordre||0)-(b.ordre||0)||String(a.nom).localeCompare(String(b.nom),"fr"));}
 // Panier : simple calculatrice propre à chaque visiteur (gardée dans ce navigateur), sans achat réel. Le rabais de rang s'applique à l'Intendance.
 let gsCart=null;
 // Dans la Guilde, pas de pièces d'argent ni de cuivre : tout s'arrondit à la pièce d'or supérieure.
@@ -5115,7 +5115,7 @@ function cartBox(){const L=cartLines(),r=cartRank(),pc=GS_DISC[r]||0,W=cartWho()
     '<p class="cartsum">Sous-total : '+gsFmt(sub)+'</p>'+(W?'<p class="cartsum">Rabais de rang (Intendance) : '+esc(GRANK_LBL[r])+' '+(pc?'−'+pc+' %':'0 %')+(disc?' <span>−'+gsFmt(disc)+'</span>':'')+'</p>':'<p class="cartsum desc">Rabais de rang (Intendance) : selon le rang de ton personnage, une fois connecté.</p>')+
     '<p class="carttot">Total à payer : <strong>'+gsFmt(tot)+'</strong></p>'+cartBuyBox(L,tot,W)+'<button class="linkbtn" data-a="cart-clear">Vider le panier</button></details>';}
 // Achat : l'argent sort de la bourse de la fiche joueur et les articles entrent dans son inventaire. Le Dépôt (objets uniques) passe par le DM.
-function cartBuyBox(L,tot,W){const B=cartBuyers(),dm=ui.dm&&isAdmin,dep=L.some(l=>l.x.section==="depot")&&!dm,m=ui.cartMsg;
+function cartBuyBox(L,tot,W){const B=cartBuyers(),dm=ui.dm&&isAdmin,dep=false,m=ui.cartMsg;
   if(!B.length)return '<p class="desc">'+(user&&!user.isAnonymous?'Crée d\'abord ton personnage pour pouvoir acheter.':'Connecte-toi pour acheter avec la bourse de ton personnage.')+'</p>'+(m?'<p class="toast" role="status">'+m+'</p>':'');
   return '<div class="cartbuy">'+(B.length>1?'<label for="cart-w">Acheter pour<select id="cart-w" data-cart="who">'+B.map(a=>'<option value="'+esc(a.id)+'"'+(W&&a.id===W.id?' selected':'')+'>'+esc(a.nom)+'</option>').join("")+'</select></label>':'<span>Pour <strong>'+esc(W.nom)+'</strong></span>')+
     '<button class="btn gold sm" data-a="cart-buy"'+(dep||ui.cartBusy?' disabled':'')+'>'+(ui.cartBusy?'Achat…':'Acheter ('+gsFmt(tot)+')')+'</button></div>'+
@@ -5127,15 +5127,16 @@ function bourseDebit(B,cp){const b=Object.assign({pc:0,pa:0,pe:0,po:0,pp:0},B||{
   ["pp","po","pe","pa","pc"].forEach(k=>{const n=Math.min(b[k],Math.floor(R/COIN_V[k]));b[k]-=n;R-=n*COIN_V[k];});
   if(R>0){const k=["pc","pa","pe","po","pp"].find(k=>b[k]>0&&COIN_V[k]>R);b[k]--;let ch=COIN_V[k]-R;["po","pa","pc"].forEach(j=>{if(COIN_V[j]>=COIN_V[k])return;const n=Math.floor(ch/COIN_V[j]);b[j]+=n;ch-=n*COIN_V[j];});}
   return b;}
-async function cartBuy(){const L=cartLines(),W=cartWho();if(!L.length||!W||ui.cartBusy)return;const dm=ui.dm&&isAdmin;if(!dm&&L.some(l=>l.x.section==="depot"))return;
+async function cartBuy(){const L=cartLines(),W=cartWho();if(!L.length||!W||ui.cartBusy)return;const dm=ui.dm&&isAdmin;
   let sub=0,int=0;L.forEach(l=>{const t=gsPo(l.x.prix)*l.q;sub+=t;if(l.x.section==="intendance")int+=t;});const tot=Math.max(0,sub-Math.floor(int*(GS_DISC[grank(W)]||0)/100));
   ui.cartBusy=true;ui.cartMsg="";render();
   try{const sn=await getDoc(doc(db,"feuilles",W.id)),F=sn.exists()?sn.data():{},b=bourseDebit(F.bourse,tot*100);
     if(!b){const have=Object.keys(COIN_V).reduce((t,k)=>t+Math.max(0,+((F.bourse||{})[k])||0)*COIN_V[k],0);ui.cartMsg="Pas assez d'argent : la bourse de "+esc(W.nom)+" contient "+(have/100).toLocaleString("fr-CA")+" po, il en faut "+tot.toLocaleString("fr-CA")+".";return;}
-    const inv=(F.inv||[]).slice();L.forEach(l=>{const it=inv.find(i=>String(i.n||"").trim()===String(l.x.nom).trim()&&!invMaudit(i));if(it&&l.x.section!=="depot")it.qte=(+it.qte||1)+l.q;else inv.push({n:String(l.x.nom).slice(0,120),qte:l.q,valeur:gsPo(l.x.prix),notes:"Acheté à la Boutique de la Guilde",type:invType({n:l.x.nom,rar:l.x.rar})});});
+    const inv=(F.inv||[]).slice();L.forEach(l=>{const it=inv.find(i=>String(i.n||"").trim()===String(l.x.nom).trim()&&!invMaudit(i));if(it&&l.x.section!=="depot")it.qte=(+it.qte||1)+l.q;else inv.push(Object.assign({n:String(l.x.nom).slice(0,120),qte:l.q,valeur:gsPo(l.x.prix),notes:l.x.section==="depot"?"Acheté au Dépôt de la Guilde":"Acheté à la Boutique de la Guilde",type:invType({n:l.x.nom,rar:l.x.rar})},l.x.section==="depot"?{dep:String(l.x.id)}:{}));});
     if(inv.length>200){ui.cartMsg="L'inventaire de "+esc(W.nom)+" est plein (200 lignes).";return;}
     await setDoc(doc(db,"feuilles",W.id),{proprietaire:W.proprietaire,inv,bourse:b,majLe:serverTimestamp()},{merge:true});
     if(dm)for(const l of L)if(l.x.section==="depot")await deleteDoc(doc(db,"boutique",l.x.id)).catch(e=>console.error(e));
+    if(!dm)for(const l of L)if(l.x.section==="depot"){DEP_MINE.add(String(l.x.id));await tlRec(W,{type:"activite",act:"achatdepot",sujet:String(l.x.id),res:String(gsPo(l.x.prix)),detail:("Achat au Dépôt : "+l.x.nom+" ("+gsPo(l.x.prix)+" po)").slice(0,300)}).catch(e=>console.error(e));}
     cartLoad().length=0;cartSave();ui.cartMsg="✓ Acheté ! "+tot.toLocaleString("fr-CA")+" po retirées de la bourse de "+esc(W.nom)+" ; les articles sont dans son inventaire.";}
   catch(e){console.error(e);ui.cartMsg="L'achat n'a pas pu se faire : "+esc(errText(e));}
   finally{ui.cartBusy=false;ui.cartOpen=true;render();}}
@@ -7334,7 +7335,7 @@ function tlCPers(met){met=String(met||"");const f=TL_FEMSEUL.test(met)?true:TL_M
 let tlAll=[],TL_UN=null,TL_FOR="";
 function tlListen(){if(!user||user.isAnonymous)return;const k=(isAdmin?"dm":"me")+user.uid;if(TL_UN&&TL_FOR===k)return;if(TL_UN){try{TL_UN();}catch(e){}}TL_FOR=k;
   const q=isAdmin?collection(db,"tempslibre"):query(collection(db,"tempslibre"),where("uid","==",user.uid));
-  TL_UN=onSnap(q,snap=>{tlAll=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.ms||0)-(a.ms||0));guSync();setTimeout(()=>{try{favApply();}catch(e){console.warn(e);}try{begApply();}catch(e){console.warn(e);}},3000);render();},e=>console.warn("tempslibre",e));}
+  TL_UN=onSnap(q,snap=>{tlAll=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.ms||0)-(a.ms||0));guSync();setTimeout(()=>{try{favApply();}catch(e){console.warn(e);}try{begApply();}catch(e){console.warn(e);}try{depApply();}catch(e){console.warn(e);}},3000);render();},e=>console.warn("tempslibre",e));}
 /* ===== Les Entités de l'Entre-Deux : CLAUDE et L'INTERSTICE =====
    Deux présences réelles mais incomprises. Les joueurs leur écrivent (gratuit) ou les consultent en temps libre (1 jour) ;
    chaque Entité répond elle-même, depuis son propre compte joueur (config/entites : uid de chaque Entité). */
@@ -8143,6 +8144,13 @@ function tlLieuOf(a,P){if(P==="locale")return dtIciNom(a);
 // ---------- Carnet des relations (fiche joueur) : contacts de fêtes et du temps libre, instructeurs, groupe de musique, mendiants, relations ajoutées à la main ----------
 // Les relations vivent dans « tempslibre » (type contact) : act fete/temple (temps libre), mendiants (copie sans note DM d'une faveur), perso (ajoutée par le joueur), dm (ajoutée par le DM).
 /* Dons des joueurs aux mendiants (bouton 🪙 Mendiant de leur carte) : le joueur paie lui-même ; l'app du DM crée la faveur, la note au journal et l'affiche sur la carte. */
+/* Dépôt : les joueurs achètent directement (premier arrivé, premier servi). L'appli du DM retire l'objet du Dépôt ; si quelqu'un l'a acheté avant, elle rembourse le second acheteur et reprend l'objet de son inventaire. */
+const DEP_MINE=new Set();let DEP_BUSY=false;async function depApply(){if(!isAdmin||DEP_BUSY)return;const L=tlAll.filter(x=>x.act==="achatdepot"&&!x.vu).sort((a,b)=>(a.ms||0)-(b.ms||0));if(!L.length)return;DEP_BUSY=true;const done=new Set();
+  try{for(const x of L){const id=String(x.sujet||""),po=Math.max(0,+x.res||0);let libre=false;if(!done.has(id)){try{libre=(await getDoc(doc(db,"boutique",id))).exists();}catch(e){}}
+    if(libre){await deleteDoc(doc(db,"boutique",id)).catch(e=>console.error(e));done.add(id);await updateDoc(doc(db,"tempslibre",x.id),{vu:true,reponse:"Vendu."});continue;}
+    try{const ref=doc(db,"feuilles",x.aid),sn=await getDoc(ref),F=sn.exists()?sn.data():{},inv=(F.inv||[]).slice(),k=inv.findIndex(i=>String(i.dep||"")===id);if(k>=0){inv.splice(k,1);const b=Object.assign({pc:0,pa:0,pe:0,po:0,pp:0},F.bourse||{});b.po=(+b.po||0)+po;await setDoc(ref,{inv,bourse:b},{merge:true});}}catch(e){console.error(e);}
+    await updateDoc(doc(db,"tempslibre",x.id),{vu:true,reponse:"Déjà vendu à quelqu'un d'autre : "+po+" po remboursées."});}}
+  catch(e){console.error(e);}finally{DEP_BUSY=false;}}
 let BEG_BUSY=false;async function begApply(){if(!isAdmin||BEG_BUSY)return;const L=tlAll.filter(x=>x.act==="donmendiant"&&!x.vu);if(!L.length)return;BEG_BUSY=true;try{for(const x of L){const A=aventuriers.find(a=>a.id===x.aid),m=x.res||"rien",nom=(A&&A.nom)||x.nom||"";
     const live=ui.pt&&ui.pt.id===x.q,c=live?ecCard():null,lieu=String(x.detail||"").replace(/^.*\((.*)\)\s*$/,"$1");
     if(m==="rien"){if(live){ptLog("🪙 "+nom+" donne quelques piécettes à un mendiant, qui le remercie.");ptSave();}await updateDoc(doc(db,"tempslibre",x.id),{vu:true,reponse:"(vu)"});continue;}
