@@ -5841,7 +5841,7 @@ async function crBossEnd(A,S,win){const B=S.boss,k=B.k,rn=(bureaux.find(b=>b.id=
     if(win){Cr.k=Math.max(+Cr.k||0,k);if(k===2&&crTerrN(A.id)+1>=pitNeed())Cr.k=Math.max(+Cr.k||0,3);Cr.rep=Math.max((+Cr.rep||0)+5,CR_REP[k].s);if(k===1){const Lt=Object.assign({},Cr.lt||{});Lt[B.bid]=Math.min(2,(+Lt[B.bid]||0)+1);Cr.lt=Lt;}
       if(k===2){const X4=Object.assign({},crSab(F,4,"cote"));X4.su=Math.min(99,(+X4.su||0)+Math.round(15*crSuMul(F,4)));crSabPut(Cr,"cote",X4);}
       const band=(Cr.band||[]).slice();if(band.length<CR_BAND_MAX&&(k>1||Math.random()<0.5)){ui.crNew=crRecrue();band.push(ui.crNew);}Cr.band=band;}
-    else W[B.bid]={p:Math.min(5.99,crWp(F,B.bid,now)+1),ms:now};Cr.w=W;ui.crW=W;const o={crime:Cr};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(ko)hfBump(F,o,"ko");return o;}));
+    else W[B.bid]={p:Math.min(5.99,crWp(F,B.bid,now)+1),ms:now};Cr.w=W;ui.crW=W;const o={crime:Cr};if(po)o.bourse=bourseCredit(F.bourse,po*100);return o;}));
   if(ui.crW&&!win)crWantedPub(A,ui.crW,k-1);ui.crW=null;
   if(ui.crNew)tlRec(A,{type:"activite",act:"portrait-larbin",sujet:String(ui.crNew.nom).slice(0,200),detail:bandPack(ui.crNew)}).catch(()=>{});
   const J0=crCaid(B.bid,k);
@@ -6071,7 +6071,7 @@ async function pitEnd(A,S,win){const P=S.pit,T=PIT_T[P.t],nm=arEN(S),mult=pitMul
     Pi.s=Sx;Pi.tok=Tk;Cr.pit=Pi;if(rp)Cr.rep=(+Cr.rep||0)+rp;ui.crNew=null;if(win&&Math.random()<(big?0.4:0.1)){const band=(Cr.band||[]).slice();if(band.length<CR_BAND_MAX){ui.crNew=crRecrue();band.push(ui.crNew);Cr.band=band;}}const o={crime:Cr};if(gi){const I=Object.assign({},F.intr||{});I.inf=(+I.inf||0)+gi;o.intr=I;}if(po)o.bourse=bourseCredit(F.bourse,po*100);
     if(cost){const B=o.bourse||F.bourse||{},have=Object.keys(COIN_V).reduce((t,k)=>t+Math.max(0,Math.floor(+B[k]||0))*COIN_V[k],0),c=Math.min(have,cost*100);if(c)o.bourse=bourseDebit(B,c);}
     if(amende){const B=o.bourse||F.bourse||{},have=Object.keys(COIN_V).reduce((t,k)=>t+Math.max(0,Math.floor(+B[k]||0))*COIN_V[k],0);paid=Math.min(have,amende*100);if(paid)o.bourse=bourseDebit(B,paid);}
-    if(ko)hfBump(F,o,"ko");return o;}));
+    return o;}));
   if(ui.crW)crWantedPub(A,ui.crW,crRank(F0));ui.crW=null;
   if(caught)tlComp(A,"crime","Arrêté lors d'une descente du Guet dans la Fosse ("+(bureaux.find(b=>b.id===bid)||{nom:bid}).nom+") : "+Math.round(paid/100)+" po d'amende, "+prison+" jour"+(prison>1?"s":"")+" de cachot.").catch(()=>{});
   const F2=ui.feu&&feuId===A.id?ui.feu:{},rn=(bureaux.find(b=>b.id===dtRegOf(A))||{}).nom||dtRegOf(A),nw=ui.crNew;ui.crNew=null;
@@ -6212,7 +6212,7 @@ async function bhEnd(A,S,win){const B=S.bh,c=B.c,lvl=Math.max(1,Math.min(20,S.L|
   const xp=Math.max(1,Math.round(LOW*(capt?0.3+0.1*c.tier:kill&&c.mv?0.15+0.05*c.tier:kill?0.1:0.05)));
   const res=capt?"capturé (+"+po+" po)":kill?(c.mv?"tué (demi-prime : +"+po+" po)":"tué : pas de prime"):S.esc?"la cible s'est enfuie":"la cible s'est échappée";
   const cg=capt?(c.pl?2:[0,1,2,5,12][Math.min(4,Math.max(1,c.tier))]):kill&&c.mv?Math.ceil([0,1,2,5,12][Math.min(4,Math.max(1,c.tier))]/2):0;
-  const ok=await run("Prime",()=>dtDo(A,0,"Prime : "+c.n+" à "+rn+" : "+res+(cg?", +"+cg+" célébrité":""),F=>{const o={};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(cg){const Ce=Object.assign({},F.celeb||{});Ce.pts=(+Ce.pts||0)+cg;o.celeb=Ce;}if(ko)hfBump(F,o,"ko");return o;}));
+  const ok=await run("Prime",()=>dtDo(A,0,"Prime : "+c.n+" à "+rn+" : "+res+(cg?", +"+cg+" célébrité":""),F=>{const o={};if(po)o.bourse=bourseCredit(F.bourse,po*100);if(cg){const Ce=Object.assign({},F.celeb||{});Ce.pts=(+Ce.pts||0)+cg;o.celeb=Ce;}return o;}));
   if(ok&&user)setDoc(doc(collection(db,"dtXp")),{aid:A.id,uid:A.proprietaire||user.uid,xp,t:("Prime : "+c.n+" ("+res+")").slice(0,120),ms:Date.now()}).catch(e=>console.warn("XP de la prime",e));
   if(ok&&capt&&c.pl&&user)setDoc(doc(db,"wanted",c.pl),{cap:{[c.bid]:{ms:Date.now(),n:String(A.nom||"").slice(0,60)}}},{merge:true}).catch(e=>console.warn("capture",e));
   let ct="";if(ok&&capt&&Math.random()<bhContactChance(c)){bhFem();const role=dtPick(BH_CONTACT[Math.min(4,Math.max(1,c.tier))]);ct=tlCPers(role);tlRec(A,{type:"contact",act:"prime",bid:c.bid,detail:(ct+" à "+rn+", reconnaissant pour la capture de "+c.n+" : te doit une faveur, ou te renseigne au besoin (allié)").slice(0,300)}).catch(e=>console.warn("contact",e));}
@@ -7980,7 +7980,7 @@ async function arEnd(A,win){const S=ui.arF;if(!S||S.saved)return;S.saved=1;if(S.
       if(fin){const T=Ar.titres&&typeof Ar.titres==="object"?Object.assign({},Ar.titres):{};const tk={locale:"loc",regionale:"reg",majeure:"maj"}[S.ar];T[tk]=(+T[tk]||0)+1;Ar.titres=T;if(AA.gain){Ar.entrees=Object.assign({},Ar.entrees||{});Ar.entrees[AA.gain]=(+Ar.entrees[AA.gain]||0)+1;}if(S.ar==="majeure")Ar.recomp=(+Ar.recomp||0)+1;Ar.run=null;}
       else if(j<=0){Ar.run=null;elim=true;}else Ar.run={ar:S.ar,rang:win?rg+1:rg,jetons:j,adv:arAdv().n};Ar.combat=0;return Ar;};
     const o={};const po2=win&&hfHas(F,"boucher")?po+Math.round(AA.po*0.5):po;if(po2)o.bourse=bourseCredit(F.bourse,po2*100);const cg=(win?1:0)+(fin?(+AA.celeb||0):0);if(cg){const Ce=Object.assign({},F.celeb||{});Ce.pts=(+Ce.pts||0)+cg;o.celeb=Ce;}
-    if(!win&&S.p&&S.p.pv<=0)hfBump(F,o,"ko");
+    /* Increvable : seules les chutes à 0 PV en vraie partie comptent (pas l'arène ni les activités) */
     if(!win&&S.p&&S.p.pv<=0&&(F.inv||[]).some(invMaudit))o.inv=(F.inv||[]).map(it=>invMaudit(it)?Object.assign({},it,{src:"champion:libre"}):it);
     if(pots.length){const inv=(o.inv||F.inv||[]).slice();pots.forEach(n=>{const k=inv.findIndex(y=>String(y.n)===n&&+y.qte>0);if(k>=0){inv[k]=Object.assign({},inv[k],{qte:Math.floor(+inv[k].qte)-1});if(inv[k].qte<=0)inv.splice(k,1);}});o.inv=inv;}return o;}));
   {const un=t=>String(t).replace(/<[^>]+>/g,"").replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&"),st=S.log.map(un).filter(l=>/\(\d+/.test(l)).map(l=>l.replace(/^[^\wÀ-ÿ]+/,"")).join(" | ");
