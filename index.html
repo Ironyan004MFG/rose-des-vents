@@ -4643,7 +4643,7 @@ function ecImgOfCombatant(x){if(!x||!x.ref)return "";if(x.kind==="monstre")retur
 const EC_TOKIMG=new Map();
 // Côté DM : depuis le compendium ; ailleurs (télé, joueurs) : copie publiée sous la clé secrète de l'écran (jk)
 function ecTokImg(key,jk){let e=EC_TOKIMG.get(key);if(e)return e.ok?e.im:null;
-  if(isAdmin){const d=ecImgDoc(key),src=d&&(d.token||d.image);if(!src)return null;e={ok:false,im:new Image()};EC_TOKIMG.set(key,e);
+  if(isAdmin){const d=ecImgDoc(key),src=d&&(d.token||d.image);if(!src||String(src).startsWith(IMG_PH))return null;/* image encore en chargement : on ne la met pas en cache, on réessaie au prochain dessin */e={ok:false,im:new Image()};EC_TOKIMG.set(key,e);
     // pas encore de token cadré : on cadre le portrait automatiquement (haut du portrait, là où est le visage)
     if(d.token){e.im.onload=()=>{e.ok=true;};e.im.src=src;}else{const raw=new Image();raw.onload=()=>{const cv=document.createElement("canvas");cv.width=cv.height=192;const im2={naturalWidth:raw.naturalWidth,naturalHeight:raw.naturalHeight};const z=1.8,rad=Math.min(raw.naturalWidth,raw.naturalHeight)/z/2;
       const c={x:0.5,y:Math.max(rad/raw.naturalHeight,0.28),z};tokPaint(cv.getContext("2d"),192,raw,c,false);e.im=cv;e.ok=true;e.url=cv.toDataURL("image/webp",0.85);};raw.src=src;}return null;}
