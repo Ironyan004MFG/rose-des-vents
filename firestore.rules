@@ -652,7 +652,9 @@ service cloud.firestore {
           && request.resource.data.jets is list && request.resource.data.jets.size() <= 3
           && request.resource.data.ns is int && request.resource.data.ns >= 0 && request.resource.data.ns <= 3
           && request.resource.data.prop is string && request.resource.data.prop.size() <= 1500))
-        && (!('sujet' in request.resource.data) || request.resource.data.sujet.size() <= 600)
+        // Sujet : 600 caractères, sauf l'action libre (3 000)
+        && (!('sujet' in request.resource.data) || request.resource.data.sujet.size() <= 600
+          || (request.resource.data.type == 'activite' && request.resource.data.get('act', '') == 'libre' && request.resource.data.sujet.size() <= 3000))
         && (!('detail' in request.resource.data) || request.resource.data.detail.size() <= 300)
         && get(/databases/$(database)/documents/aventuriers/$(request.resource.data.aid)).data.proprietaire == request.auth.uid);
       allow update, delete: if isAdmin();
