@@ -16118,7 +16118,8 @@ const EC_INV={main:{l:"Main de mage",i:"🖐️"},familier:{l:"Familier",i:"🦉
 // Les jetons des formes sont publics (sur la fiche du registre, champ formes) : la fiche joueur, privée, garde les statistiques
 // Jetons à part : remis en mémoire dans chaque fiche (formes[].token, compagnons[].token) pour que tout le reste de l'appli les trouve comme avant
 let JETONS={};
-function avMergeJ(){(aventuriers||[]).forEach(a=>{const J=JETONS[a.id];if(!J)return;(a.formes||[]).forEach(f=>{if(f&&!f.token&&J.f&&J.f[f.id])f.token=J.f[f.id];});(a.compagnons||[]).forEach(c=>{if(c&&!c.token&&J.c&&J.c[c.id])c.token=J.c[c.id];});});}
+/* Une image encore en chargement (IMG_PH) est remplacée dès que la vraie arrive : sinon le jeton du compagnon ou de la forme restait gris. */
+function avMergeJ(){const ph=t=>!t||String(t).startsWith(IMG_PH);(aventuriers||[]).forEach(a=>{const J=JETONS[a.id];if(!J)return;(a.formes||[]).forEach(f=>{if(f&&ph(f.token)&&J.f&&J.f[f.id])f.token=J.f[f.id];});(a.compagnons||[]).forEach(c=>{if(c&&ph(c.token)&&J.c&&J.c[c.id])c.token=J.c[c.id];});});}
 // Sépare une liste (formes ou compagnons) en : la liste sans les images (pour la fiche) + les images par identifiant (pour jetons/<fiche>)
 function jetSplit(L){const M={},out=(L||[]).map(x=>{const o=Object.assign({},x);if(o.token){if(o.id)M[o.id]=o.token;delete o.token;}return o;});return [out,M];}
 function jetSave(aid,k,M){if(!aid)return Promise.resolve();return setDoc(doc(db,"jetons",aid),{aid,[k]:M,majLe:serverTimestamp()},{mergeFields:["aid",k,"majLe"]});}
