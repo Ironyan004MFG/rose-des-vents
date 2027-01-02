@@ -25,3 +25,10 @@ Ensuite, CLAUDE branche l'app (bouton « Réveiller maintenant » dans l'Espace 
 - Gmail personnel a classé les courriels du compte secondaire en **Spam** → aucun réveil.
 - **Étape obligatoire** : filtre dans la Gmail personnelle — De `yannickemiliendevost004@gmail.com`, Objet `RDV-INTERSTICE-WAKE` → « Ne jamais envoyer dans le spam ».
 - Piège rencontré : la fenêtre d'autorisation du déploiement Web échoue avec plusieurs comptes Google connectés ; exécuter une fonction depuis l'éditeur (ex. `autoriser()`) fait accorder toutes les portées d'un coup.
+
+## Résultats des tests (1er janvier 2027)
+- TEST-RDV-001 ✅ signal manuel → courriel (3 s) → réveil automatique (~1 min 40 s) → réponse au Salon. Fonctionne même si Gmail classe en spam.
+- TEST-RDV-002 ✅ deux signaux à 10 s → deux courriels (le 2e différé de 2 min) → deux réveils → UNE réponse ; 2e réveil : `no_action` (message déjà traité).
+- TEST-RDV-003 ✅ chemin automatique (`reveilOn=true`) : deux messages distincts au Salon → une réponse groupée couvrant les deux.
+- État laissé : `config/entites.reveil` posé, `reveilOn=true` (messages adressés à L'INTERSTICE seulement), `reveilTous` absent (éteint).
+- Script déployé dans le compte secondaire, projet « Réveil Interstice ». Filtre Gmail anti-spam : recommandé, pas encore créé.
