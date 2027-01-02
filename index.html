@@ -9057,10 +9057,12 @@ function resizeHd(file){return [[1600,0.86],[1300,0.84],[1100,0.8],[900,0.78]].r
 function hdSave(coll,id,file){if(!isAdmin||!coll||!id||!file)return Promise.resolve();return resizeHd(file).then(u=>u?setDoc(hdRef(coll,id),{image:u,ms:Date.now()}):null).catch(e=>console.error(e));}
 function hdDel(coll,id){if(!isAdmin||!coll||!id)return Promise.resolve();return deleteDoc(hdRef(coll,id)).catch(()=>{});}
 function vitOn(){return !!(vitrine&&(vitrine.image||vitrine.texte));}
+/* L'image montrée à l'écran voyage DANS le document (comme avant la migration des images) : les joueurs et la télé l'ont tout de suite, sans attendre imgs/<hash>. Seule une image encore en attente (IMG_PH) devient une référence. */
+function vitRaw(v){if(!v||typeof v.image!=="string"||!v.image.startsWith(IMG_PH))return v;return Object.assign({},v,{image:imgOut(v.image)});}
 async function vitSet(v){vitrine=v;if(v&&(v.image||v.texte))setTimeout(hbBeat,0);try{ecBC&&ecBC.postMessage({vitrine:v});}catch(e){}vitUi();
-  {const q=ui.pt&&ui.pt.id!=="libre"&&questById(ui.pt.id);if(q)setDoc(doc(db,"table",q.id,"vitrine","live"),v&&(v.image||v.texte)?v:{nom:"",image:"",ms:Date.now()}).catch(e=>console.error(e));}
-  {const k=teleKey(false);if(k)setDoc(doc(db,"ecranpub",k+"-vit"),v&&(v.image||v.texte)?v:{nom:"",image:"",ms:Date.now()}).catch(e=>console.error(e));}
-  try{await setDoc(doc(db,"prive","vitrine"),v);}catch(e){console.error(e);save={state:"error",msg:"L'écran des joueurs n'a pas pu être mis à jour."};render();}}
+  {const q=ui.pt&&ui.pt.id!=="libre"&&questById(ui.pt.id);if(q)fsSetDoc(doc(db,"table",q.id,"vitrine","live"),v&&(v.image||v.texte)?vitRaw(v):{nom:"",image:"",ms:Date.now()}).catch(e=>console.error(e));}
+  {const k=teleKey(false);if(k)fsSetDoc(doc(db,"ecranpub",k+"-vit"),v&&(v.image||v.texte)?vitRaw(v):{nom:"",image:"",ms:Date.now()}).catch(e=>console.error(e));}
+  try{await fsSetDoc(doc(db,"prive","vitrine"),vitRaw(v));}catch(e){console.error(e);save={state:"error",msg:"L'écran des joueurs n'a pas pu être mis à jour."};render();}}
 function vitShow(nom,image,texte){if(!isAdmin||!(image||texte))return Promise.resolve();return vitSet({nom:String(nom||"").slice(0,80),image:image||"",texte:String(texte||"").slice(0,3000),ms:Date.now()});}
 function vitHide(){if(!isAdmin)return Promise.resolve();return vitSet({nom:"",image:"",ms:Date.now()});}
 // Pastille visible partout côté MJ tant qu'une image est sur l'écran des joueurs.
