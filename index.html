@@ -4043,7 +4043,7 @@ rdLog("démarrage "+(location.hash||"#")+" · mémoire "+(navigator.deviceMemory
 document.addEventListener("contextlost",e=>{/* les dés 3D jettent eux-mêmes leur contexte quand le tapis change de taille : ce n'est pas une panne */if(Date.now()-(window.__diceDrop||0)<3000||(e.target&&e.target.closest&&e.target.closest(".dicehost")))return;PERF.gpu++;{const nw=Date.now();window.__ecLoss=(window.__ecLoss||[]).filter(t=>nw-t<60000).concat(nw);if(window.__ecLoss.length>=2&&(window.__ecCut||0)<2){window.__ecCut=(window.__ecCut||0)+1;rdLog("⚠ pertes répétées : carte encore réduite (niveau "+window.__ecCut+")");}}rdLog("⚠ canevas perdu (mémoire graphique) "+((e.target&&e.target.id)||""));/* une perte isolée (veille, onglet caché) : on redessine simplement ; le mode mémoire faible seulement si ça se répète dans la minute *//* un ordinateur (8 Go et plus, souris) ne passe JAMAIS tout seul en mémoire faible : on redessine, c'est tout ; seuls les téléphones et petites tablettes y basculent */if(window.__ecLoss.length>=2&&ecAutoLowOk()){try{sessionStorage.setItem("rdv-lowmem-s","1");}catch(x){}gpuWarn();}},true);
 function ecAutoLowOk(){try{return (navigator.deviceMemory||8)<8||!!(window.matchMedia&&window.matchMedia("(pointer:coarse)").matches&&!window.matchMedia("(any-pointer:fine)").matches);}catch(e){return false;}}
 /* Les décors déjà préparés (hors page) sont effacés avec la mémoire graphique, sans prévenir : on les jette tous pour que la carte se redessine (sinon elle reste noire) */
-function ecGpuReset(){try{Object.values(ecRenderers||{}).forEach(r=>{if(!r)return;r.bgK="";r.lscK="";r.lwxK="";r.stat=null;r.key=null;r.keyNS=null;r.statFail=null;r.mapK=null;});}catch(e){}
+function ecGpuReset(){EC_DECC=null;try{Object.values(ecRenderers||{}).forEach(r=>{if(!r)return;r.bgK="";r.lscK="";r.lwxK="";r.stat=null;r.key=null;r.keyNS=null;r.statFail=null;r.mapK=null;});}catch(e){}
   try{EC_SC.forEach(c=>{try{c.width=0;c.height=0;}catch(x){}});EC_SC.clear();EC_SCPX=0;}catch(e){}
   try{[P90_CACHE,spTreeCache].forEach(o=>Object.keys(o).forEach(k=>delete o[k]));}catch(e){}
   try{EC_TOKIMG.forEach((v,k)=>{if(v&&v.im&&v.im.getContext)EC_TOKIMG.delete(k);});}catch(e){}
@@ -4514,9 +4514,13 @@ function renderRaw(){if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO)
   const keepCv=document.getElementById("ec-dm");
   // la page ne saute plus : on garde la position de défilement d'un rendu à l'autre sur la même page (la carte est retirée APRÈS avoir noté la position)
   const scY=window.scrollY,scKey=ui.office+"|"+(ui.ptTab||"")+"|"+(ui.dmTab||""),scSame=render.lscKey===scKey;render.lscKey=scKey;const inSc=[...document.querySelectorAll(".ptpanel")].map(e=>e.scrollTop);
+  // les couches de la carte (décor dessous, jetons et météo dessus) suivent sa toile : avant, chaque redessin de la page les jetait et la carte restait noire jusqu'à l'image suivante
+  const keepR=keepCv&&ecRenderers["ec-dm"],keepLy=keepR&&keepR.cv===keepCv?[keepR.bg,keepR.lsc,keepR.lwx].map(e=>e&&e.parentNode===keepCv.parentNode?e:null):[];
+  keepLy.forEach(e=>{if(e)e.remove();});
   if(keepCv)keepCv.remove();
   domMorph(app,h+'</div>');
-  if(keepCv){const nv=document.getElementById("ec-dm");if(nv){keepCv.className=nv.className;["aria-label","title","role","tabindex"].forEach(k=>{const v=nv.getAttribute(k);if(v==null)keepCv.removeAttribute(k);else keepCv.setAttribute(k,v);});nv.replaceWith(keepCv);}}
+  if(keepCv){const nv=document.getElementById("ec-dm");if(nv){keepCv.className=nv.className;["aria-label","title","role","tabindex"].forEach(k=>{const v=nv.getAttribute(k);if(v==null)keepCv.removeAttribute(k);else keepCv.setAttribute(k,v);});nv.replaceWith(keepCv);
+      if(keepLy[0])keepCv.before(keepLy[0]);let af=keepCv;[keepLy[1],keepLy[2]].forEach(e=>{if(e){af.after(e);af=e;}});}}
   {Object.keys(ptKeep).forEach(k=>{const el=document.getElementById(k);if(el)el.value=ptKeep[k];});
     if(ptFoc){const el=document.getElementById(ptFoc);if(el){el.focus({preventScroll:true});try{if(ptSel&&ptSel[0]!=null)el.setSelectionRange(ptSel[0],ptSel[1]);}catch(e){}}}}
   // Tableaux du DM : étiquette de colonne sur chaque cellule (affichage en cartes sur mobile)
@@ -4526,7 +4530,7 @@ function renderRaw(){if(RD_RAF){cancelAnimationFrame(RD_RAF);RD_RAF=0;}if(RD_TO)
   if(focusId){const f=document.getElementById(focusId);if(f&&f.focus)f.focus({preventScroll:true});}
   try{mdBack(mdS);}catch(e){console.error("fenêtre",e);}
   try{ecAfter();}catch(e){console.error(e);}
-  ptSplitSet();if(scSame&&Math.abs(window.scrollY-scY)>2)window.scrollTo(0,scY);
+  ptSplitSet();if(keepCv&&keepCv.isConnected)keepLy.forEach(e=>{if(!e||e.style.display==="none")return;const S=e.style;S.left=keepCv.offsetLeft+"px";S.top=keepCv.offsetTop+"px";S.width=keepCv.clientWidth+"px";S.height=keepCv.clientHeight+"px";});if(scSame&&Math.abs(window.scrollY-scY)>2)window.scrollTo(0,scY);
   // et le panneau de droite (onglets Scénario, Écran…) garde aussi sa position
   if(scSame)document.querySelectorAll(".ptpanel").forEach((e,i)=>{if(inSc[i]!=null&&Math.abs(e.scrollTop-inSc[i])>2)e.scrollTop=inSc[i];});
 }
@@ -17299,6 +17303,11 @@ function ecBg(r,cw,ch,dpr,ox,oy,s,c){if(window.__ecNoBg)return false;const cv=r.
   if(r.bgK!==k){r.bgK=k;r.__vT=performance.now();const W2=Math.round(cw*dpr),H2=Math.round(ch*dpr);if((b.width&&b.width!==W2)||(b.height&&b.height!==H2)){const n=performance.now();if(!r.__szT||n-r.__szT>5000){r.__szT=n;try{rdLog("⚠ carte redimensionnée "+b.width+"×"+b.height+" → "+W2+"×"+H2+" ("+(r.mode||"")+")");}catch(e){}}}if(b.width!==W2)b.width=W2;if(b.height!==H2)b.height=H2;const y=b.getContext("2d");y.setTransform(dpr,0,0,dpr,0,0);y.fillStyle="#000";y.fillRect(0,0,cw,ch);
     if(src){y.save();y.translate(ox,oy);y.beginPath();y.rect(0,0,c.w*s,c.h*s);y.clip();y.drawImage(src,0,0,c.w*s,c.h*s);y.restore();}}
   return true;}
+/* Le dernier décor peint reste en mémoire (un seul, pour ménager les petites puces graphiques) : refermer puis rouvrir la même carte ne le repeint plus.
+   Un seul, aussi parce que la « vie » de la carte s'appuie sur ce que la dernière peinture a laissé derrière elle. */
+let EC_DECC=null;
+function ecDecor(c,key,s,r){const k=key+"|"+s.toFixed(3)+"|"+ecSeed(JSON.stringify(Object.assign({},c,{tokens:0,vu:0,ouv:0,nom:0,id:0})))+"|"+(r.mode||"");if(EC_DECC&&EC_DECC.k===k&&EC_DECC.cv.width>0)return EC_DECC.cv;
+  EC_DECC=null;const t0=performance.now(),cv=EC_GEN[c.type]?ecStaticGen(c,s):ecStatic(c,s),d=Math.round(performance.now()-t0);if(cv&&cv.width>0)EC_DECC={k,cv};if(d>150)try{rdLog("⏱ décor peint "+d+" ms · "+c.type+" "+cv.width+"×"+cv.height+" ("+(r.mode||"")+")");}catch(e){}return cv;}
 function ecDraw(r,t,dt){if(!window.__rdvImgDone&&window.__rdvImgGo)window.__rdvImgGo();const tW=t,st=r.st,c=st.carte,cv=r.cv,x0=cv.getContext("2d"),pl=r.mode==="joueur",tv=r.mode==="tv"||pl||(r.mode==="dm"&&!!ui.ecPv);EC_HALF=r.mode!=="tv"&&ecLiteDev();let x=x0;
   // au plus 2 pixels réels par pixel CSS : sur un téléphone (×3), la carte vivante redessinait 2,25 fois plus de pixels à chaque image pour une différence invisible
   const dpr=Math.min(ecLowMem()||ecIgpu()?1:2,window.devicePixelRatio||1),cw=cv.clientWidth,ch=cv.clientHeight;if(cv.width!==Math.round(cw*dpr)||cv.height!==Math.round(ch*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);}
@@ -17315,9 +17324,11 @@ function ecDraw(r,t,dt){if(!window.__rdvImgDone&&window.__rdvImgGo)window.__rdvI
   /* zoom : tant que seule l'échelle change, on étire l'ancien décor et on attend que le zoom se stabilise (300 ms) avant de le redessiner net */
   const keyNS=c.type+"|"+c.seed+"|"+c.w+"x"+c.h+"|"+(c.url||"")+"|"+ecSaison()+"|"+(c.bureau||"")+"|"+(+c.etage||0)+"|"+(c.niv?c.niv.min+":"+c.niv.max:"")+maisonEnvK(c)+"|off"+JSON.stringify(c.off||[])+"|tx"+(EC_TEX.ok>=EC_TEX.n?1:0),now0=performance.now();let zWait=false;
   if(r.key!==key&&r.stat&&r.keyNS===keyNS){if(r.pendK!==key){r.pendK=key;r.pendT=now0;}if(now0-r.pendT<300)zWait=true;}
+  /* carte ouverte avant la fin du chargement des textures : on leur laisse 1,5 s au lieu de peindre le décor deux fois de suite */
+  if(!r.stat&&c.type!=="image"&&EC_TEX.ok<EC_TEX.n){if(r.txT==null)r.txT=now0;if(now0-r.txT<1500)zWait=true;}
   if(r.key!==key&&!zWait&&!(r.statFail&&r.statFail.k===key&&performance.now()<r.statFail.t)){r.keyNS=keyNS;const sameMap=r.mapK===c.id+"|"+c.type+"|"+c.seed;if(!sameMap){r.A=EC_GEN[c.type]?{}:c.type==="image"?null:ecAnimInit(c);r.stat=null;r.img=null;}r.mapK=c.id+"|"+c.type+"|"+c.seed;
     if(c.type==="image"&&c.url){r.key=key;const im=new Image();im.crossOrigin="anonymous";im.onload=()=>{r.img=im;};im.src=c.url;}
-    else{const was=SPT_B.on;SPT_B.on=false;let ok=false;for(const f of [1,0.7,0.5]){try{const ns=EC_GEN[c.type]?ecStaticGen(c,sq*dpr*f):ecStatic(c,sq*dpr*f);if(ns&&ns.width>0){r.stat=ns;ok=true;break;}}catch(err){console.warn("Décor de carte : échec à l'échelle ×"+f,err);PERF.err="décor ×"+f+" : "+String(err&&err.message||err).slice(0,90)+" · "+String(err&&err.stack||"").split("\n").slice(1,3).map(l=>l.trim().replace(/https?:\/\/[^ )]*\//g,"")).join(" < ").slice(0,140);if(f===0.5&&!PERF._errSent){PERF._errSent=1;rdLog("⚠ "+PERF.err);try{rdDirty=true;rdPush();}catch(x){}}}}SPT_B.on=was;
+    else{const was=SPT_B.on;SPT_B.on=false;let ok=false;for(const f of [1,0.7,0.5]){try{const ns=ecDecor(c,key,sq*dpr*f,r);if(ns&&ns.width>0){r.stat=ns;ok=true;break;}}catch(err){console.warn("Décor de carte : échec à l'échelle ×"+f,err);PERF.err="décor ×"+f+" : "+String(err&&err.message||err).slice(0,90)+" · "+String(err&&err.stack||"").split("\n").slice(1,3).map(l=>l.trim().replace(/https?:\/\/[^ )]*\//g,"")).join(" < ").slice(0,140);if(f===0.5&&!PERF._errSent){PERF._errSent=1;rdLog("⚠ "+PERF.err);try{rdDirty=true;rdPush();}catch(x){}}}}SPT_B.on=was;
       if(ok){r.key=key;r.statFail=null;}else r.statFail={k:key,t:performance.now()+3000};}}
   EC_VIEW=s>0?[-ox/s,-oy/s,(cw-ox)/s,(ch-oy)/s]:null;
   x.setTransform(dpr,0,0,dpr,0,0);const BG=ecBg(r,cw,ch,dpr,ox,oy,s,c);if(BG)x.clearRect(0,0,cw,ch);else{x.fillStyle="#000";x.fillRect(0,0,cw,ch);}x.save();x.translate(ox,oy);x.beginPath();x.rect(0,0,c.w*s,c.h*s);x.clip();
